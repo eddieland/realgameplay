@@ -1,11 +1,15 @@
 # realgameplay
 
+Live at <https://realgameplay.eddie.land>, unlisted (`noindex`).
+
 Playable versions of the fake mobile games from social media ads: run through the gates, grow the
 crowd, collect the weapons. The ad shows a game you can't actually play; here it is, built so you can.
 
 These are original games in the genre, not copies of any one game (see [CLAUDE.md](CLAUDE.md)).
 
 ![The launcher](docs/launcher.png)
+
+Vercel deploys `main` and builds a preview for every pull request.
 
 ## Run it
 
