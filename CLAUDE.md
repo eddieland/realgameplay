@@ -1,0 +1,55 @@
+# CLAUDE.md
+
+Guidance for Claude Code (and other agents) working in this repository.
+
+## What this is
+
+realgameplay: playable versions of the fake mobile games from social media ads (run through the
+gates, pull the pins, grab the bigger gun). One site: a launcher, and one page per game under a
+common header. Vite, TypeScript 7, pnpm, no framework: the UI is plain DOM. A game may bring its
+own renderer (canvas 2D, three.js) as a dependency of its own chunk.
+
+## Commands
+
+```bash
+pnpm install
+pnpm dev
+pnpm typecheck
+pnpm test         # node:test through tsx: every src/**/*.test.ts
+pnpm build
+pnpm capture      # after a build: screenshots of each shot in scripts/capture.ts, desktop and phone
+```
+
+pnpm is pinned by `packageManager`. Its settings are in `pnpm-workspace.yaml`: `allowBuilds` must
+name every dependency with an install script, allowed or not. Node 26 (`.nvmrc`).
+
+## Layout
+
+- **src/main.ts** - The single page: `/` is the launcher, `/<slug>` a game. In-site links change the
+  page without a reload. `vercel.json` sends every path to `index.html`.
+- **src/router.ts** - Paths to pages, and the slugs a game may not take.
+- **src/launcher/** - The launcher (`home.ts`): the hero and one card per game; the missing page.
+- **src/shell/** - Everything around a game. `types.ts` is the contract (`GameInfo`, `MountGame`,
+  `GameContext`); `play.ts` a game's page (header, stage, help sheet, restart, sound, pausing);
+  `header.ts` the common header; `placeholder.ts` the page of a game that is not built yet;
+  `saved.ts` the browser's storage.
+- **src/games/** - One folder per game, named by its slug: `info.ts` (a `GameInfo`, plain data)
+  and, once built, `game.ts` (default export: a `MountGame`) and whatever else it needs.
+  `registry.ts` lists them in launcher order. `art.ts` the helpers for the card pictures.
+- **scripts/capture.ts** - The only thing that looks at the page. Run it after any visual change
+  and open the screenshots in `.captures/`. A new game gets a shot.
+- **docs/** - How to add a game, the look, the roadmap. Keep them true when the code changes.
+
+## Rules
+
+- **Genre, not copies.** A game here takes the mechanic the ads share (gates that multiply a crowd,
+  pins that release lava) and makes its own game of it. Never a recreation of a specific game: no
+  real game's name, characters, art, levels, music or sounds, and no logos or footage from real ads.
+  Captions are our own lines in the ad voice. Nothing from a real brand on anything in a game.
+- **A game is a folder.** It touches the shell only through `GameContext`. It cleans up with
+  `ctx.signal` (and `destroy` for what a signal cannot hold). It works in any portrait stage from
+  9:16 to a tall phone, with touch and with a mouse, and pauses when told.
+- **`types.ts` changes additively.** Every game depends on it.
+- **The launcher stays small.** A game's code and its dependencies load only from its `load`
+  (`() => import('./game.ts')`), never from `info.ts`.
+- **Look:** `docs/look.md`. The launcher speaks in the ad voice; the header stays quiet.

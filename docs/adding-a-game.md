@@ -1,0 +1,74 @@
+# Adding a game
+
+A game is a folder in `src/games/`, named by its slug. The slug is its URL: `/gates`.
+
+## 1. The card: `info.ts`
+
+Every game starts as a card. `info.ts` exports `info`, a `GameInfo` (`src/shell/types.ts`):
+
+| Field | What it is |
+| --- | --- |
+| `slug` | The folder and the path. Lowercase, digits, dashes. Not one in `RESERVED` (`router.ts`). |
+| `title` | 18 characters at most: it sits in the header. |
+| `pitch` | One sentence: what you do. |
+| `caption` | The ad's shout over the footage, in capitals, 28 characters at most. Our own line. |
+| `howTo` | Two to four short lines for the "How to play" sheet. |
+| `colors` | `sky`, `ground`, `accent` as `#rrggbb`. They paint the card and the page behind the game. |
+| `art` | The card picture: `svg(background, body)` from `art.ts`, viewBox 160 by 200. The caption covers the top 44 units. |
+| `load` | Leave it out until the game exists. Then `() => import('./game.ts')`. |
+
+Add it to `ALL` in `registry.ts`. Without `load` the card says Soon and its page shows the
+picture, the pitch and the steps under the common header. `pnpm test` checks every field.
+
+## 2. The game: `game.ts`
+
+```ts
+import type { MountGame } from '../../shell/types.ts'
+
+const mount: MountGame = (ctx) => {
+  const canvas = document.createElement('canvas')
+  ctx.stage.append(canvas)
+  new ResizeObserver(() => fit(canvas, ctx.stage)).observe(ctx.stage) // also disconnect it in destroy
+  ctx.stage.addEventListener('pointerdown', onDown, { signal: ctx.signal })
+
+  let level = ctx.store.get('level', 1)
+  ctx.header.level(level)
+  ctx.header.score(0)
+
+  let frame = requestAnimationFrame(tick)
+  return {
+    pause: () => cancelAnimationFrame(frame),
+    resume: () => (frame = requestAnimationFrame(tick)),
+    destroy: () => cancelAnimationFrame(frame),
+  }
+}
+
+export default mount
+```
+
+What the shell gives a game (`GameContext`):
+
+- `stage`: the element to draw in. Portrait: 9:16 on a wide screen, the whole screen under the
+  header on a phone (as tall as about 1:2.2). Its size changes; watch it.
+- `header.level(n)`, `header.score(v)`: the readouts in the header; `null` hides one.
+- `sound.muted` and `sound.onChange(fn)`: one switch for the whole site (the header, or `M`).
+- `store.get(key, fallback)` and `store.set(key, value)`: saved in the browser, per game.
+- `signal`: aborted when this run ends. Pass it to every `addEventListener`.
+- `exit()`: back to the launcher.
+
+What a game gives back (`RunningGame`, all optional): `pause` and `resume` (the tab hid, or the
+help sheet opened), `restart` (otherwise the shell destroys the game and mounts it again), and
+`destroy`.
+
+The shell owns the header, the help sheet, the sound switch and leaving. A game does not draw its
+own back button or settings.
+
+## 3. Checklist
+
+- [ ] It plays with touch and with a mouse; nothing needs hover or a keyboard.
+- [ ] It fits every stage from 9:16 to a tall phone, and survives a resize mid-game.
+- [ ] It stops on `pause` (no timers, no sound) and picks up on `resume`.
+- [ ] Restart starts it over; leaving and coming back leaks nothing (listeners, frames, contexts).
+- [ ] No real game's name, characters or art; no real brands (CLAUDE.md).
+- [ ] A shot in `scripts/capture.ts` that plays a few seconds of it and checks something happened.
+- [ ] `docs/roadmap.md` says it is playable.
