@@ -57,7 +57,12 @@ export function makeHeader(info: GameInfo, actions: HeaderActions): Header {
   }
 
   const api: GameHeader = {
-    level: (n) => show(level, n === null ? null : `Level ${n}`),
+    level: (n) => {
+      // The word is CSS (`Level`, or `Lv` on a narrow phone), so the label says it in full.
+      show(level, n === null ? null : String(n))
+      if (n === null) level.removeAttribute('aria-label')
+      else level.setAttribute('aria-label', `Level ${n}`)
+    },
     score: (value) => show(score, value === null ? null : typeof value === 'number' ? value.toLocaleString('en-US') : value),
   }
 

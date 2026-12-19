@@ -15,7 +15,7 @@ A first list, in launcher order. Each is a mechanic the ads share, made into its
 
 | Slug | Title | The mechanic | Status |
 | --- | --- | --- | --- |
-| `loadout` | Loadout Lane | A runner: shoot number blocks, pick up guns that upgrade as you shoot them. | Soon |
+| `loadout` | Loadout Lane | A runner: shoot number blocks, pick up guns that upgrade as you shoot them. | Playable |
 | `gates` | Gate Rush | Steer a crowd through add, multiply and subtract gates; crowd against crowd at the end. | Soon |
 | `pins` | Pin Panic | Pull pins in order so gold reaches the hero and lava does not. | Soon |
 | `tower` | Power Climb | A hero with a number takes on rooms with smaller numbers and grows. | Soon |
@@ -25,9 +25,15 @@ A first list, in launcher order. Each is a mechanic the ads share, made into its
 | `pipes` | Flow Fix | Turn pipe pieces until water runs from the tap to the tub. | Soon |
 | `fish` | Bigger Fish | Eat smaller numbers, avoid bigger ones. | Soon |
 
+## v1: Loadout Lane
+
+- The runner with the guns: canvas 2D in pseudo-3D, rules in `loadout/sim.ts` with tests (a bot
+  must clear the early levels, standing still must lose the later ones), a ladder of walls at the
+  end that multiplies the score, the level and best saved.
+- `src/games/rng.ts` (seeded levels) and `src/games/sfx.ts` (a small synth that follows the
+  site's mute), for every game.
+
 ## Next for the shell
 
-- Sound: a small synth helper in the shell (blips, coins, a fail sting) so games share one voice
-  and one mute.
 - The end card: the "Level complete / Try again" overlay every ad ends on, as a shell call.
 - A best-score line on each card once games save one.

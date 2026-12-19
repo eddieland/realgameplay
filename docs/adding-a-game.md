@@ -60,6 +60,16 @@ What a game gives back (`RunningGame`, all optional): `pause` and `resume` (the 
 help sheet opened), `restart` (otherwise the shell destroys the game and mounts it again), and
 `destroy`.
 
+Shared helpers in `src/games/`, for games that want them:
+
+- `rng.ts`: `rng(seed)`, a seeded random number generator, and `shuffle`. Build a level from its
+  number, so the same level is the same every time and a test can play it.
+- `sfx.ts`: `synth(ctx.sound, ctx.signal)`, a few made-up blips (shot, hit, pop, up, equip, fail,
+  win). It follows the mute and closes with the run. Call `unlock()` on the first touch.
+
+Keep the rules apart from the drawing (`loadout/sim.ts` and `loadout/view.ts`): the rules then
+run in `node:test` without a browser.
+
 The shell owns the header, the help sheet, the sound switch and leaving. A game does not draw its
 own back button or settings.
 

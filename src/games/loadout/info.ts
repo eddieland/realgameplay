@@ -16,6 +16,7 @@ export const info: GameInfo = {
     'Reach the end with the strongest gun you can.',
   ],
   colors: { sky: '#7fd1ff', ground: '#4fbf5a', accent: '#ffd23f' },
+  load: () => import('./game.ts'),
   art: svg(
     '#7fd1ff',
     `<rect y="86" width="160" height="114" fill="#4fbf5a"/>${road(86, 18, '#c9c3da')}` +
