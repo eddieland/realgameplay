@@ -1,0 +1,6 @@
+# pnpm settings live here, not in package.json.
+
+# Every dependency with an install script must be named, allowed or not.
+# esbuild comes with tsx and vite; its install script only swaps in a faster launcher.
+allowBuilds:
+  esbuild: false

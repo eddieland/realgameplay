@@ -1,2 +1,33 @@
 # realgameplay
-Playable versions of the fake mobile games from social media ads: run through the gates, grow the crowd, collect the weapons.
+
+Playable versions of the fake mobile games from social media ads: run through the gates, grow the
+crowd, collect the weapons. The ad shows a game you can't actually play; here it is, built so you can.
+
+These are original games in the genre, not copies of any one game (see [CLAUDE.md](CLAUDE.md)).
+
+![The launcher](docs/launcher.png)
+
+## Run it
+
+```bash
+pnpm install
+pnpm dev          # http://localhost:5173
+```
+
+`/` is the launcher; each game lives at `/<slug>`, under a common header with back, restart,
+sound and how to play.
+
+## Checks
+
+```bash
+pnpm typecheck
+pnpm test         # the router and the game registry
+pnpm build
+pnpm capture      # after a build: screenshots in .captures/, fails on errors or a wrong page
+```
+
+## Docs
+
+- [Adding a game](docs/adding-a-game.md): the folder, the contract, the checklist.
+- [The look](docs/look.md): the launcher, the header, and what every game shares.
+- [Roadmap](docs/roadmap.md): the games planned, and what the shell needs next.
