@@ -7,7 +7,7 @@ cursor hand plays him terribly, and you are the first to play him right
 ([the premise](docs/premise.md)). Run through the gates, grow the crowd, collect the weapons: the ad
 shows a game you can't actually play; here it is, built so you can.
 
-These are original games in the genre, not copies of any one game (see [CLAUDE.md](CLAUDE.md)).
+These are original games in the genre, not copies of any one game (see [AGENTS.md](AGENTS.md)).
 
 ![The launcher](docs/launcher.png)
 
@@ -38,4 +38,5 @@ pnpm capture      # after a build: screenshots in .captures/, fails on errors or
 - [Adding a game](docs/adding-a-game.md): the folder, the contract, the checklist.
 - [The art kit](docs/art-kit.md): the cast, the stage and the effects every game draws with.
 - [The look](docs/look.md): the launcher, the header, and what every game shares.
+- [How the code fits together](docs/architecture.md): the folders and what each file is for.
 - [Roadmap](docs/roadmap.md): the games planned, and what the shell needs next.
