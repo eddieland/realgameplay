@@ -84,6 +84,8 @@ window.kit = {
     await new Promise((done) => setTimeout(done))
     gl.restoreContext()
     await back
+    // Drawn again by now, but a slow machine may not have put it on the page yet.
+    for (let i = 0; i < 2; i++) await new Promise((done) => requestAnimationFrame(done))
   },
   close() {
     over.abort()

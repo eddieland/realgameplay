@@ -182,5 +182,5 @@ function backdrop(): THREE.BufferGeometry {
 
 export function town(): Bundle {
   const { street, treats } = stretch()
-  return { nodes: { near: thin(merge(thin(street, 14000, 0.14), treats, sprinkles())), far: thin(merge(street, treats), 5000, 0.9), back: thin(backdrop(), 7000, 0.9) }, grids: {} }
+  return { nodes: { near: thin(merge(thin(street, 10000, 0.3), treats, sprinkles())), far: thin(merge(street, treats), 5000, 0.9), back: thin(backdrop(), 7000, 0.9) }, grids: {} }
 }
