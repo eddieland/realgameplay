@@ -49,6 +49,10 @@ async function dragTo(page: Page, x: number): Promise<void> {
   await page.mouse.move(box.x + box.width * (0.5 + x * 0.42), y, { steps: 6 })
 }
 
+/** What of the ad is still on screen: nothing, once a player has touched it. */
+const adOn = (page: Page): Promise<string[]> =>
+  page.evaluate(() => ['.kit-badge', '.kit-hint'].filter((s) => document.querySelector(s)?.textContent).map((s) => `${s} is still there after the first touch`))
+
 export const shots: Shot[] = [
   {
     // The first second, before anyone touches it.
@@ -61,16 +65,43 @@ export const shots: Shot[] = [
     },
   },
   {
-    // The hand, showing how, and losing its grip.
+    // The Hand, showing how.
     name: 'loadout-ready',
     path: '/loadout',
     play: async (page) => {
       await open(page)
       const problems = await until(page, 'demo', 4)
-      await film(page, 2.6)
+      await film(page, 2.35)
       const now = await phase(page)
       if (now !== 'ready') problems.push(`the run is ${now} before anyone touched it`)
       return [...problems, ...(await budget(page))]
+    },
+  },
+  {
+    // What the Hand was showing.
+    name: 'loadout-fail',
+    path: '/loadout',
+    play: async (page) => {
+      await open(page)
+      const problems = await until(page, 'demo', 4)
+      await film(page, 3.25)
+      const ad = await page.locator('.kit-caption').textContent()
+      if (ad !== 'FAIL!') problems.push(`the Hand has not failed: the ad says ${ad}`)
+      return [...problems, ...(await budget(page))]
+    },
+  },
+  {
+    // The first touch: off with the Hand.
+    name: 'loadout-touch',
+    path: '/loadout',
+    play: async (page) => {
+      await open(page)
+      const problems = await until(page, 'demo', 4)
+      await film(page, 1.4)
+      await page.locator('.stage').click()
+      await film(page, 0.1)
+      if ((await phase(page)) !== 'running') problems.push('a touch did not start it')
+      return [...problems, ...(await adOn(page)), ...(await budget(page))]
     },
   },
   {
@@ -112,6 +143,18 @@ export const shots: Shot[] = [
     },
   },
   {
+    // Flat on his face, and the Hand is back.
+    name: 'loadout-loss',
+    path: '/loadout',
+    play: async (page) => {
+      await open(page, 4)
+      await dragTo(page, 0)
+      const problems = await until(page, 'floor', 40)
+      await film(page, 3.1)
+      return [...problems, ...(await budget(page))]
+    },
+  },
+  {
     name: 'loadout-end',
     path: '/loadout',
     play: async (page) => {
@@ -119,7 +162,7 @@ export const shots: Shot[] = [
       await open(page, 4)
       await dragTo(page, 0)
       const problems = await until(page, 'floor', 40)
-      await film(page, 4)
+      await film(page, 5)
       const card = await endCard(page)
       const now = await phase(page)
       if (now !== card || card !== 'lost') problems.push(`the end card says ${card} in phase ${now}`)

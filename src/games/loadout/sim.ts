@@ -331,10 +331,9 @@ export function step(run: Run, dt: number, targetX: number): RunEvent[] {
   return events
 }
 
-/** What to call a loss, by how far down the road it came: the stage and the card say the same. */
+/** What the card calls a loss, by how far down the road it came. */
 export const verdict = (run: Run): string => {
-  const far = run.z / run.length
-  return far < 0.15 ? 'Bonk!' : far < 0.6 ? 'Flattened!' : 'So close!'
+  return run.z / run.length < 0.6 ? 'Just like the ad!' : 'Almost beat the ad!'
 }
 
 /** How far along the road you are, 0 to 1, the ladder included. */

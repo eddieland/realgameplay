@@ -106,6 +106,7 @@ export class Pedestal {
     const t = this.t, g = this.gun.object
     g.position.set(0, 1.25 + 0.1 * Math.sin(t * 4), 0)
     g.rotation.set(-0.3, Math.PI / 2 + 0.55 + Math.sin(t * 2.2) * 0.4, 0, 'YXZ')
+    if (!this.object.visible) return
     const p = this.object.getWorldPosition(tmp)
     this.fx.shade(p.x, p.z, 1.35)
     this.fx.glow(p.x, 1.35, p.z - 0.7, 1.3, '#ffae2a', 0.16)

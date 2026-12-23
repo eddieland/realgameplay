@@ -1,4 +1,4 @@
-// What stands in the lane: number blocks that crack, bulge and burst, the ladder's walls, and guns
+// What stands in the lane: bills, as number blocks that crack, bulge and burst, the ladder's walls, and guns
 // on their stands with their power counting up over them. The rules know where; this is how it looks.
 
 import * as THREE from 'three'
@@ -82,7 +82,7 @@ export class Crate {
   private say(): void {
     if (this.rule.hp === this.shown) return
     this.shown = this.rule.hp
-    const w = this.thing.word, text = short(this.rule.hp), k = Math.min(0.9, (this.rule.ladder === undefined ? 1.95 : 3.4) / Math.max(1, text.length))
+    const w = this.thing.word, text = `$${short(this.rule.hp)}`, k = Math.min(0.9, (this.rule.ladder === undefined ? 2.25 : 3.8) / Math.max(1, text.length))
     w.set(text)
     w.object.scale.set((k * this.size.y) / this.size.x, k, k)
     const hurt = 1 - this.rule.hp / this.rule.max, all = this.crack.geometry.getAttribute('position').count
@@ -138,7 +138,7 @@ export class Crate {
     }
     o.rotation.z = -this.way * 1.35 * ease.inQuad(this.over) + 0.05 * this.stagger * (0.3 + hurt) * Math.sin(this.t * 60)
     o.rotation.y = 0.04 * this.stagger * Math.sin(this.t * 47)
-    if (!this.gone) this.stage.fx.shade(o.position.x, o.position.z, this.rule.ladder === undefined ? 1.25 : 2.6)
+    if (!this.gone && o.visible) this.stage.fx.shade(o.position.x, o.position.z, this.rule.ladder === undefined ? 1.25 : 2.6)
   }
   burst(): void {
     // Away from us, not in our face: we are running into where it was.
@@ -178,6 +178,9 @@ export class Prize {
     this.z = at(rule.z) - 0.25
     this.stand = this.build()
     this.word = kit.word(stage, this.text(), { size: 0.42, color: 'green', max: 6 })
+  }
+  show(on: boolean): void {
+    this.stand.object.visible = this.word.object.visible = on
   }
   private text(): string {
     if (this.spare) return `+${short(power(this.rule.tier))}`

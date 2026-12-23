@@ -12,6 +12,8 @@
 .lo-react[hidden] { display: none; }
 .lo-react.pop { animation: lo-react 0.3s cubic-bezier(0.2, 1.9, 0.4, 1); }
 @keyframes lo-react { from { transform: rotate(-5deg) scale(1.16); } }
+/* The reaction shot has the corner (here only: this sheet stays when another game opens). */
+.kit:has(~ .lo-react) > .kit-over > .kit-hint { right: 26cqw; }
 /* Instead of a game, where there is no WebGL to draw it with. */
 .lo-note { box-sizing: border-box; padding: 0 28px; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .lo-react.pop { animation: none; } }
