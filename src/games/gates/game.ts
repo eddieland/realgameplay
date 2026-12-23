@@ -1,6 +1,6 @@
 // Gate Rush in the stage: the level flow, the input, the sound, and the rules run at a fixed step
-// inside the kit's story time (slow motion slows the rules too). Before the first touch the fake
-// cursor plays an ad of the game, very badly. The picture is view.ts.
+// inside the kit's story time (slow motion slows the rules too). Before the first touch the Hand
+// plays an ad of the game, very badly. The picture is view.ts.
 
 import { type Kit, loadKit } from '../../kit/index.ts'
 import type { MountGame } from '../../shell/types.ts'
@@ -60,6 +60,7 @@ const mount: MountGame = (ctx) => {
     start(run)
     view.begin(run)
     ctx.header.score(run.n)
+    sfx.play('pop')
     sfx.play('whoosh')
   }
 
@@ -98,14 +99,14 @@ const mount: MountGame = (ctx) => {
           sfx.play('win')
           const { left, stars } = e
           flow.bank(left)
-          ending = () => flow.win({ score: left, stars, note: `${fmt(left)} Errands left over. One donut. This will be a meeting.`, delay: 0 })
+          ending = () => flow.win({ score: left, stars, note: `${fmt(left)} Errands left over. One bathroom.`, delay: 0 })
           break
         }
         case 'lost': {
           sfx.play('fail')
           buzz(60)
           const note = e.early ? 'Nobody left to carry you. If a red number is a lot bigger than your crowd, stay out of it.' : `${fmt(e.short)} Nappers too many. A red number smaller than your crowd is a bargain: line up early and feed it.`
-          const title = e.early ? 'Flattened!' : e.short <= run.foes0 * 0.15 ? 'So close!' : 'Not even close!'
+          const title = !e.early && e.short <= run.foes0 * 0.15 ? 'Almost beat the ad!' : 'Just like the ad!'
           ending = () => flow.lose({ title, note, delay: 0 })
           break
         }

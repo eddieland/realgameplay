@@ -20,7 +20,7 @@ export interface FlowOptions {
 export interface Win {
   score: number
   stars?: 1 | 2 | 3
-  /** Instead of "Level N clear!". */
+  /** Instead of "You beat the ad!". */
   title?: string
   /** One line under the score. */
   note?: string
@@ -29,7 +29,7 @@ export interface Win {
 }
 
 export interface Loss {
-  /** Instead of "So close!". */
+  /** Instead of "Just like the ad!". */
   title?: string
   /** One line: what to try next time. */
   note?: string
@@ -124,12 +124,11 @@ export function levelFlow(ctx: GameContext, options: FlowOptions): Flow {
       if (phase !== 'running') return
       flow.bank(r.score)
       set('won')
-      const cleared = level
       const { score, before, fresh } = banked!
       ctx.header.score(score)
       ctx.end.show({
         won: true,
-        title: r.title ?? `Level ${cleared} clear!`,
+        title: r.title ?? 'You beat the ad!',
         score,
         best: fresh ? 'New best!' : before > 0 ? `Best ${fmt(before)}` : undefined,
         stars: r.stars,
@@ -150,7 +149,7 @@ export function levelFlow(ctx: GameContext, options: FlowOptions): Flow {
       const fresh = score !== undefined && saved.scored(score)
       ctx.end.show({
         won: false,
-        title: r.title ?? 'So close!',
+        title: r.title ?? 'Just like the ad!',
         score,
         best: fresh ? 'New best!' : saved.best > 0 ? `Best ${fmt(saved.best)}` : undefined,
         note: r.note,
