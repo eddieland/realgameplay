@@ -9,17 +9,24 @@ import { calm, clamp, damp, ease, lerp } from '../juice.ts'
 import { gunOf, lookOf } from './arsenal.ts'
 import { at, Crate, DEEP, Prize, short, WIDE } from './lane.ts'
 import { reaction } from './reaction.ts'
-import { MAX_TIER, power, type Run, type RunEvent, weapon } from './sim.ts'
+import { MAX_TIER, power, type Run, type RunEvent, verdict, weapon } from './sim.ts'
 
 const PI = Math.PI
 /** Seconds of his fire a block may take and still be blue. */
 const TOUGH = 1.9
 /** How far ahead of Milo the Duke runs, which is as far as the lane is built. */
-const LEAD = 24
+const LEAD = 26.5
+/** He puts a block down in front of him, never through him. */
+const CLEAR = 2.6
 /** Working views: over Milo's right shoulder, high enough to see past his hair. */
 const RUN: Shot = { at: [0.85, 4.5, 6.3], to: [0.45, 1.15, -5.2], fov: 52 }
 const LADDER: Shot = { at: [1.6, 4.1, 6.6], to: [1.0, 1.4, -5], fov: 54, roll: -0.03 }
-const CLOSER: Shot = { at: [0.1, 1.9, 5.7], to: [-0.3, 1.5, -1], fov: 52, roll: -0.05 }
+/** A new gun, a new pose: round the other way, and lower each time, until he towers over us. */
+const CLOSER: readonly Shot[] = [
+  { at: [0.1, 1.9, 5.7], to: [-0.3, 1.5, -1], fov: 52, roll: -0.05 },
+  { at: [1.5, 1.5, 5.0], to: [0, 1.45, -1], fov: 52, roll: 0.09 },
+  { at: [-0.9, 0.8, 4.7], to: [-0.1, 1.7, -1], fov: 58, roll: -0.1 },
+]
 
 /** Where the picture is in its story. The stage carries it as `data-beat`, for the screenshots. */
 export type Beat = 'hook' | 'demo' | 'run' | 'upgrade' | 'ladder' | 'win' | 'reunion' | 'loss' | 'floor'
@@ -239,7 +246,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
 
   /** The lane, as far as the Duke has got. */
   function build(run: Run): void {
-    const upTo = beat === 'hook' ? 0 : run.z + Math.min(LEAD, chase + 1)
+    const upTo = beat === 'hook' ? 0 : run.z + chase - CLEAR
     const wall = run.blocks.findIndex((b) => b.ladder !== undefined && b.hp > 0)
     for (const [i, b] of run.blocks.entries()) {
       const due = b.ladder === undefined ? b.z < upTo : wall >= 0 && i <= wall + 1 && b.z < upTo
@@ -270,22 +277,23 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
           milo.shoot(muzzle)
           if (recoil <= 0 && beat !== 'upgrade') {
             recoil = 0.09
-            kick = 0.05 + 0.012 * run.tier
-            fx.muzzle(muzzle, 0.16 + 0.035 * run.tier)
-            if (run.tier > 4) rig.shake(0.05)
+            kick = 0.08 + 0.025 * run.tier
+            fx.muzzle(muzzle, 0.2 + 0.06 * run.tier)
+            milo.bump(0.04 + 0.02 * run.tier)
+            if (run.tier > 3) rig.shake(0.05)
           }
           break
         }
         case 'hit': {
           const c = crates.get(e.id)
           if (!c) break
-          c.hit(0.45)
+          c.hit(c.rule.ladder === undefined ? 0.45 : 0.9)
           if (puff <= 0) {
             puff = 0.07
             const o = c.thing.object.position
             const px = c.rule.ladder === undefined ? o.x : x * WIDE
-            fx.muzzle([px + (Math.sin(t * 40) * 0.3), 0.8 + 0.2 * Math.cos(t * 31), o.z + 0.75], 0.26)
-            fx.chunks([px, 0.9, o.z + 0.7], { count: 2, speed: 3.5, size: 0.08, color: lookOf(run.tier).colors })
+            fx.muzzle([px + (Math.sin(t * 40) * 0.3), 0.8 + 0.2 * Math.cos(t * 31), o.z + 0.75], 0.24 + 0.05 * run.tier)
+            fx.chunks([px, 0.9, o.z + 0.7], { count: c.rule.ladder === undefined ? 2 : 4, speed: 4.5, size: 0.08 + 0.012 * run.tier, color: lookOf(run.tier).colors })
           }
           break
         }
@@ -406,7 +414,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     st.flash(0.22)
     st.lines(0.7, 0.5)
     rig.punch(0.7)
-    if (!calm() && run.z < run.length) rig.move(CLOSER, 0.28, ease.outCubic)
+    if (!calm() && run.z < run.length) rig.move(CLOSER[(tier - 2) % 3]!, 0.28, ease.outCubic)
     fx.ring([p.x, 0.06, p.z], 1.5, '#ff9a2f', true, 0.35)
     fx.chunks([p.x, 1.2, p.z - 1.2], { count: 12, speed: 4, size: 0.07, push: [0, 2, -9] })
     shout(`<b>${weapon(tier).name}!</b>`, 1.1, -4)
@@ -506,8 +514,21 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     rig.shake(1)
     rig.punch(1)
     st.caption('<b class="bad">BONK!</b>', 4)
-    fx.impact([milo.object.position.x, 1.2, z - 0.4], 0.7, ['#ffe23d', '#ffffff', '#ff5fb4'])
+    fx.impact([milo.object.position.x, 0.75, z - 0.7], 0.34, ['#ffe23d', '#ffffff', '#ff5fb4'])
     duke.play('laugh')
+    // From the side, on whichever side nothing stands in the way: we have to see his face.
+    const taken = (s: number) => [...crates.values()].some((c) => c !== hit && Math.abs(c.rule.z - run.z) < 3 && (c.rule.x - run.x) * s > 0.3)
+    const s = taken(1) && !taken(-1) ? -1 : !taken(1) && taken(-1) ? 1 : run.x > 0 ? 1 : -1
+    for (const [id, c] of crates) if (c !== hit && (c.rule.x - run.x) * s > 0.3) {
+      c.leave()
+      crates.delete(id)
+    }
+    for (const g of prizes.values()) g.leave()
+    prizes.clear()
+    for (const b of mob.bodies) if (Math.abs(b.z - z) < 5 && (b.x - milo.object.position.x) * s > 0) b.mood = 'gone'
+    rig.anchor.x = milo.object.position.x
+    milo.object.rotation.set(0, PI - s * 0.95, 0)
+    rig.cut({ at: [s * 5.2, 1.7, 0.6], to: [0, 1.35, 0.35], fov: 54, roll: s * 0.06 })
     st.script([
       [0.62, () => milo.feel('dizzy')],
       [1.05, () => {
@@ -522,8 +543,8 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
         turn = 0
         rig.anchor.x = 0
         milo.arm(null)
-        milo.object.position.set(0, 0, z)
-        milo.object.rotation.y = 0.3
+        milo.object.position.set(-0.7, 0, z)
+        milo.object.rotation.y = 0.8
         milo.play('crawl', { fade: 0 })
         duke.object.position.set(-0.75, 0, z - 5.4)
         duke.object.rotation.y = 0.15
@@ -531,12 +552,18 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
         duke.play('laugh', { fade: 0 })
         pup.feel('heartbreak')
         for (const dx of [-3, -2.2, 1.7, 2.6]) mob.add(dx, z - 4.6 + Math.abs(dx) * 0.3)
-        st.caption('SO <b class="bad">CLOSE!</b>', 2)
+        st.caption(`<b class="bad">${verdict(run)}</b>`, 2)
         st.vignette(0.8)
-        rig.cut({ at: [0.1, 2.7, 5.5], to: [0.08, 1.15, -0.9], fov: 56 })
+        rig.cut({ at: [0.1, 3.2, 5.2], to: [0.0, 0.95, -0.9], fov: 56 })
+        if (!calm()) rig.move({ at: [0.5, 2.9, 4.7], to: [-0.05, 1.0, -0.9], fov: 55, roll: -0.04 }, 3)
         // And the block, with what was left of it.
         dropped = { word: String(left), t: -0.85, hit: false }
       }],
+      [2.6, () => {
+        duke.play('point').feel('joy')
+        milo.bump(0.5)
+      }],
+      [3.2, () => duke.play('laugh').bump(0.4)],
       [4.0, over],
     ])
   }
@@ -607,6 +634,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       if (w.ride) w.word.object.position.add(p)
       w.word.object.scale.setScalar(w.size * (held ? 1 + 0.04 * Math.sin(t * 7) : u > 0.75 ? (1 - u) * 4 : 1))
       w.word.face(rig.camera, 0.1)
+      inside(w.word.object)
     }
     if (thrown) {
       // Off his feet and away down the lane.
@@ -628,6 +656,22 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     if ((beat === 'loss' && t > 0.45) || (beat === 'floor' && dropped?.hit)) stars()
     if (beat === 'floor') floor(run, dt)
   }
+
+  /** A number worth shouting is worth reading: back from the edge of the picture, all of it. */
+  const near = new THREE.Vector3(), wide = new THREE.Vector3(), box = new THREE.Box3()
+  function inside(o: THREE.Object3D): void {
+    o.updateWorldMatrix(true, true)
+    box.setFromObject(o)
+    if (box.isEmpty()) return
+    const cam = rig.camera
+    near.copy(o.position).project(cam)
+    const half = Math.abs(wide.copy(o.position).addScaledVector(side.setFromMatrixColumn(cam.matrixWorld, 0), (box.max.x - box.min.x) / 2).project(cam).x - near.x)
+    const room = Math.max(0, 0.94 - half), x = clamp(near.x, -room, room)
+    if (x === near.x || near.z > 1) return
+    near.x = x
+    o.position.copy(near.unproject(cam))
+  }
+  const side = new THREE.Vector3()
 
   let kick = 0, stumble = 0
   /** A block going by takes up room: it shoulders him aside, and he sends it over. */
@@ -703,7 +747,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     let want = LEAD, big = 1.35, to = 1.1 * Math.sin(st.time * 0.8)
     if (run.z >= run.length - 9) {
       // Backs to the wall: he stands behind the second one, and hops back as they go.
-      const z = wall ? Math.min(wall.z + 3.5, run.length + 8 + 8 * 3.5) + 2.6 : run.z + 9
+      const z = wall ? Math.min(wall.z + 3.5, run.length + 8 + 8 * 3.5) + 3.1 : run.z + 9
       want = Math.min(LEAD, z - run.z)
       big = 1.15
       to = 0.1
@@ -806,8 +850,8 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     }
     if (tail) {
       const o = tail.thing.object.position
-      o.x = p.x - 0.05
-      o.z = p.z - 0.95
+      o.x = p.x + 0.8
+      o.z = p.z - 1.2
       if (tail.down) o.y = 0.62
       if (tail.down && !dropped.hit) {
         dropped.hit = true

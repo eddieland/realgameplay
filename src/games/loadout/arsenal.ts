@@ -17,13 +17,13 @@ interface Look {
 const FIZZ = ['#ffd23f', '#ff9a2f', '#ffef9a'], GOLDEN = ['#ffe23d', '#ffb51a', '#fff6c0']
 const LOOKS: readonly Look[] = [
   { gun: 'popgun', scale: 2.3, ball: 0.1, colors: ['#e08a4a'] },
-  { gun: 'fizzer', scale: 1.35, ball: 0.13, colors: FIZZ },
-  { gun: 'fizzer', scale: 1.5, ball: 0.13, colors: FIZZ },
-  { gun: 'fizzer', scale: 1.7, ball: 0.16, colors: ['#25c8ff', '#8fefff', '#ffffff'] },
-  { gun: 'gobstopper', scale: 1.05, ball: 0.17, colors: CANDY },
-  { gun: 'gobstopper', scale: 1.2, ball: 0.24, colors: CANDY },
-  { gun: 'gobstopper', scale: 1.32, ball: 0.21, colors: CANDY },
-  { gun: 'gobstopper', scale: 1.42, ball: 0.25, colors: GOLDEN },
+  { gun: 'fizzer', scale: 1.2, ball: 0.17, colors: FIZZ },
+  { gun: 'fizzer', scale: 1.75, ball: 0.2, colors: ['#25c8ff', '#8fefff', '#ffffff'] },
+  { gun: 'gobstopper', scale: 1.05, ball: 0.25, colors: CANDY },
+  { gun: 'gobstopper', scale: 1.2, ball: 0.25, colors: CANDY },
+  { gun: 'gobstopper', scale: 1.34, ball: 0.33, colors: CANDY },
+  { gun: 'gobstopper', scale: 1.46, ball: 0.29, colors: CANDY },
+  { gun: 'gobstopper', scale: 1.56, ball: 0.33, colors: GOLDEN },
 ]
 export const lookOf = (tier: number): Look => LOOKS[Math.min(Math.max(tier, 1), MAX_TIER) - 1]!
 

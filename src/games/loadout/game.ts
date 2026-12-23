@@ -7,7 +7,7 @@ import { levelFlow } from '../flow.ts'
 import { buzz, clamp } from '../juice.ts'
 import { synth } from '../sfx.ts'
 import { bot } from './bot.ts'
-import { EDGE, newRun, type Run, type RunEvent, start, STEP, step, weapon } from './sim.ts'
+import { EDGE, newRun, type Run, type RunEvent, start, STEP, step, verdict, weapon } from './sim.ts'
 import { makeView } from './view.ts'
 
 let kit: Kit
@@ -37,12 +37,18 @@ const mount: MountGame = (ctx) => {
   let playing = false
   /** The ending being acted out; the card comes after it, or at once if the player has seen enough. */
   let ending: (() => void) | null = null
+  /** Real seconds since it began: slow motion must not make a tap wait. */
   let since = 0
 
   const over = (): void => {
     const f = ending
     ending = null
     f?.()
+  }
+  const tick = stage.step.bind(stage)
+  stage.step = (dt) => {
+    if (ending) since += dt
+    tick(dt)
   }
   const view = makeView(kit, stage, el, over)
 
@@ -99,17 +105,17 @@ const mount: MountGame = (ctx) => {
           sfx.play('win')
           const { total, score, mult } = e
           flow.bank(total)
-          ending = () => flow.win({ score: total, stars: mult >= 7 ? 3 : mult >= 4 ? 2 : 1, note: `${fmt(score)} × ${mult}`, delay: 0 })
+          ending = () => flow.win({ score: total, stars: mult >= 7 ? 3 : mult >= 4 ? 2 : 1, note: `${fmt(score)} × ${mult}${mult >= 7 ? '' : '. Three stars at ×7: shoot guns up before you grab them.'}`, delay: 0 })
           break
         }
         case 'lost': {
           sfx.play('fail')
           buzz(60)
-          const { name } = weapon(run.tier), far = run.z / run.length
-          const note = run.time < 4 ? 'Blocks stop you dead. Drag to a lane that is open, or shoot one down to zero before you reach it.'
+          const { name } = weapon(run.tier)
+          const note = run.time < 4 && run.tier === 1 ? 'Blocks stop you dead. Drag to a lane that is open, or shoot one down to zero before you reach it.'
             : run.tier === 1 ? 'You never got past the Popgun. Run over a gun to grab it, and shoot it first to make it stronger.'
             : `The ${name} wasn’t enough for that one. Red blocks are too tough: go round them, or shoot the next gun before you grab it.`
-          ending = () => flow.lose({ title: far < 0.15 ? 'Bonk!' : far < 0.6 ? 'Flattened!' : 'So close!', note, delay: 0 })
+          ending = () => flow.lose({ title: verdict(run), note, delay: 0 })
           break
         }
       }
@@ -124,7 +130,7 @@ const mount: MountGame = (ctx) => {
   on('pointerdown', (e) => {
     if ((e.target as Element).closest('button')) return
     sfx.unlock()
-    if (ending && since > 1.2) return over()
+    if (ending && since > 0.6) return over()
     begin()
     if (run.phase !== 'running') return
     fingers.set(e.pointerId, e.clientX)
@@ -163,7 +169,6 @@ const mount: MountGame = (ctx) => {
       const events = step(run, STEP, targetX)
       if (events.length) handle(events)
     }
-    if (ending) since += dt
     view.frame(run, dt)
   })
 
