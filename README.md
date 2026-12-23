@@ -2,8 +2,10 @@
 
 Live at <https://realgameplay.eddie.land>, unlisted (`noindex`).
 
-Playable versions of the fake mobile games from social media ads: run through the gates, grow the
-crowd, collect the weapons. The ad shows a game you can't actually play; here it is, built so you can.
+Playable versions of the fake mobile games from social media ads. Milo is stuck inside them, a giant
+cursor hand plays him terribly, and you are the first to play him right
+([the premise](docs/premise.md)). Run through the gates, grow the crowd, collect the weapons: the ad
+shows a game you can't actually play; here it is, built so you can.
 
 These are original games in the genre, not copies of any one game (see [CLAUDE.md](CLAUDE.md)).
 
@@ -25,13 +27,14 @@ sound and how to play.
 
 ```bash
 pnpm typecheck
-pnpm test         # the router and the game registry
+pnpm test         # every src/**/*.test.ts
 pnpm build
 pnpm capture      # after a build: screenshots in .captures/, fails on errors or a wrong page
 ```
 
 ## Docs
 
+- [The premise](docs/premise.md): who everyone is, what a win and a loss mean, and the nine ads.
 - [Adding a game](docs/adding-a-game.md): the folder, the contract, the checklist.
 - [The art kit](docs/art-kit.md): the cast, the stage and the effects every game draws with.
 - [The look](docs/look.md): the launcher, the header, and what every game shares.
