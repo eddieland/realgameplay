@@ -38,15 +38,16 @@ export function openUpdates(home: HTMLElement, seen: string, read: (newest: stri
     try {
       const changes = (await (await fetch('/changelog.json')).json()) as Change[]
       box.innerHTML = list(changes, seen)
-      if (changes[0]) read(changes[0].at)
+      // Closed again before they came: not read.
+      if (changes[0] && card.open) read(changes[0].at)
     } catch {
       box.innerHTML = '<p role="status">It didn’t load. The ads never mention that part. <button type="button" data-again>Try again</button></p>'
     }
   }
   card.addEventListener('click', (e) => {
     const on = e.target as Element
-    // A tap beside the card lands on the dialog itself.
-    if (on === card || on.closest('[data-close]')) card.close()
+    // A tap beside the card lands on the dialog itself, and so does the second tap of a double one that opened it.
+    if (on === card ? performance.now() - opened > 400 : on.closest('[data-close]')) card.close()
     else if (on.closest('[data-again]')) {
       box.focus()
       void load()
@@ -55,5 +56,6 @@ export function openUpdates(home: HTMLElement, seen: string, read: (newest: stri
   card.addEventListener('close', () => card.remove())
   home.append(card)
   card.showModal()
+  const opened = performance.now()
   void load()
 }

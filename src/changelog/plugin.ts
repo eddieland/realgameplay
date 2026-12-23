@@ -25,7 +25,7 @@ export interface Change {
 /** By pull request number: what to say of it, or null to leave it out. */
 export type Overrides = Record<string, string | null>
 
-const UNSEEN = /^(?:(?:build|chore|ci|deps?|docs?|lint|refactor|style|tests?|wip)(?:\([^)]*\))?!?:|(?:bump|merge|revert|initial commit)\b)/i
+const UNSEEN = /^(?:(?:build|chore|ci|deps?|docs?|lint|refactor|style|tests?|wip)(?:\([^)]*\))?!?:|(?:bump \S+ (?:from|to)|merge (?:branch|pull)|revert "|initial commit))/i
 /** Prefixes that say what kind of change it is, which the words after them say better. */
 const KIND = /^(?:feat|feature|fix|perf|ui)(?:\([^)]*\))?!?:\s*/i
 
