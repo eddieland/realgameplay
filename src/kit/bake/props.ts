@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { rng } from '../../games/rng.ts'
 import type { Bundle } from '../format.ts'
 import { merge, put, rbox, round, skin, sweep, turn } from './geo.ts'
-import { blend, both, box, CANDY, CHROME, egg, fade, GLOW, GOLD, INK, LACQUER, limb, ring, sculpt, VINYL, type Mat, type Paint, type Sdf, type V3 } from './sdf.ts'
+import { blend, both, box, carve, union, ball, CANDY, CHROME, egg, fade, GLOW, GOLD, INK, LACQUER, limb, ring, sculpt, VINYL, type Mat, type Paint, type Sdf, type V3 } from './sdf.ts'
 import { thin } from './thin.ts'
 
 const { PI, max, min, hypot, abs, sin } = Math
@@ -104,7 +104,7 @@ function splat(seed: number): THREE.BufferGeometry {
   return sculpt(both(0.02, blend(0.09, ...f), (_x, y) => -0.01 - y), [-1.25, -0.05, -1.25], [1.25, 0.14, 1.25], { cell: 0.055, paint: '#ffffff', mat: [0.08, 0, 1, 0], ao: 0.02 })
 }
 
-/** The fake cursor: a fat white glove with an ink line. */
+/** The Hand: a fat white glove with an ink line. Small, on the glass, it is the fake cursor. */
 function cursor(): { hand: THREE.BufferGeometry; ink: THREE.BufferGeometry } {
   const hand = merge(
     sculpt(blend(0.022, egg([0.04, 0.09, 0], [0.155, 0.13, 0.085]), limb([-0.075, 0.15, 0], [-0.075, 0.45, 0], 0.058, 0.056), limb([0.025, 0.17, 0], [0.025, 0.245, 0.01], 0.05), limb([0.112, 0.15, 0], [0.112, 0.215, 0.01], 0.049), limb([0.185, 0.1, 0], [0.185, 0.165, 0.01], 0.045), limb([-0.07, 0.03, 0.02], [-0.205, 0.18, 0.03], 0.052, 0.05)), [-0.32, -0.08, -0.16], [0.3, 0.56, 0.16], { cell: 0.016, paint: fade('#c9d4ff', '#ffffff', 0, 0.25), mat: VINYL, ao: 0.07 }),
@@ -115,6 +115,31 @@ function cursor(): { hand: THREE.BufferGeometry; ink: THREE.BufferGeometry } {
   for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i) + N.getX(i) * 0.022, P.getY(i) + N.getY(i) * 0.022, P.getZ(i) + N.getZ(i) * 0.022)
   ink.setAttribute('position', P)
   return { hand, ink: skin(ink, INK, [1, 0, 0, 0]) }
+}
+
+/** Milo's house: the colours of his coat and his hair. `bitten` is what the Duke leaves of it. */
+function home(bitten: boolean): THREE.BufferGeometry {
+  const bite = union(ball([0.62, 1.36, 0.3], 0.34), ball([0.3, 1.62, 0.1], 0.34), ball([0.78, 0.98, 0.1], 0.32), ball([0.5, 1.4, -0.3], 0.4))
+  const inside = new THREE.Color('#ffe9b8')
+  const piece = (f: Sdf, paint: Paint, mat: Mat = LACQUER): THREE.BufferGeometry => sculpt(bitten ? carve(0.02, f, bite) : f, [-1.2, -0.15, -0.95], [1.2, 2.15, 0.95], {
+    cell: 0.045, mat, ao: 0.12,
+    paint: (p, n, out) => {
+      if (bitten && bite(p.x, p.y, p.z) < 0.03) out.copy(inside)
+      else if (typeof paint === 'function') paint(p, n, out)
+      else out.set(paint)
+    },
+  })
+  const gable: Sdf = (x, y, z) => max(abs(x) * 0.68 + (y - 1.62) * 0.735, 0.7 - y, abs(z) - 0.5)
+  const pane = (x: number): THREE.BufferGeometry[] => [put(rbox(0.36, 0.4, 0.1, 0.05, '#ffffff', LACQUER, 2), { p: [x, 0.76, 0.55] }), put(rbox(0.26, 0.3, 0.1, 0.04, '#25305e', LACQUER, 2), { p: [x, 0.76, 0.575] }), put(rbox(0.04, 0.3, 0.05, 0.015, '#ffffff', LACQUER, 1), { p: [x, 0.76, 0.62] })]
+  const parts = [
+    piece(union(box([0, 0.5, 0], [0.68, 0.5, 0.55], 0.06), gable), fade('#ffa800', '#ffe41a', 0, 1.2)),
+    piece(union(...[1, -1].map((s) => box([s * 0.44, 1.3, 0], [0.62, 0.09, 0.74], 0.08, [0, 0, -s * 0.745]))), fade('#1f4be8', '#5fc8ff', 0.8, 1.8)),
+    put(rbox(0.36, 0.62, 0.1, 0.05, fade('#e0125e', '#ff6fa8', 0, 0.6), LACQUER, 2), { p: [0, 0.32, 0.56] }), skin(new THREE.SphereGeometry(0.035, 8, 6).translate(0.11, 0.32, 0.63), '#ffd23f', GOLD),
+    put(rbox(0.6, 0.1, 0.24, 0.04, '#ffffff', LACQUER, 1), { p: [0, 0.03, 0.64] }), ...pane(-0.42),
+    put(rbox(0.24, 0.62, 0.24, 0.05, '#ff2f78', LACQUER, 2), { p: [-0.42, 1.66, -0.2] }), put(rbox(0.32, 0.12, 0.32, 0.05, '#ffffff', LACQUER, 1), { p: [-0.42, 1.98, -0.2] }),
+  ]
+  if (!bitten) parts.push(...pane(0.42), put(turn([[0.16, 0], [0.17, 0.03], [0.16, 0.06], [0, 0.06]], '#ffffff', LACQUER, 16, 1), { p: [0, 1.24, 0.5], r: [PI / 2, 0, 0] }))
+  return merge(...parts)
 }
 
 /** THE FIZZER: two bottles of pop, shaken, on a pistol grip. The middle of the ladder. */
@@ -158,6 +183,10 @@ export function props(): Bundle {
       splatB: thin(splat(21), 900, 0.02),
       cursor: thin(c.hand, 1600, 0.004),
       cursorInk: thin(c.ink, 1000, 0.008),
+      hand: thin(c.hand, 3600, 0.002),
+      handInk: thin(c.ink, 2400, 0.003),
+      home: thin(home(false), 2000, 0.012),
+      homeBit: thin(home(true), 2200, 0.012),
     },
     grids: {},
   }

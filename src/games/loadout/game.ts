@@ -12,7 +12,7 @@ import { makeView } from './view.ts'
 
 let kit: Kit
 export const ready = async (): Promise<void> => {
-  kit = await loadKit({ cast: ['milo', 'grumbo', 'dumpling'], crowd: true, worlds: ['nod'] })
+  kit = await loadKit({ cast: ['milo', 'grumbo', 'dumpling'], crowd: true, worlds: ['bills'] })
 }
 
 const fmt = (n: number) => n.toLocaleString('en-US')

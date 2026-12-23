@@ -49,10 +49,10 @@ A first list, in launcher order. Each is a mechanic the ads share, made into its
 
 - The games should look like the ads they answer: glossy toy 3D with characters who act. `src/kit/` is
   the shared layer ([art-kit.md](art-kit.md)): Milo, Dumpling, Duke Grumbo and the Nappers, guns, blocks,
-  numbers, effects, a camera and the town of Nod, sculpted in code at build time.
+  numbers, effects, a camera and dressed sets, sculpted in code at build time.
 - Loadout Lane is the first game remade on it: the Duke runs ahead with Dumpling and drops the blocks,
   Milo's face has a picture of its own (`loadout/reaction.ts`), and a win and a loss are scenes. The
   `film` event on its stage steps the clock by hand, so its screenshots are of exact moments.
   Later levels run faster, slide blocks between lanes and close whole rows, and no lane is safe from end to end.
 - Next: the other games. Still to add as they need them: more of the
-  cast, a second world, gates and gems.
+  cast, more sets, gates and gems.

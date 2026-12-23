@@ -15,7 +15,7 @@ import type { Bundle } from './format.ts'
 import { clock, letGo } from './material.ts'
 import { Governor, STEPS } from './quality.ts'
 import { sky, studio } from './studio.ts'
-import { World } from './world.ts'
+import { LOOKS, Snowfall, World, type WorldName } from './world.ts'
 
 // How well this device draws is learned once, not again at every restart.
 const learned = new Governor()
@@ -33,7 +33,7 @@ export interface StageOptions {
   el: HTMLElement
   signal: AbortSignal
   props: Bundle
-  world?: Bundle | undefined
+  world?: (Bundle & { name: WorldName }) | undefined
   /** Hold one quality step (0 is best) instead of stepping down when frames run slow. */
   quality?: number | undefined
 }
@@ -52,9 +52,10 @@ export class Stage {
   /** The game's own frame, called with the seconds of story since the last one. `play` sets it. */
   frame: ((dt: number) => void) | null = null
   private readonly root = document.createElement('div')
-  private readonly over: Record<'vignette' | 'lines' | 'caption' | 'flash', HTMLElement>
+  private readonly over: Record<'vignette' | 'lines' | 'caption' | 'bubble' | 'badge' | 'hint' | 'flash', HTMLElement>
   private readonly sun = new THREE.DirectionalLight('#fff0d2', 2.35)
-  private readonly sky = sky()
+  private readonly sky: THREE.Mesh
+  private readonly snow: Snowfall | null
   private readonly things = new Set<Thing>()
   private readonly crowds = new Set<Crowd>()
   private readonly governor: Governor
@@ -66,6 +67,8 @@ export class Stage {
   private flashK = 0
   private linesK = 0
   private linesFor = 0
+  private speaker: Actor | null = null
+  private badged = ''
   private beats: { t: number; list: Beat[] } | null = null
   private raf = 0
   private last = 0
@@ -80,7 +83,7 @@ export class Stage {
     this.root.className = 'kit'
     const over = document.createElement('div')
     over.className = 'kit-over'
-    this.over = Object.fromEntries((['vignette', 'lines', 'caption', 'flash'] as const).map((k) => {
+    this.over = Object.fromEntries((['vignette', 'lines', 'bubble', 'caption', 'badge', 'hint', 'flash'] as const).map((k) => {
       const d = document.createElement('div')
       d.className = `kit-${k}`
       over.append(d)
@@ -95,10 +98,12 @@ export class Stage {
     r.shadowMap.type = THREE.PCFShadowMap
     // Counted over the shadows and the picture together: that is what the budget is about.
     r.info.autoReset = false
-    const { scene, sun } = this
+    const { scene, sun } = this, look = LOOKS[o.world?.name ?? 'bills']
+    this.sky = sky(look)
+    this.snow = look.snow ? new Snowfall() : null
     scene.environment = studio(r)
     scene.environmentIntensity = 0.5
-    scene.fog = new THREE.Fog('#ff9ccf', 42, 175)
+    scene.fog = new THREE.Fog(look.fog, 42, 175)
     sun.castShadow = true
     sun.shadow.radius = 4
     sun.shadow.bias = -0.0006
@@ -107,6 +112,7 @@ export class Stage {
     this.world = o.world ? new World(o.world.nodes) : null
     scene.add(this.sky, sun, sun.target, new THREE.HemisphereLight('#9fd0ff', '#ff8fb8', 0.75), this.rig.camera, this.fx.object)
     if (this.world) scene.add(this.world.object)
+    if (this.snow) scene.add(this.snow.object)
 
     this.fit()
     // Resizing a canvas blanks it, so the picture is drawn again before the browser shows it.
@@ -159,6 +165,40 @@ export class Stage {
     c.classList.remove('pop')
     void c.offsetWidth
     c.classList.add('pop')
+  }
+  /** What Milo mutters, to us, in a small white bubble over his head: lower case, and quiet. Empty, or
+   *  nobody to say it, takes it away. */
+  say(text: string, who: Actor | null = this.speaker): void {
+    const b = this.over.bubble
+    this.speaker = text ? who : null
+    b.textContent = this.speaker ? text : ''
+    b.classList.remove('pop')
+    void b.offsetWidth
+    b.classList.add('pop')
+    this.place()
+  }
+  /** The badge an ad wears, with a countdown that sticks at 1; `null` when it is not an ad any more. */
+  badge(seconds: number | null): void {
+    const text = seconds === null ? '' : `<i>Ad · 0:0${Math.max(1, Math.min(9, Math.ceil(seconds)))}</i><i>×</i>`
+    if (this.badged === text) return
+    this.badged = text
+    this.over.badge.innerHTML = text
+  }
+  /** One quiet line at the bottom: what a finger would do. */
+  hint(text: string): void {
+    this.over.hint.textContent = text
+  }
+  /** Keep the bubble over whoever is speaking, inside the picture. */
+  private place(): void {
+    if (!this.speaker) return
+    const b = this.over.bubble, w = this.el.clientWidth, h = this.el.clientHeight
+    this.speaker.headAt(at)
+    at.y += 0.62 * this.speaker.object.scale.y
+    at.project(this.rig.camera)
+    const x = ((at.x + 1) / 2) * w, y = ((1 - at.y) / 2) * h, half = b.offsetWidth / 2, edge = w * 0.03
+    const left = Math.max(edge + half, Math.min(w - edge - half, x - w * 0.2))
+    b.style.transform = `translate(${(left - half).toFixed(1)}px, ${Math.max(h * 0.05, y - b.offsetHeight).toFixed(1)}px)`
+    b.style.setProperty('--tail', `${Math.max(16, Math.min(b.offsetWidth - 16, x - left + half)).toFixed(1)}px`)
   }
   /** Slow the story down (0.25 is a hit worth watching) for this many real seconds. */
   slow(pace = 0.25, seconds = 0.6): void {
@@ -240,6 +280,8 @@ export class Stage {
     for (const c of this.crowds) c.update(d, this.fx, this.rig.camera.position)
     this.fx.update(d, this.rig.camera)
     this.world?.follow(this.rig.camera.position.z)
+    this.snow?.update(d, this.rig.camera.position)
+    this.place()
     // The lane has no end, so nor may the sky.
     this.sky.position.copy(this.rig.camera.position)
     this.light()

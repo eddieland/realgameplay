@@ -5,7 +5,7 @@ import { loadKit, SHOTS, type Kit } from '../index.ts'
 
 let kit: Kit
 export const ready = async () => {
-  kit = await loadKit({ cast: ['milo', 'grumbo', 'dumpling'], crowd: true, worlds: ['nod'] })
+  kit = await loadKit({ cast: ['milo', 'grumbo', 'dumpling'], crowd: true, worlds: ['bills'] })
 }
 
 const mount: MountGame = (ctx) => {

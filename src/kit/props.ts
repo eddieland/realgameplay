@@ -116,7 +116,78 @@ export class Pedestal {
   }
 }
 
-/** The fat white glove that plays the ad for you, badly. It lives on the glass, over everything. */
+/** The Hand, in the world: the same glove, as big as a car, that drags Milo about. Its place is the tip
+ *  of its finger; turn and scale `object` like anything else. */
+export class Hand {
+  readonly object = new THREE.Group()
+  private readonly body = new THREE.Group()
+  private readonly down = spring(0, 300, 14)
+  private readonly v = new THREE.Vector3()
+  private readonly spin = new THREE.Vector3()
+  private flying = false
+  private t = 0
+  constructor(props: Model) {
+    const glove = mesh(props.hand!)
+    const ink = new THREE.Mesh(props.handInk!, new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide, fog: false }))
+    this.body.add(glove, ink)
+    this.body.position.set(0.075, -0.508, 0)
+    this.object.add(this.body)
+    this.object.scale.setScalar(5)
+  }
+  /** Lean on whatever is under the finger. */
+  press(on: boolean): this {
+    this.down.target = on ? 1 : 0
+    return this
+  }
+  /** Off with it: it goes spinning out of the picture. */
+  knock(x = 7, y = 7, z = 3): this {
+    this.v.set(x, y, z)
+    this.spin.set(3, 2, x > 0 ? -7 : 7)
+    this.flying = true
+    return this
+  }
+  /** On its back in the road, beaten. The place is the middle of it. */
+  lie(x: number, z: number, turn = 0.5): this {
+    const s = this.object.scale.x
+    this.flying = false
+    this.object.visible = true
+    this.object.rotation.set(-Math.PI / 2 + 0.16, 0, turn, 'XYZ')
+    this.object.position.set(x - Math.sin(turn) * 0.25 * s, 0.1 * s, z - Math.cos(turn) * 0.25 * s)
+    return this
+  }
+  /** Back in the picture, standing up. */
+  stand(): this {
+    this.flying = false
+    this.object.visible = true
+    this.object.rotation.set(0, 0, 0)
+    return this
+  }
+  hide(): this {
+    this.flying = false
+    this.object.visible = false
+    return this
+  }
+  update(dt: number): void {
+    this.t += dt
+    this.down.update(dt)
+    this.body.scale.set(1 + 0.05 * this.down.value, 1 - 0.07 * this.down.value, 1)
+    if (!this.flying) return
+    const o = this.object
+    this.v.y -= 9 * dt
+    o.position.addScaledVector(this.v, dt)
+    o.rotation.set(o.rotation.x + this.spin.x * dt, o.rotation.y + this.spin.y * dt, o.rotation.z + this.spin.z * dt)
+    if (o.position.y < -8) this.hide()
+  }
+}
+
+/** Milo's house, small enough to carry off. The Duke can take a bite out of it. */
+export function house(props: Model, bitten = false): THREE.Group {
+  const g = new THREE.Group()
+  g.add(mesh(props[bitten ? 'homeBit' : 'home']!))
+  return g
+}
+
+/** The same glove as a fake cursor, playing the ad for you, badly. It lives on the glass, over everything. */
 export class Cursor {
   readonly object = new THREE.Group()
   private readonly camera: THREE.PerspectiveCamera

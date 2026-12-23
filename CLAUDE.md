@@ -9,6 +9,10 @@ gates, pull the pins, grab the bigger gun). One site: a launcher, and one page p
 common header. Vite, TypeScript 7, pnpm, no framework: the UI is plain DOM. A game may bring its
 own renderer (canvas 2D, three.js) as a dependency of its own chunk.
 
+**The premise** ([docs/premise.md](docs/premise.md)): the ads themselves are the world. Milo is stuck inside
+them, a giant cursor hand plays him terribly, and you are the first to play him right. Every story, set,
+prop, caption and end card serves it.
+
 ## Commands
 
 ```bash
@@ -41,7 +45,7 @@ name every dependency with an install script, allowed or not. Node 26 (`.nvmrc`)
   `art.ts` (card pictures), `rng.ts` (seeded levels), `sfx.ts` (sounds), `flow.ts` (the level
   flow and the end card), `progress.ts` (the `level` and `best` saves), `juice.ts` (the feel).
 - **src/kit/** - The art kit: the cast, the crowd, guns, blocks, numbers, effects, light, camera and
-  a dressed world, in three.js, for any game (`index.ts` is the way in; `docs/art-kit.md` shows it).
+  dressed sets, in three.js, for any game (`index.ts` is the way in; `docs/art-kit.md` shows it).
   Everything is modelled in code: `bake/` sculpts the shapes in Node when they are first needed
   (`bake/plugin.ts`, cached in `node_modules/.cache/kit`), and the page only unpacks them. Never
   import `bake/` from the page, or the kit from `info.ts` or the launcher.
@@ -50,7 +54,7 @@ name every dependency with an install script, allowed or not. Node 26 (`.nvmrc`)
 - **scripts/capture.ts** - The only thing that looks at the page. Run it after any visual change
   and open the screenshots in `.captures/`. The site's shots are in it; a game's are in its own
   `shots.ts` (helpers: `scripts/shots.ts`). `scripts/frames.ts` films one game frame by frame.
-- **docs/** - How to add a game, the art kit, the look, the roadmap. Keep them true when the code changes.
+- **docs/** - The premise, how to add a game, the art kit, the look, the roadmap. Keep them true when the code changes.
 
 ## Rules
 

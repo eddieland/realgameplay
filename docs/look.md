@@ -1,5 +1,7 @@
 # The look
 
+Why anything is in a picture at all: [the premise](premise.md).
+
 ## The launcher speaks like the ads
 
 The ads have a voice, and the launcher answers in it: thick dark outlines (`#1b1530`), a chunky
