@@ -294,6 +294,8 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
         m.word.object.visible = h.k > 0
         const y = next?.hazard === h ? Math.max(1.75, Math.min(2.6, clear(-run.z - m.z) + 0.3)) : 2.6
         m.word.object.position.set(h.x, damp(m.word.object.position.y || y, y, 12, dt), m.z)
+        m.word.object.scale.setScalar(1)
+        keepIn(m.word.object, m.word.text.length, 0.66)
         m.word.face(rig.camera)
       } else m.word.object.visible = false
       if (m.z > -run.z + 2.6) {
@@ -512,7 +514,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
         if (!calm()) rig.move({ at: [0.25, 1.1, 4.3], to: [0.1, 1.5, 0], fov: 56, roll: -0.03 }, 2.2)
         fx.rain([0, 0, z - 0.5], 26)
         fx.coins([0.3, 0.8, z - 1.6], 22)
-        float(`+${short(left)}`, [-0.62, 3.1, z - 0.8], 0.46, 'gold', 9)
+        float(`+${short(left)}`, [-0.7, 3.4, z - 0.8], 0.46, 'gold', 9)
       }],
       [2.1, () => fx.rain([0, 0, -run.z - 0.5], 20)],
       [3.1, over],
@@ -714,6 +716,8 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     theirs.object.visible = beat !== 'win' && beat !== 'hook'
     theirs.object.scale.setScalar(fight ? 0.7 : 1)
     if (fight) keepIn(theirs.object, theirs.text.length, 0.8, 0.03, 0.9)
+    // As he gets near it would leave the picture, first digit first.
+    else if (beat !== 'hook') keepIn(theirs.object, theirs.text.length, 1.15, -0.94, across(dukeX - 1.35, 4.3, dukeZ + 2))
     theirs.face(rig.camera)
   }
 

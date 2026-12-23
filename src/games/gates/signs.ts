@@ -9,8 +9,9 @@ export const TALL = 2.15, HALF = 0.6, EYES = TALL + 0.54
 export const UP = 2.5
 const LOW = 1.12
 
-/** The lowest a thing can hang and still be seen over Milo, if he is right in front of it. */
-export const clear = (near: number): number => EYE - 0.245 * (Math.max(0, near) + BACK)
+/** The lowest a thing can hang and still be seen over Milo, if he is right in front of it: over his curl
+ *  too, and his jumping about, unless it is so near that it would hide the row behind it. */
+export const clear = (near: number): number => EYE - 0.245 * (Math.max(0, near) + BACK) + 0.42 * Math.min(1, Math.max(0, near - 1.2) / 4)
 /** How big: a near one is no bigger in the picture than it was further off, or it hides the next. */
 export const scale = (near: number): number => Math.min(1, (Math.max(0, near) + BACK) / 13)
 /** The middle of the number: in the gate, unless there is another row in front, or Milo. */

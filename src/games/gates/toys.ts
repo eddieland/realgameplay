@@ -48,13 +48,16 @@ const mesh = (g: THREE.BufferGeometry, shadow = true): THREE.Mesh => {
   return m
 }
 
+/** Their caps, low and high. */
+const CAP = ['#00a86b', '#6dffb0'] as const
 /** One Errand, about a unit tall, facing +z. `k` is the detail: from afar it is about 300 triangles. */
 function errand(k: number, scared: boolean): THREE.BufferGeometry {
   const box = (w: number, h: number, d: number, r: number) => (k < 1 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 1, r))
   const list = [
     part(ball(k * 0.9), fade('#0a4dff', '#35d8ff', -0.9, 0.7), [0, 0.5, 0], [0.38, 0.43, 0.34]),
-    // The cap: a dome, a band, a peak and a button.
-    part(new THREE.SphereGeometry(1, Math.round(14 * k), Math.round(6 * k), 0, PI * 2, 0, PI / 2), fade('#ff9a00', '#ffe22e', 0, 0.8), [0, 0.79, -0.02], [0.275, 0.25, 0.27], [-0.16, 0, 0]),
+    // The cap: a dome with a stripe over it, a band, a peak and a button.
+    part(new THREE.SphereGeometry(1, Math.round(14 * k), Math.round(6 * k), 0, PI * 2, 0, PI / 2), fade(...CAP, 0, 0.8), [0, 0.79, -0.02], [0.275, 0.25, 0.27], [-0.16, 0, 0]),
+    part(new THREE.TorusGeometry(1, 0.2, 4, Math.round(12 * k), PI), '#ffffff', [0, 0.79, -0.02], [0.262, 0.238, 0.262], [0, PI / 2, 0.16]),
     part(ball(k * 0.45), '#ff2f78', [0, 1.04, -0.06], 0.07),
     part(new THREE.TorusGeometry(0.265, 0.04, 4, Math.round(14 * k)), '#ff2f78', [0, 0.8, -0.02], 1, [PI / 2 - 0.16, 0, 0]),
     // A parcel on the back.
@@ -72,7 +75,7 @@ function errand(k: number, scared: boolean): THREE.BufferGeometry {
       part(ball(0.3), '#ffffff', [0.12 * s + 0.03, 0.64, 0.372], 0.022, [0, 0, 0], GLOW),
     )
   }
-  list.push(part(new THREE.TorusGeometry(0.17, 0.05, k < 1 ? 3 : 4, k < 1 ? 5 : 8, PI), '#ff9a00', [0, 0.83, 0.22], [1.2, 0.9, 1], [PI / 2 - 0.2, 0, 0]))
+  list.push(part(new THREE.TorusGeometry(0.17, 0.05, k < 1 ? 3 : 4, k < 1 ? 5 : 8, PI), '#ffffff', [0, 0.83, 0.22], [1.2, 0.9, 1], [PI / 2 - 0.2, 0, 0]))
   if (k >= 1) list.push(
     part(ball(0.7), '#6d0838', [0, scared ? 0.33 : 0.38, 0.29], scared ? [0.12, 0.12, 0.05] : [0.13, 0.075, 0.05]),
     part(ball(0.6), '#ff7aa8', [0, scared ? 0.27 : 0.35, 0.325], [0.07, 0.035, 0.03]),
@@ -87,7 +90,7 @@ class Errands extends Crowd {
     const color = JUICE[Math.floor(b.phase * 7) % 3]!
     if (b.phase % 1 < 0.45) fx.splat(b.x, b.z, b.scale * 1.4, color)
     fx.burst([b.x, b.y + 0.4, b.z], { color: [color, '#d8f8ff'], count: 5, speed: 4, size: 0.08 })
-    fx.chunks([b.x, b.y + 0.5, b.z], { color: ['#ffe22e', '#ff2f78'], count: 2, speed: 4, size: 0.09 })
+    fx.chunks([b.x, b.y + 0.5, b.z], { color: [CAP[1], '#ff2f78'], count: 2, speed: 4, size: 0.09 })
     b.mood = 'gone'
   }
 }
@@ -232,11 +235,12 @@ export class GateToy {
     this.glow = Math.max(0, this.glow - dt * 2.4)
     if (this.glow > 0) this.st.fx.glow(o.position.x, 1.1, o.position.z + 0.3, 2.2, this.side === 'good' ? '#6fe9ff' : '#ff7a5a', 0.4 * this.glow)
     const to = this.st.rig.anchor, near = to.z - o.position.z
-    this.word.object.scale.setScalar(Math.min(1, 3.3 / Math.max(1, this.word.text.length)) * scale(near))
     this.y = damp(this.y, hang(near, this.next, Math.abs(to.x / 0.72 - o.position.x) < GATE), 12, dt)
     this.post.castShadow = this.next
     const out = clamp((this.y - 1.2) / 0.6, 0, 1), up = this.next ? 0 : clamp((this.y - 1.6) / 0.9, 0, 1)
     this.word.object.position.set(0, this.y, 0.2 + 0.25 * out)
+    this.word.object.scale.setScalar(Math.min(1, 3.3 / Math.max(1, this.word.text.length)) * scale(near))
+    this.show()
     const dx = clamp((to.x - o.position.x) * 0.05, -0.1, 0.1), blink = this.t % 2.7 < 0.1 ? 0.12 : 1, mad = this.side === 'bad'
     for (const [i, e] of this.eyes.entries()) {
       const side = i ? 1 : -1, b = e.ball.position
@@ -249,6 +253,16 @@ export class GateToy {
     }
     this.st.fx.shade(o.position.x - GATE + 0.12, o.position.z, 0.6)
     this.st.fx.shade(o.position.x + GATE - 0.12, o.position.z, 0.6)
+  }
+  /** The far one of a pair is half out of the picture by the time it matters, so its number moves over in
+   *  its gate, and gets smaller if it must: a minus or a digit that is cut off is a lie. */
+  private show(): void {
+    const cam = this.st.rig.camera, w = this.word.object, o = this.object.position
+    p.set(o.x, w.position.y, o.z + w.position.z).applyMatrix4(cam.matrixWorldInverse)
+    const edge = -p.z * Math.tan((cam.fov * PI) / 360) * cam.aspect * 0.95, wide = this.word.text.length * 0.44 * w.scale.x
+    const room = (Math.min(edge, p.x + GATE) - Math.max(-edge, p.x - GATE)) / 2, k = clamp(room / wide, 0.5, 1)
+    w.scale.multiplyScalar(k)
+    if (edge > wide * k) w.position.x = clamp(p.x, wide * k - edge, edge - wide * k) - p.x
   }
   leave(): void {
     this.word.dispose()

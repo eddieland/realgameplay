@@ -119,14 +119,18 @@ export function hurt(h: Hazard, n: number, x: number): number {
 
 /** What someone who lines up early gets into a gate. */
 const HITS = 9
-/** One row, for a crowd of `n`. `left` is the side the better gate is on. */
-function layRow(r: Rng, level: number, i: number, z: number, id: () => number, n: number, left: number, last: Row['move']): Row {
+/** From here on a level may open with any row, and with a crowd of another size. */
+const OPEN = 4
+/** From here on a red gate that asks for a little more than the crowd can still be worth it, for whoever is there first. */
+const DARE = 8
+/** One row, for a crowd of `n`. `left` is the side the better gate is on; `off` says which rows are hazards. */
+function layRow(r: Rng, level: number, i: number, off: number, z: number, id: () => number, n: number, left: number, last: Row['move']): Row {
   const some = (lo: number, hi: number) => Math.max(3, Math.round(n * (lo + r() * (hi - lo))))
   const gate = (op: Gate['op'], value: number, side: number): Gate => ({ id: id(), op, value, x: side * SIDE, home: side * SIDE, fed: 0, red: value < 0 })
   const row: Row = { z, move: 'still', gates: [], hazard: null, swapping: -1, done: false }
   // The first two levels say it plainly: a trap, a red one worth feeding, and a trap on the other side.
-  const plain = level < 3 && i < 3, roll = plain ? (i === 1 ? 0 : 1) : r()
-  if (level >= 3 && i % 3 === 2) {
+  const plain = level < 3 && i < 3, roll = plain ? (i === 1 ? 0 : 1) : r(), any = i > 0 || level >= OPEN
+  if (level >= 3 && i % 3 === off) {
     // Something in the way, on one side of the road.
     const roller = level >= 5 && r() < 0.5
     row.hazard = roller ? { id: id(), kind: 'roller', x: left * 1.85, home: left * 1.85, w: 1.35, k: 60 } : { id: id(), kind: 'mob', x: left * 1.75, home: left * 1.75, w: 1.2, k: some(0.6, 0.95) }
@@ -135,21 +139,27 @@ function layRow(r: Rng, level: number, i: number, z: number, id: () => number, n
     return row
   }
   // It asks for less than we are: fed from far out it beats the safe one.
-  if (i > 0 && roll < 0.42) {
-    row.gates = [gate('+', -some(0.8, 0.96), left), gate('+', some(0.12, 0.3), -left)]
+  if (any && roll < 0.34) {
+    const dare = level >= DARE && r() < 0.35
+    row.gates = [gate('+', dare ? -some(1.1, 1.35) : -some(0.8, 0.96), left), gate('+', some(0.12, 0.3), -left)]
+    // Later on some will not stand still for it, and there is no safe one.
+    if (!dare && i > 0 && level >= 12 && last === 'still' && r() < 0.4) {
+      row.move = 'slide'
+      row.gates = [row.gates[0]!]
+    }
     return row
   }
   // Two good ones, near enough to need the sum done.
-  if (i > 0 && roll < 0.64) {
+  if (any && roll < 0.54) {
     const sum = Math.max(3, Math.round(n * (r() < 0.5 ? 0.62 + r() * 0.16 : 1.25 + r() * 0.2) - HITS * feed(n)))
     const more = sum + HITS * feed(n) > n
     row.gates = [gate('×', 2, more ? -left : left), gate('+', sum, more ? left : -left)]
   } else {
     // It asks for more than we are: nobody can feed it enough.
     const deep = -Math.round((i ? HITS + 1 : HITS + 5) * feed(n, true) * (1 + r() * 0.3))
-    row.gates = [i > 0 && r() < 0.5 ? gate('×', 2, left) : gate('+', some(0.45, 0.8), left), gate('+', deep, -left)]
+    row.gates = [any && r() < 0.5 ? gate('×', 2, left) : gate('+', some(0.45, 0.8), left), gate('+', deep, -left)]
   }
-  if (level >= 4 && i > 1 && last === 'still' && r() < Math.min(0.75, 0.3 + level * 0.04)) {
+  if (level >= 4 && i > 1 && (last === 'still' || level >= 20) && r() < Math.min(0.9, 0.3 + level * 0.04)) {
     row.move = level >= 6 && r() < 0.55 ? 'swap' : 'slide'
     if (row.move === 'slide') row.gates = [row.gates[0]!]
   }
@@ -160,12 +170,13 @@ const blank = (level: number, length: number): Run => ({ level, rows: [], length
 /** Lay the road just ahead of a good player, so every number is about the size of the crowd that meets it. */
 export function lay(level: number, road: number): Run {
   const r = rng((level + road * 1009) * 7919 + level * 31), count = Math.min(8, 3 + Math.ceil(level / 2)), rows: Row[] = []
-  const run = blank(level, FIRST + count * GAP + 3)
+  const run = blank(level, FIRST + count * GAP + 3), off = level < OPEN ? 2 : [2, 2, 1, 0][Math.floor(r() * 4)]!
+  if (level >= OPEN) run.n = 8 + Math.floor(r() * 8)
   const scout = structuredClone(run)
   scout.phase = 'running'
   let ids = 0, last: Row['move'] = 'still', side = r() < 0.5 ? -1 : 1
   for (let i = 0; i < count; i++) {
-    const row = layRow(r, level, i, FIRST + i * GAP, () => ids++, scout.n, side, last)
+    const row = layRow(r, level, i, off, FIRST + i * GAP, () => ids++, scout.n, side, last)
     rows.push(structuredClone(row))
     scout.rows.push(row)
     for (let k = 0, to = 0; !row.done && scout.phase === 'running'; k++) {

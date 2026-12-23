@@ -14,7 +14,7 @@ const gate = (x: number, text: string, fill: string, bad: boolean) => {
 }
 /** An Errand from behind: blue, in a courier's cap, with a parcel. */
 const errand = (x: number, y: number) =>
-  `<ellipse cx="${x}" cy="${y}" rx="10" ry="12" fill="#25a8ff" ${thin}/><path d="M${x - 8} ${y - 6} Q${x} ${y - 20} ${x + 8} ${y - 6} Z" fill="#ffd21f" ${thin}/><rect x="${x - 4.5}" y="${y - 1}" width="9" height="8" rx="1.5" fill="#ffb55e" ${outline(1.5)}/>`
+  `<ellipse cx="${x}" cy="${y}" rx="10" ry="12" fill="#25a8ff" ${thin}/><path d="M${x - 8} ${y - 6} Q${x} ${y - 20} ${x + 8} ${y - 6} Z" fill="#2ee08a" ${thin}/><path d="M${x} ${y - 12} V${y - 7}" stroke="#fff" stroke-width="3.5"/><rect x="${x - 4.5}" y="${y - 1}" width="9" height="8" rx="1.5" fill="#ffb55e" ${outline(1.5)}/>`
 
 export const info: GameInfo = {
   slug: 'gates',
@@ -24,7 +24,7 @@ export const info: GameInfo = {
   howTo: [
     'Drag left and right to steer the crowd.',
     'Your gumballs feed the gate you are lined up with. Red ones climb four times as fast.',
-    'A red number smaller than your crowd is a bargain if you line up early. A bigger one is a trap.',
+    'A red number smaller than your crowd is a bargain if you line up early. A little bigger can be too, if you are there first. A lot bigger is a trap.',
     'At the end the two crowds cancel out, one for one. Have more than the red number.',
   ],
   colors: { sky: '#8fd3ff', ground: '#8a5cf0', accent: '#ff5fb4' },
