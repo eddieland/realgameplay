@@ -50,6 +50,7 @@ export class Stage {
   private readonly root = document.createElement('div')
   private readonly over: Record<'vignette' | 'lines' | 'caption' | 'flash', HTMLElement>
   private readonly sun = new THREE.DirectionalLight('#fff0d2', 2.35)
+  private readonly sky = sky()
   private readonly things = new Set<Thing>()
   private readonly crowds = new Set<Crowd>()
   private readonly governor = new Governor()
@@ -98,7 +99,7 @@ export class Stage {
     sun.shadow.normalBias = 0.035
     this.fx = new Fx(o.props.nodes)
     this.world = o.world ? new World(o.world.nodes) : null
-    scene.add(sky(), sun, sun.target, new THREE.HemisphereLight('#9fd0ff', '#ff8fb8', 0.75), this.rig.camera, this.fx.object)
+    scene.add(this.sky, sun, sun.target, new THREE.HemisphereLight('#9fd0ff', '#ff8fb8', 0.75), this.rig.camera, this.fx.object)
     if (this.world) scene.add(this.world.object)
 
     this.fit()
@@ -213,6 +214,8 @@ export class Stage {
     for (const c of this.crowds) c.update(d, this.fx, this.rig.camera.position)
     this.fx.update(d, this.rig.camera)
     this.world?.follow(this.rig.camera.position.z)
+    // The lane has no end, so nor may the sky.
+    this.sky.position.copy(this.rig.camera.position)
     this.light()
     this.flashK *= Math.exp(-dt * 9)
     this.linesFor -= dt
