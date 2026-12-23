@@ -13,6 +13,8 @@ no real ad's layout, logo, footage or line.
 - Card pictures are flat SVG built in code (`src/games/art.ts`): simple shapes, the 3-unit outline,
   big numbers in the display face. No gradients, no photos, no emoji. (That is the cards; the games
   are the opposite, below.)
+- What changed is the one ad that tells the truth: a yellow starburst by Source, and an end card captioned
+  WE ACTUALLY UPDATED IT (`src/changelog/`).
 - Motion is small: a card lifts on hover, the Play button throbs. Reduced motion turns it off.
 
 ## The header stays quiet

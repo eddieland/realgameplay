@@ -82,6 +82,36 @@ const SITE: Shot[] = [
     },
   },
   {
+    // What changed, for someone who last looked a while ago.
+    name: 'updates',
+    path: '/',
+    play: async (page) => {
+      const problems: string[] = []
+      const door = page.locator('.news')
+      if (await page.locator('.news-dot').isVisible()) problems.push('a first visit is told there is something new')
+      const longAgo = () => page.evaluate(() => localStorage.setItem('realgameplay:news', '"2026-12-20T00:00:00.000Z"'))
+      await longAgo()
+      await page.reload()
+      await page.locator('.news-dot').waitFor()
+      if (await page.evaluate(() => performance.getEntriesByType('resource').some((r) => /changelog\.json|updates/.test(r.name)))) problems.push('what changed was loaded before it was opened')
+      await door.focus()
+      await page.keyboard.press('Enter')
+      await page.locator('.updates-list li').first().waitFor()
+      const hash = (await page.locator('.updates').innerText()).match(/\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b|#\d+/)
+      if (hash) problems.push(`what changed says ${hash[0]}`)
+      await page.keyboard.press('Escape')
+      await page.locator('.updates').waitFor({ state: 'detached' })
+      if (!(await door.evaluate((el) => el === document.activeElement))) problems.push('closing did not give the starburst the focus back')
+      if (await page.locator('.news-dot').isVisible()) problems.push('the dot stayed after a look')
+      // Again for the picture, with something new in it.
+      await longAgo()
+      await page.reload()
+      await door.click()
+      await page.locator('.updates-list li').first().waitFor()
+      return problems
+    },
+  },
+  {
     name: 'missing',
     path: '/no-such-game',
     play: async (page) => {

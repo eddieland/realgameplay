@@ -1,0 +1,52 @@
+// WE ACTUALLY UPDATED IT: what changed, as the card an ad would end on, only true. Loaded when the
+// launcher's starburst is pressed (door.ts); its words are `/changelog.json`, made by plugin.ts.
+
+import './updates.css'
+
+import { esc, html, must } from '../shell/dom.ts'
+import type { Change } from './plugin.ts'
+
+const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
+
+/** The list, by the visitor's own day. `seen` is when the newest change they have read was made. */
+function list(changes: Change[], seen: string): string {
+  const days = new Map<string, Change[]>()
+  for (const c of changes) {
+    const key = day.format(new Date(c.at))
+    days.set(key, [...(days.get(key) ?? []), c])
+  }
+  const item = (c: Change) => `<li>${c.at > seen ? '<b class="updates-new">New</b> ' : ''}${esc(c.text)}</li>`
+  return [...days].map(([d, cs]) => `<h3>${esc(d)}</h3><ul>${cs.map(item).join('')}</ul>`).join('')
+}
+
+/** Open the card over the launcher. It leaves the page when it is closed. */
+export function openUpdates(home: HTMLElement, seen: string): void {
+  if (home.querySelector('.updates')) return
+  const card = html<HTMLDialogElement>(`
+    <dialog class="updates" aria-labelledby="updates-title">
+      <div class="updates-card">
+        <h2 id="updates-title" class="caption">We actually updated it</h2>
+        <div class="updates-list" tabindex="0" role="region" aria-label="Changes" aria-live="polite"><p>Loading, for real…</p></div>
+        <button class="btn" type="button" data-close>Wow. OK</button>
+      </div>
+    </dialog>`)
+  const box = must(card, '.updates-list')
+  const load = async () => {
+    try {
+      const res = await fetch('/changelog.json')
+      box.innerHTML = list((await res.json()) as Change[], seen)
+    } catch {
+      box.innerHTML = '<p>It didn’t load. The ads never mention that part. <button type="button" data-again>Try again</button></p>'
+    }
+  }
+  card.addEventListener('click', (e) => {
+    const on = e.target as Element
+    // A tap beside the card lands on the dialog itself.
+    if (on === card || on.closest('[data-close]')) card.close()
+    else if (on.closest('[data-again]')) void load()
+  })
+  card.addEventListener('close', () => card.remove())
+  home.append(card)
+  card.showModal()
+  void load()
+}

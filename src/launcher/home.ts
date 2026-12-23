@@ -1,5 +1,6 @@
 // The launcher: a line on what this is, then one card per game, styled like the ad it answers.
 
+import { addDoor } from '../changelog/door.ts'
 import { GAMES } from '../games/registry.ts'
 import { href } from '../router.ts'
 import { esc, gameColors, html } from '../shell/dom.ts'
@@ -64,6 +65,7 @@ export function openHome(root: HTMLElement): () => void {
         </footer>
       </div>`),
   )
+  addDoor(root.firstElementChild as HTMLElement)
   return () => {
     delete document.body.dataset.page
   }
