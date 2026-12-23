@@ -83,7 +83,7 @@ const JUICE = ['#25c8ff', '#4a8bff', '#7fe9ff']
 class Errands extends Crowd {
   override splat(b: Body, fx: Fx): void {
     const color = JUICE[Math.floor(b.phase * 7) % 3]!
-    fx.splat(b.x, b.z, b.scale * 1.1, color)
+    if (b.phase % 1 < 0.45) fx.splat(b.x, b.z, b.scale * 1.4, color)
     fx.burst([b.x, b.y + 0.4, b.z], { color: [color, '#d8f8ff'], count: 5, speed: 4, size: 0.08 })
     fx.chunks([b.x, b.y + 0.5, b.z], { color: ['#ffe22e', '#ff2f78'], count: 2, speed: 4, size: 0.09 })
     b.mood = 'gone'
@@ -91,7 +91,7 @@ class Errands extends Crowd {
 }
 const helpers = new Map<string, THREE.BufferGeometry>()
 export function errands(st: Stage, max: number): Crowd {
-  if (!helpers.size) for (const [name, k, scared] of [['charge', 1, false], ['chargeFar', 0.55, false], ['flee', 1, true], ['fleeFar', 0.55, true]] as const) helpers.set(name, errand(k, scared))
+  if (!helpers.size) for (const [name, k, scared] of [['charge', 1, false], ['chargeFar', 0.48, false], ['flee', 1, true], ['fleeFar', 0.48, true]] as const) helpers.set(name, errand(k, scared))
   return st.addCrowd(new Errands(Object.fromEntries(helpers), max, 18))
 }
 
@@ -184,7 +184,7 @@ export class GateToy {
     this.post = mesh(post)
     this.pane = new THREE.Mesh(pane, (glass ??= keep(toyMaterial({ transparent: true, opacity: 0.66, depthWrite: false }, { key: 'pane' }))))
     this.word = kit.word(st, say(rule), { size: 0.98, max: 6 })
-    this.word.object.position.set(0, 0.98, 0.2)
+    this.word.object.position.set(0, 1.12, 0.2)
     this.eyes = [-1, 1].map((s) => {
       const white = mesh((eyeWhite ??= part(ball(1.2), '#ffffff')), false), dot = mesh((pupil ??= part(ball(), INK)), false), hair = mesh((brow ??= part(new THREE.CapsuleGeometry(0.05, 0.3, 4, 8), INK, [0, 0, 0], 1, [0, 0, PI / 2])), false)
       white.position.set(s * 0.3, TALL + 0.24, 0.1)
@@ -285,6 +285,8 @@ export class Roller {
     }
     this.object.position.y = this.y
     this.drum.rotation.x += dt * 9
+    // Out of the way once it has had its turn.
+    if (this.z > this.st.rig.anchor.z + 1) this.object.scale.setScalar(damp(this.object.scale.x, 0.01, 9, dt))
     this.st.fx.shade(this.rule.x, this.z, 1.5)
   }
   leave(): void {

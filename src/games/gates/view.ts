@@ -14,9 +14,9 @@ const PI = Math.PI
 const LEAD = 23
 /** Where he makes his stand, past the end of the road, and where the crowds meet. */
 const STAND = 7.6, FRONT = 1.6
-const MOST = 76, MOB = 38, SIZE = 0.64
+const MOST = 72, MOB = 38, SIZE = 0.64
 const RUN: Shot = { at: [0, 4.5, 7.2], to: [0, 1.05, -4.7], fov: 53 }
-const CLASH: Shot = { at: [2.5, 4.4, 9.6], to: [0.15, 1.75, -3.6], fov: 56, roll: -0.05 }
+const CLASH: Shot = { at: [2.3, 3.7, 7.7], to: [0.1, 1.75, -3.6], fov: 57, roll: -0.05 }
 
 /** Where the picture is in its story. The stage carries it as `data-beat`, for the screenshots. */
 export type Beat = 'hook' | 'demo' | 'run' | 'clash' | 'win' | 'feast' | 'loss' | 'floor'
@@ -42,7 +42,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
   const hand = kit.cursor(st)
   const whole = donut(), bitten = donut(0.66)
   st.span = 8.5
-  const mine = kit.word(st, '10', { size: 0.66, max: 6 }), theirs = kit.word(st, '20', { size: 1.15, max: 6, color: 'red' })
+  const mine = kit.word(st, '10', { size: 0.58, max: 6 }), theirs = kit.word(st, '20', { size: 1.15, max: 6, color: 'red' })
   const words: { word: Word; age: number; life: number; at: THREE.Vector3; size: number }[] = []
 
   let pack: Body[] = [], foes: Body[] = []
@@ -327,7 +327,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
           passed(run, e)
           break
         case 'hurt': {
-          float(`-${short(e.lost)}`, [e.x * 0.6, 2.3, -e.z], 0.75, 'red', 1)
+          float(`-${short(e.lost)}`, [aside(), 1.35, -e.z], 0.7, 'red', 1)
           rig.shake(0.7)
           slow(0.35, 0.35)
           fx.impact([run.x * 0.5 + e.x * 0.5, 0.9, -e.z], 0.5, ['#25c8ff', '#ffe23d', '#ffffff'])
@@ -337,7 +337,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
           hold = 0.7
           duke.feel('joy')
           sulk = 0.8
-          shout(e.kind === 'roller' ? '<b class="bad">FLATTENED!</b>' : '<b class="bad">AMBUSH!</b>', 0.8, 3)
+          if (e.lost > run.n * 0.06) shout(e.kind === 'roller' ? '<b class="bad">FLATTENED!</b>' : '<b class="bad">AMBUSH!</b>', 0.8, 3)
           break
         }
         case 'finish':
@@ -355,7 +355,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
           break
         case 'clash': {
           const at = -(run.length + FRONT)
-          for (let i = 0; i < 2 && puff <= 0; i++) fx.burst([Math.sin(t * 31 + i) * 1.6, 0.7, at], { color: i ? ['#ff2f6e', '#ff9ac0'] : ['#25c8ff', '#d8f8ff'], count: 5, speed: 6, size: 0.12 })
+          for (let i = 0; i < 2 && puff <= 0; i++) fx.burst([Math.sin(t * 31 + i) * 1.6, 0.7, at], { color: i ? ['#ff2f6e', '#ff9ac0'] : ['#25c8ff', '#d8f8ff'], count: 3, speed: 6, size: 0.14 })
           if (puff <= 0) {
             puff = 0.08
             fx.muzzle([Math.sin(t * 23) * 1.7, 0.7 + 0.3 * Math.sin(t * 40), at + 0.2], 0.5)
@@ -380,7 +380,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     for (const g of gates.values()) if (g.z === z) g.used(e.ids.includes(g.rule.id))
     if (d > 0) {
       const big = e.after >= e.before * 1.9
-      float(`+${short(d)}`, [aside(), 2.5, z + 0.4], big ? 0.72 : 0.56, 'green', 0.9)
+      float(`+${short(d)}`, [aside(), 1.35, z + 0.4], big ? 0.66 : 0.52, 'green', 0.9)
       fx.ring([cx, 0.06, z], 3, '#8ff0ff')
       fx.chunks([cx, 1, z], { count: big ? 16 : 8, speed: 6, size: 0.09, push: [0, 2, -7] })
       rig.punch(big ? 0.9 : 0.4)
@@ -395,7 +395,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       duke.feel('rage')
       sulk = 1
     } else if (d < 0) {
-      float(`-${short(-d)}`, [aside(), 2.5, z + 0.4], 0.8, 'red', 1)
+      float(`-${short(-d)}`, [aside(), 1.35, z + 0.4], 0.75, 'red', 1)
       rig.shake(0.8)
       st.flash(0.3)
       slow(0.3, 0.45)
@@ -431,7 +431,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     duke.play('hit').feel('scream', { cross: 0.8 }).bump(0.5)
     const o = duke.object.position
     fx.impact([o.x, 2.2, o.z + 1.2], 1.1)
-    fx.coins([o.x, 2, o.z + 1], 20)
+    fx.coins([o.x, 2, o.z + 1], 14)
     milo.play('jump').feel('want')
     theirs.object.visible = mine.object.visible = false
     rig.move({ at: [1.5, 2.6, 6.4], to: [0.6, 2.4, -4], fov: 60, roll: -0.06 }, calm() ? 0.01 : 0.4)
@@ -454,8 +454,10 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
         milo.play('cheer', { fade: 0 }).feel('joy')
         whole.rotation.set(-PI / 2 + 0.2, 0, 0)
         whole.scale.set(0.95, 0.95, 0.85)
-        muster(Math.min(pack.length, 22), 0, z, false)
-        muster(Math.min(22, Math.max(8, left)), 0, z, false)
+        // As many as can all be given a face.
+        blue.clear()
+        pack = []
+        muster(clamp(left, 6, 16), 0, z)
         for (const [i, b] of pack.entries()) {
           const s = i % 2 ? 1 : -1, row = Math.floor(i / 2)
           // Four in front, for a look at them; the rest round the back.
@@ -602,7 +604,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     for (const [i, b] of pack.entries()) {
       // With only a few left they keep out from behind him.
       const [sx, z] = slot(i, m, R), x = m > 5 || fight ? sx : sx + 0.85, rate = 7 + (i % 5) * 1.7
-      b.x = damp(b.x, cx + x, rate, dt)
+      b.x = damp(b.x, cx + x * (fight ? 1.25 : 1), rate, dt)
       // The road slides under them: only the jostle is damped.
       b.z = damp(b.z - (fight ? 0 : lastStep), mid + z, rate, dt)
       b.scale = damp(b.scale, SIZE, 9, dt)
@@ -626,7 +628,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     if (beat !== 'loss' && tell) mine.set(short(run.n), run.n > run.foes ? 'green' : 'blue')
     if (tell) theirs.set(short(run.foes), 'red')
     mine.object.scale.setScalar(Math.min(1, 3.4 / mine.text.length) * (fight ? 1.15 : 1))
-    mine.object.position.set(o.position.x - (fight ? 0.55 : 0), ride + 2.24, o.position.z)
+    mine.object.position.set(o.position.x - (fight ? 0.2 : 0), ride + 2.24, o.position.z + 0.3)
     mine.face(rig.camera)
     lastZ = -run.z
   }
@@ -648,7 +650,10 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     const want = Math.ceil((run.foes / run.foes0) * Math.min(MOB, run.foes0)), fight = beat === 'clash' || beat === 'loss'
     if (foes.length > want) {
       foes.sort((a, b) => a.z - b.z)
-      for (const b of foes.splice(want)) red.launch(b, Math.sin(b.phase * 5) * 6, 5 + 4 * Math.abs(Math.sin(b.phase)), -3 + 6 * Math.sin(b.phase * 3))
+      for (const [i, b] of foes.splice(want).entries()) if (i % 3 === 2) {
+        b.mood = 'gone'
+        fx.burst([b.x, 0.5, b.z], { color: ['#ff2f6e', '#ff9ac0'], count: 4, speed: 5 })
+      } else red.launch(b, Math.sin(b.phase * 5) * 6, 5 + 4 * Math.abs(Math.sin(b.phase)), -3 + 6 * Math.sin(b.phase * 3))
     }
     const R = 0.4 + 0.24 * Math.sqrt(foes.length)
     const mid = fight ? lerp(dukeZ + 2.6, -(run.length + FRONT) - R * 0.86 - 0.1, ease.inOutCubic(clamp(t / 0.6, 0, 1))) : dukeZ + 2.4
@@ -659,7 +664,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       b.z = damp(b.z + (dukeZ - was), mid + z, 8, dt)
     }
     if (cut) theirs.set(short(run.foes), 'red')
-    theirs.object.position.set(fight ? 1.3 : dukeX * 0.6, fight ? 2.3 : 2.5, fight ? -(run.length + FRONT + 1.4) : dukeZ + 3)
+    theirs.object.position.set(fight ? 1.55 : dukeX * 0.6, fight ? 2.3 : 2.5, fight ? -(run.length + FRONT + 1.4) : dukeZ + 3)
     theirs.object.visible = beat !== 'win' && beat !== 'hook'
     theirs.object.scale.setScalar(fight ? 0.7 : 1)
     theirs.face(rig.camera)
