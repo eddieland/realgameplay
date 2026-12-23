@@ -1,36 +1,23 @@
 // `pnpm capture [name]`: after `pnpm build`, serve dist/, open each shot in headless Chromium,
 // write screenshots to .captures/, and fail on a console error, an exception, or a page that
-// did not draw what it should. A new game gets a shot here.
+// did not draw what it should. `name` is a shot, or a prefix of some (`pnpm capture gates`).
+// The site's own shots are here; a game's are in `src/games/<slug>/shots.ts`.
 
-import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs'
-import { createServer } from 'node:http'
-import { extname, join, normalize } from 'node:path'
+import { existsSync, mkdirSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
-import { chromium, type Page } from 'playwright'
+import { chromium } from 'playwright'
 
-const DIST = join(import.meta.dirname, '..', 'dist')
-const OUT = join(import.meta.dirname, '..', '.captures')
-const TYPES: Record<string, string> = {
-  '.html': 'text/html',
-  '.js': 'text/javascript',
-  '.css': 'text/css',
-  '.map': 'application/json',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.woff2': 'font/woff2',
-  '.woff': 'font/woff',
-}
+import { serve } from './serve.ts'
+import type { Shot } from './shots.ts'
 
-interface Shot {
-  name: string
-  path: string
-  /** The whole page, not only the window. */
-  full?: boolean
-  /** Do something in the page first; return anything that went wrong. */
-  play?: (page: Page) => Promise<string[] | void>
-}
+const ROOT = join(import.meta.dirname, '..')
+const DIST = join(ROOT, 'dist')
+const OUT = join(ROOT, '.captures')
+const GAMES = join(ROOT, 'src', 'games')
 
-const SHOTS: Shot[] = [
+const SITE: Shot[] = [
   {
     name: 'home',
     path: '/',
@@ -43,17 +30,21 @@ const SHOTS: Shot[] = [
   },
   {
     name: 'game-soon',
-    path: '/gates',
+    path: '/',
     play: async (page) => {
-      const title = await page.locator('.gamebar .title').textContent()
-      const problems = title === 'Gate Rush' ? [] : [`header title is ${title}`]
-      if (!(await page.locator('.soon-stage .stamp').isVisible())) problems.push('no "not built yet" stage')
+      // The page of a game that is not built yet, while there is one.
+      const slug = await page.evaluate(() => window.realgameplay!.catalog().find((g) => !g.ready)?.slug)
+      if (!slug) return
+      await page.click(`.card[href="/${slug}"]`)
+      await page.waitForSelector('.soon-stage .stamp')
+      const problems: string[] = []
+      if (!(await page.locator('.gamebar .pill.soon').isVisible())) problems.push('no Soon pill in the header')
       return problems
     },
   },
   {
     name: 'help',
-    path: '/pins',
+    path: '/loadout',
     play: async (page) => {
       await page.click('[data-act="help"]')
       await page.waitForTimeout(150)
@@ -62,7 +53,7 @@ const SHOTS: Shot[] = [
   },
   {
     name: 'back-to-home',
-    path: '/fish',
+    path: '/loadout',
     play: async (page) => {
       await page.click('.gamebar .back')
       await page.waitForTimeout(200)
@@ -71,47 +62,18 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    name: 'loadout-ready',
-    path: '/loadout',
+    name: 'home-best',
+    path: '/',
     play: async (page) => {
-      await page.waitForSelector('.lo-canvas')
-      const phase = await page.locator('.stage').getAttribute('data-phase')
-      return phase === 'ready' ? [] : [`the run is ${phase} before anyone touched it`]
-    },
-  },
-  {
-    name: 'loadout-run',
-    path: '/loadout',
-    play: async (page) => {
-      await page.waitForSelector('.lo-canvas')
-      const box = (await page.locator('.stage').boundingBox())!
-      const y = box.y + box.height * 0.75
-      await page.mouse.move(box.x + box.width / 2, y)
-      await page.mouse.down()
-      // Over to the right lane (x 0.6 at 0.42 of the stage's width a unit): the open one on level 1.
-      await page.mouse.move(box.x + box.width * (0.5 + 0.6 * 0.42), y, { steps: 8 })
-      await page.waitForTimeout(2600)
-      await page.mouse.up()
-      const phase = await page.locator('.stage').getAttribute('data-phase')
-      const score = await page.locator('.gamebar .score').textContent()
-      const problems = phase === 'running' ? [] : [`the run is ${phase} after a few seconds`]
-      if (!score || score.trim() === '0') problems.push('nothing scored in a few seconds')
-      return problems
-    },
-  },
-  {
-    name: 'loadout-end',
-    path: '/loadout',
-    play: async (page) => {
-      // Level 4 standing still in the middle runs into a block after about 12 seconds.
-      await page.evaluate(() => localStorage.setItem('realgameplay:loadout:level', '4'))
+      // A card shows what you have done in its game, once you have done something.
+      await page.evaluate(() => {
+        localStorage.setItem('realgameplay:loadout:best', '12340')
+        localStorage.setItem('realgameplay:loadout:level', '4')
+      })
       await page.reload()
-      await page.waitForSelector('.lo-canvas')
-      await page.locator('.stage').click()
-      await page.waitForSelector('.lo-end:not([hidden])', { timeout: 40000 })
-      await page.waitForTimeout(500)
-      const phase = await page.locator('.stage').getAttribute('data-phase')
-      return phase === 'won' || phase === 'lost' ? [] : [`the end card is up in phase ${phase}`]
+      await page.waitForFunction(() => window.realgameplay !== undefined)
+      const line = await page.locator('.card[href="/loadout"] .card-best').textContent()
+      return line === 'Best 12,340 · Level 4' ? [] : [`the card says ${line}`]
     },
   },
   {
@@ -129,34 +91,40 @@ const VIEWPORTS = [
   { label: 'phone', width: 390, height: 844, deviceScaleFactor: 3 },
 ]
 
-function serve(): Promise<{ url: string; close: () => void }> {
-  const server = createServer((req, res) => {
-    const path = normalize(decodeURIComponent((req.url ?? '/').split('?')[0]!)).replace(/^(\.\.[/\\])+/, '')
-    let file = join(DIST, path)
-    // As vercel.json does: a file if there is one, otherwise the page.
-    if (!file.startsWith(DIST) || !existsSync(file) || statSync(file).isDirectory()) file = join(DIST, 'index.html')
-    res.setHeader('content-type', TYPES[extname(file)] ?? 'application/octet-stream')
-    createReadStream(file).pipe(res)
-  })
-  return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => {
-      const addr = server.address()
-      const port = typeof addr === 'object' && addr ? addr.port : 0
-      resolve({ url: `http://127.0.0.1:${port}`, close: () => server.close() })
-    })
-  })
+/** Every game's own shots, in the order of their folders. */
+async function gameShots(): Promise<Shot[]> {
+  const out: Shot[] = []
+  for (const slug of readdirSync(GAMES).sort()) {
+    const file = join(GAMES, slug, 'shots.ts')
+    if (!existsSync(file)) continue
+    const mod = (await import(pathToFileURL(file).href)) as { shots?: Shot[] }
+    if (!Array.isArray(mod.shots)) throw new Error(`${file} must export \`shots\``)
+    for (const shot of mod.shots) {
+      if (!shot.name.startsWith(`${slug}-`) && shot.name !== slug) throw new Error(`${file}: shot "${shot.name}" must start with "${slug}-"`)
+      out.push(shot)
+    }
+  }
+  return out
 }
 
 async function main(): Promise<void> {
   if (!existsSync(join(DIST, 'index.html'))) throw new Error('Run `pnpm build` first.')
   mkdirSync(OUT, { recursive: true })
   const only = process.argv[2]
-  const { url, close } = await serve()
+  const all = [...SITE, ...(await gameShots())]
+  const names = new Set<string>()
+  for (const shot of all) {
+    if (names.has(shot.name)) throw new Error(`two shots are called ${shot.name}`)
+    names.add(shot.name)
+  }
+  const chosen = all.filter((s) => !only || s.name === only || s.name.startsWith(`${only}-`))
+  if (chosen.length === 0) throw new Error(`no shot is called ${only}`)
+  const { url, close } = await serve(DIST)
   const browser = await chromium.launch()
   const failures: string[] = []
   try {
     for (const vp of VIEWPORTS) {
-      for (const shot of SHOTS.filter((s) => !only || s.name === only)) {
+      for (const shot of chosen) {
         const name = `${shot.name}-${vp.label}`
         const context = await browser.newContext({
           viewport: { width: vp.width, height: vp.height },

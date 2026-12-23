@@ -33,7 +33,14 @@ A first list, in launcher order. Each is a mechanic the ads share, made into its
 - `src/games/rng.ts` (seeded levels) and `src/games/sfx.ts` (a small synth that follows the
   site's mute), for every game.
 
-## Next for the shell
+## v2: what every game shares
 
-- The end card: the "Level complete / Try again" overlay every ad ends on, as a shell call.
-- A best-score line on each card once games save one.
+- The end card, as a shell call (`ctx.end`): the title, the score counting up, stars, a line of
+  the game's own and the big green button. Loadout Lane ends on it.
+- The best score and the level reached on each card (`level` and `best`, the two saves every
+  game shares: `src/games/progress.ts`).
+- `src/games/flow.ts`, the level flow (ready, running, won or lost, next or again), and
+  `src/games/juice.ts`, the feel (easing, a spring, shake, particles, floating numbers, outlined
+  text, the canvas fit and the frame loop). More sounds in `sfx.ts`.
+- A game's screenshots live in its folder (`shots.ts`), and `pnpm frames <slug>` films a game
+  frame by frame with its own bot playing.

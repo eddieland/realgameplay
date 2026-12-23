@@ -17,7 +17,8 @@ pnpm dev
 pnpm typecheck
 pnpm test         # node:test through tsx: every src/**/*.test.ts
 pnpm build
-pnpm capture      # after a build: screenshots of each shot in scripts/capture.ts, desktop and phone
+pnpm capture      # after a build: screenshots of every shot, desktop and phone (`pnpm capture gates`: one game's)
+pnpm frames gates # after a build: a game at phone size, frame by frame, its own bot playing
 ```
 
 pnpm is pinned by `packageManager`. Its settings are in `pnpm-workspace.yaml`: `allowBuilds` must
@@ -31,13 +32,16 @@ name every dependency with an install script, allowed or not. Node 26 (`.nvmrc`)
 - **src/launcher/** - The launcher (`home.ts`): the hero and one card per game; the missing page.
 - **src/shell/** - Everything around a game. `types.ts` is the contract (`GameInfo`, `MountGame`,
   `GameContext`); `play.ts` a game's page (header, stage, help sheet, restart, sound, pausing);
-  `header.ts` the common header; `placeholder.ts` the page of a game that is not built yet;
-  `saved.ts` the browser's storage.
+  `header.ts` the common header; `endcard.ts` the end card (`ctx.end`); `placeholder.ts` the page
+  of a game that is not built yet; `saved.ts` the browser's storage.
 - **src/games/** - One folder per game, named by its slug: `info.ts` (a `GameInfo`, plain data)
-  and, once built, `game.ts` (default export: a `MountGame`) and whatever else it needs.
-  `registry.ts` lists them in launcher order. `art.ts` the helpers for the card pictures.
+  and, once built, `game.ts` (default export: a `MountGame`), `shots.ts` (its screenshots) and
+  whatever else it needs. `registry.ts` lists them in launcher order. Shared by every game:
+  `art.ts` (card pictures), `rng.ts` (seeded levels), `sfx.ts` (sounds), `flow.ts` (the level
+  flow and the end card), `progress.ts` (the `level` and `best` saves), `juice.ts` (the feel).
 - **scripts/capture.ts** - The only thing that looks at the page. Run it after any visual change
-  and open the screenshots in `.captures/`. A new game gets a shot.
+  and open the screenshots in `.captures/`. The site's shots are in it; a game's are in its own
+  `shots.ts` (helpers: `scripts/shots.ts`). `scripts/frames.ts` films one game frame by frame.
 - **docs/** - How to add a game, the look, the roadmap. Keep them true when the code changes.
 
 ## Rules

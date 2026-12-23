@@ -29,6 +29,13 @@ export function gameStore(slug: string): GameStore {
   }
 }
 
+/** What a game has saved under the keys every game shares (`src/games/progress.ts`): the level
+ *  reached and the best score. Anything missing or mangled reads as a fresh start. */
+export function savedProgress(slug: string): { level: number; best: number } {
+  const whole = (v: unknown, least: number) => (typeof v === 'number' && Number.isFinite(v) && v >= least ? Math.floor(v) : least)
+  return { level: whole(read<unknown>(`${slug}:level`, 1), 1), best: whole(read<unknown>(`${slug}:best`, 0), 0) }
+}
+
 /** Sound is one switch for every game, kept between visits. */
 export const sound = {
   get muted(): boolean {

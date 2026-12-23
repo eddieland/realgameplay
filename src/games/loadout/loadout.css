@@ -61,59 +61,7 @@
   100% { opacity: 0; transform: translateY(-30px) rotate(-3deg); }
 }
 
-.lo-end {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: rgb(10 7 23 / 0.5);
-  pointer-events: auto;
-  animation: lo-fade 0.25s ease-out;
-}
-@keyframes lo-fade { from { opacity: 0; } }
-.lo-card {
-  width: min(100%, 340px);
-  padding: 24px 20px 20px;
-  color: #1b1530;
-  background: #fff;
-  border: 3px solid #1b1530;
-  border-radius: 22px;
-  box-shadow: 0 6px 0 #1b1530;
-  animation: lo-rise 0.35s cubic-bezier(0.2, 1.4, 0.5, 1);
-}
-@keyframes lo-rise { from { transform: translateY(40px) scale(0.9); } }
-.lo-title { font-size: 34px; color: #ffd23f; transform: rotate(-2deg); }
-.lo-title.lost { color: #ff4d5e; }
-.lo-sum { margin: 16px 0 0; font-size: 26px; }
-.lo-x {
-  display: inline-block;
-  padding: 0 10px 2px;
-  background: #ffd23f;
-  border: 3px solid #1b1530;
-  border-radius: 999px;
-}
-.lo-total { margin: 4px 0 0; font-size: 56px; line-height: 1.1; }
-.lo-total.small { margin-top: 14px; font-size: 22px; }
-.lo-note { margin: 6px 0 18px; font: 14px/1.4 system-ui, sans-serif; color: #5b5478; }
-.lo-btn {
-  font-family: inherit;
-  font-size: 22px;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: #fff;
-  -webkit-text-stroke: 0.14em #1b1530;
-  paint-order: stroke fill;
-  padding: 8px 30px 10px;
-  background: linear-gradient(#6ff39a, #22b552);
-  border: 3px solid #1b1530;
-  border-radius: 999px;
-  box-shadow: 0 4px 0 #1b1530;
-  cursor: pointer;
-}
-.lo-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #1b1530; }
-
 @media (prefers-reduced-motion: reduce) {
-  .lo-finger, .lo-toast.pop, .lo-card, .lo-end { animation: none; }
+  .lo-finger, .lo-toast.pop { animation: none; }
   .lo-toast.pop { opacity: 1; }
 }

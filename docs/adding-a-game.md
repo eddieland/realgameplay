@@ -55,6 +55,9 @@ What the shell gives a game (`GameContext`):
 - `store.get(key, fallback)` and `store.set(key, value)`: saved in the browser, per game.
 - `signal`: aborted when this run ends. Pass it to every `addEventListener`.
 - `exit()`: back to the launcher.
+- `end.show(result)` and `end.hide()`: the end card every ad ends on, over the stage: a title,
+  the score counting up, stars, a line of your own and the button. Most games reach it through
+  `flow.ts` instead.
 
 What a game gives back (`RunningGame`, all optional): `pause` and `resume` (the tab hid, or the
 help sheet opened), `restart` (otherwise the shell destroys the game and mounts it again), and
@@ -64,8 +67,21 @@ Shared helpers in `src/games/`, for games that want them:
 
 - `rng.ts`: `rng(seed)`, a seeded random number generator, and `shuffle`. Build a level from its
   number, so the same level is the same every time and a test can play it.
-- `sfx.ts`: `synth(ctx.sound, ctx.signal)`, a few made-up blips (shot, hit, pop, up, equip, fail,
-  win). It follows the mute and closes with the run. Call `unlock()` on the first touch.
+- `sfx.ts`: `synth(ctx.sound, ctx.signal)`, a few made-up sounds (shot, hit, pop, up, equip, fail,
+  win, tap, tick, coin, whoosh, boom, splash, wrong, star) and `note(step)`, a scale that climbs
+  with a combo. It follows the mute and closes with the run. Call `unlock()` on the first touch.
+- `flow.ts`: `levelFlow(ctx, { load, autoplay })`, the level flow: it calls `load(level, seed)`
+  for the saved level and waits; the game says `flow.begin()` on the first touch, then
+  `flow.win({ score, stars, note })` or `flow.lose({ note })`. The flow shows the end card, saves,
+  keeps the header's readouts and `data-phase` / `data-level` on the stage, and loads the next
+  level (or the same one) from the card's button. `restart: () => flow.restart()`. The first `load`
+  runs before `levelFlow` returns: its third argument is the flow.
+- `progress.ts`: the two saves every game shares, `level` and `best`. The launcher shows them
+  on the card. The flow uses it; a game with its own flow can too.
+- `juice.ts`: the feel. `ease`, `lerp`, `damp`, `spring`; `shake()`; `particles()` with `burst`
+  and `confetti`; `floaters()` for "+12"; `label()` for outlined text on a canvas; `fitCanvas()`
+  (the stage's size, at most 2 device pixels a pixel); `loop()` (a fixed step for the rules, one
+  draw a frame); `buzz()`. Reduced motion calms all of it.
 
 Keep the rules apart from the drawing (`loadout/sim.ts` and `loadout/view.ts`): the rules then
 run in `node:test` without a browser.
@@ -80,5 +96,9 @@ own back button or settings.
 - [ ] It stops on `pause` (no timers, no sound) and picks up on `resume`.
 - [ ] Restart starts it over; leaving and coming back leaks nothing (listeners, frames, contexts).
 - [ ] No real game's name, characters or art; no real brands (CLAUDE.md).
-- [ ] A shot in `scripts/capture.ts` that plays a few seconds of it and checks something happened.
+- [ ] Its shots in `src/games/<slug>/shots.ts` (`export const shots: Shot[]`, each named
+      `<slug>-...`; helpers in `scripts/shots.ts`): they play a few seconds and check something
+      happened. `pnpm capture <slug>` runs only those.
+- [ ] `autoplay` given to the flow, so `pnpm frames <slug> level=3` can film the game's own bot
+      playing in the real view.
 - [ ] `docs/roadmap.md` says it is playable.

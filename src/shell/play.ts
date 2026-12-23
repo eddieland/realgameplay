@@ -3,6 +3,7 @@
 // go through here, so a game only has to implement `MountGame`.
 
 import { esc, gameColors, html, must } from './dom.ts'
+import { makeEndCard } from './endcard.ts'
 import { makeHeader } from './header.ts'
 import { comingSoon } from './placeholder.ts'
 import { gameStore, sound } from './saved.ts'
@@ -22,6 +23,7 @@ export function openGame(root: HTMLElement, info: GameInfo, exit: () => void): (
     if (on) pauses.add(why)
     else pauses.delete(why)
     const after = pauses.size > 0
+    end.hold(after)
     if (after && !before) running?.pause?.()
     if (!after && before) running?.resume?.()
   }
@@ -51,6 +53,9 @@ export function openGame(root: HTMLElement, info: GameInfo, exit: () => void): (
   must(el, '.column').prepend(header.el)
   const stage = must(el, '.stage')
   const sheet = must(el, '.sheet')
+  // Over the stage and under the help sheet.
+  const end = makeEndCard()
+  sheet.before(end.el)
 
   document.title = `${info.title} · realgameplay`
   document.body.dataset.page = 'game'
@@ -88,6 +93,7 @@ export function openGame(root: HTMLElement, info: GameInfo, exit: () => void): (
   function start() {
     if (!mount) return
     run = new AbortController()
+    const { signal } = run
     muteListeners = []
     stage.replaceChildren()
     const ctx: GameContext = {
@@ -101,14 +107,20 @@ export function openGame(root: HTMLElement, info: GameInfo, exit: () => void): (
         onChange: (fn) => muteListeners.push(fn),
       },
       store: gameStore(info.slug),
-      signal: run.signal,
+      signal,
       exit,
+      // A late call from a run that is over must not touch the next one's card.
+      end: {
+        show: (r) => void (signal.aborted || end.show(r)),
+        hide: () => void (signal.aborted || end.hide()),
+      },
     }
     running = mount(ctx)
     if (pauses.size > 0) running.pause?.()
   }
 
   function stop() {
+    end.hide()
     running?.destroy?.()
     running = null
     run?.abort()
@@ -118,6 +130,7 @@ export function openGame(root: HTMLElement, info: GameInfo, exit: () => void): (
 
   function restart() {
     if (running?.restart) {
+      end.hide()
       header.reset()
       running.restart()
     } else {
