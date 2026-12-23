@@ -1,0 +1,682 @@
+// Gate Rush on the art kit: Duke Grumbo has the last donut, Milo has a crowd of Errands to carry him
+// after it. The rules (sim.ts) say what happened; this acts it out. Milo rides backwards, facing us,
+// so his face tells what is coming. Beats are in story time, so slow motion and a pause keep them whole.
+
+import * as THREE from 'three'
+
+import { type Body, type Kit, type Shot, type Stage, type V3, type Word, type WordColor } from '../../kit/index.ts'
+import { calm, clamp, damp, ease, lerp } from '../juice.ts'
+import { hurt, radius, type Run, type RunEvent, through } from './sim.ts'
+import { donut, errands, GateToy, Roller, short } from './toys.ts'
+
+const PI = Math.PI
+/** How far ahead of the crowd the Duke marches, which is as far as the road is built. */
+const LEAD = 23
+/** Where he makes his stand, past the end of the road, and where the crowds meet. */
+const STAND = 7.6, FRONT = 1.6
+const MOST = 84, MOB = 44, SIZE = 0.64
+const RUN: Shot = { at: [0, 4.5, 7.2], to: [0, 1.05, -4.7], fov: 53 }
+const CLASH: Shot = { at: [2.5, 4.4, 9.6], to: [0.15, 1.75, -3.6], fov: 56, roll: -0.05 }
+
+/** Where the picture is in its story. The stage carries it as `data-beat`, for the screenshots. */
+export type Beat = 'hook' | 'demo' | 'run' | 'clash' | 'win' | 'feast' | 'loss' | 'floor'
+export interface View {
+  /** The level, waiting, with the ad playing. `again` skips the introductions. */
+  reset(ad: Run, real: Run, again: boolean): void
+  /** Another take of the ad. */
+  take(ad: Run): void
+  begin(run: Run): void
+  events(run: Run, events: readonly RunEvent[]): void
+  /** `dt` is story time. */
+  frame(run: Run, dt: number): void
+  /** Where the fake cursor drags the crowd in the ad, in metres, `t` seconds into a take. */
+  lesson(t: number): number
+}
+
+const spot = new THREE.Color('#ffffff'), spots = [spot, new THREE.Color('#f2fbff'), new THREE.Color('#fff4fb')]
+
+export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void): View {
+  const { fx, rig } = st
+  const milo = kit.actor(st, 'milo'), duke = kit.actor(st, 'grumbo')
+  const blue = errands(st, 170), red = kit.crowd(st, 130)
+  const hand = kit.cursor(st)
+  const whole = donut(), bitten = donut(0.66)
+  st.span = 8.5
+  const mine = kit.word(st, '10', { size: 0.66, max: 6 }), theirs = kit.word(st, '20', { size: 1.15, max: 6, color: 'red' })
+  const words: { word: Word; age: number; life: number; at: THREE.Vector3; size: number }[] = []
+
+  let pack: Body[] = [], foes: Body[] = []
+  let gates = new Map<number, GateToy>(), rollers = new Map<number, Roller>(), mobs = new Map<number, { bodies: Body[]; word: Word; z: number }>()
+  let beat: Beat = 'hook'
+  let t = 0, hush = 0, cx = 0, ride = 0, dukeZ = -LEAD, dukeX = 0, puff = 0, sulk = 0
+  let mood: 'fear' | 'joy' | 'calm' | '' = ''
+  let hold = 0
+  let clash0 = 1, pack0 = 1
+  let flight: { from: THREE.Vector3; t: number } | null = null
+  const v = new THREE.Vector3()
+
+  const go = (b: Beat): void => {
+    beat = b
+    el.dataset.beat = b
+  }
+  const shout = (html: string, seconds: number, tilt = -3): void => {
+    st.caption(html, tilt)
+    hush = seconds
+  }
+  const slow = (pace: number, seconds: number): void => {
+    if (!calm()) st.slow(pace, seconds)
+  }
+  const float = (text: string, p: V3, size: number, color: WordColor, life = 0.9): void => {
+    let w = words.find((q) => q.age >= q.life)
+    if (!w) {
+      if (words.length >= 4) w = words.reduce((a, b) => (a.age / a.life > b.age / b.life ? a : b))
+      else words.push((w = { word: kit.word(st, '0', { size: 1, max: 7 }), age: 0, life: 0, at: new THREE.Vector3(), size: 1 }))
+    }
+    w.word.set(text, color)
+    w.word.bounce(1.2)
+    w.word.object.visible = true
+    w.at.set(...p)
+    Object.assign(w, { age: 0, life, size })
+  }
+
+  // The crowd.
+
+  const slot = (i: number, m: number, R: number): [number, number] => {
+    const q = R * Math.sqrt((i + 0.5) / m), a = i * 2.39996
+    return [Math.cos(a) * q, Math.sin(a) * q * 0.86]
+  }
+  /** As many of them on the road as the number says, or as many as fit. */
+  function muster(want: number, x: number, z: number, fling = true): void {
+    while (pack.length < want) {
+      const a = pack.length * 2.4
+      pack.push(blue.add(x + Math.cos(a) * 0.5, z + Math.sin(a) * 0.5, { yaw: PI, scale: 0.05, tint: spots[pack.length % 3]!, y: 0 }))
+    }
+    // The ones in front go first.
+    if (pack.length > want) {
+      if (fling) pack.sort((a, b) => b.z - a.z)
+      for (const b of pack.splice(Math.max(0, want))) {
+        if (fling) blue.launch(b, (b.x - x) * 2.2 + Math.sin(b.phase * 5) * 4, 5 + 4 * Math.abs(Math.sin(b.phase * 3)), -3 + 7 * Math.sin(b.phase * 2))
+        else b.mood = 'gone'
+      }
+    }
+  }
+  const crowdOf = (run: Run): number => (run.phase === 'clash' || beat === 'win' || beat === 'loss' ? Math.min(pack0, Math.ceil((run.n / clash0) * pack0)) : Math.min(MOST, run.n))
+
+  function clearRoad(): void {
+    for (const g of gates.values()) g.leave()
+    for (const r of rollers.values()) r.leave()
+    for (const m of mobs.values()) st.remove(m.word)
+    gates = new Map()
+    rollers = new Map()
+    mobs = new Map()
+    for (const w of words) {
+      w.age = w.life
+      w.word.object.visible = false
+    }
+  }
+  /** Everybody to their marks, for this run. */
+  function set(run: Run): void {
+    clearRoad()
+    blue.clear()
+    red.clear()
+    pack = []
+    foes = Array.from({ length: Math.min(MOB, run.foes) }, () => red.add(0, -LEAD, { scale: 0.82 }))
+    cx = run.x
+    rig.anchor.set(run.x * 0.45, 0, -run.z)
+    muster(Math.min(MOST, run.n), run.x, -run.z)
+    const R = radius(run.n)
+    for (const [i, b] of pack.entries()) {
+      const [x, z] = slot(i, pack.length, R)
+      Object.assign(b, { x: run.x + x, z: -run.z + z, scale: SIZE })
+    }
+    clash0 = pack0 = Math.max(1, run.n)
+    mood = ''
+    hold = 0
+    ride = run.n > 5 ? 0.5 : 0
+  }
+  function grab(what = whole): void {
+    whole.removeFromParent()
+    bitten.removeFromParent()
+    what.rotation.set(0, 0, what === bitten ? -1.75 : 0)
+    what.scale.setScalar(0.62)
+    duke.hold(what, 'left', [0, 0.5, 0])
+    flight = null
+  }
+
+  function reset(ad: Run, real: Run, again: boolean): void {
+    st.script([])
+    fx.clear()
+    st.slow(1, 0)
+    t = puff = sulk = dukeX = hush = 0
+    for (const a of [milo, duke]) {
+      a.object.visible = true
+      a.object.rotation.set(0, 0, 0)
+      a.look(null)
+    }
+    hand.hide()
+    grab()
+    set(ad)
+    if (again) {
+      take(ad)
+      rig.cut(RUN)
+      st.caption('AGAIN! <b>BUT GOOD!</b>')
+      return
+    }
+    // The last donut in the world, a courier with a mouth open for it, and the Duke.
+    go('hook')
+    st.vignette(0.6)
+    mine.object.visible = theirs.object.visible = false
+    milo.object.scale.setScalar(1)
+    milo.object.position.set(0.35, 0, 0)
+    milo.play('flee', { fade: 0 }).feel('scream')
+    duke.object.scale.setScalar(1.12)
+    duke.object.position.set(-0.75, 0, -3.7)
+    duke.play('laugh', { fade: 0 })
+    for (const [i, b] of pack.entries()) {
+      const s = i % 2 ? 1 : -1, row = Math.floor(i / 2)
+      Object.assign(b, { x: 0.3 + s * (0.85 + (row % 3) * 0.55), z: 0.55 - Math.floor(row / 3) * 0.95 - (row % 3) * 0.2, yaw: 0, mood: 'flee', scale: SIZE })
+    }
+    for (const [i, b] of foes.entries()) Object.assign(b, { x: ((i % 9) - 4) * 0.85, z: -5.4 - Math.floor(i / 9) * 0.9, scale: 1 })
+    st.caption(real.level === 1 ? 'THE LAST <b>DONUT!</b>' : real.level % 2 ? 'HE TOOK IT <b class="bad">AGAIN!</b>' : 'NOT THE <b>SPRINKLES!</b>', -2)
+    rig.anchor.set(0, 0, 0)
+    rig.cut({ at: [0.35, 1.0, 5.1], to: [0.05, 1.95, 0], fov: 61, roll: 0.05 })
+    if (!calm()) rig.move({ at: [0.3, 0.95, 4.4], to: [0.05, 2.0, 0], fov: 61, roll: -0.03 }, 1.6)
+    st.script([
+      [0.75, () => milo.feel('panic')],
+      [1.15, () => milo.feel('scream')],
+      [1.7, () => {
+        set(ad)
+        take(ad)
+        rig.move(RUN, calm() ? 0.01 : 0.7)
+      }],
+    ])
+  }
+
+  /** The ad: the hand has a ×5 right in front of it. */
+  function take(ad: Run): void {
+    set(ad)
+    go('demo')
+    t = 0
+    st.vignette(0.35)
+    lead(ad, 0, true)
+    mine.object.visible = theirs.object.visible = true
+    duke.play('run', { speed: 0.8 }).feel('evil')
+    st.caption('WHICH <b>GATE?</b>')
+    hush = 0
+  }
+  function lesson(at: number): number {
+    if (beat !== 'demo') {
+      hand.hide()
+      return 0
+    }
+    // It has it. It has it! It does not have it.
+    let to = 0, down = true
+    if (at < 0.35) down = false
+    else if (at < 0.9) to = lerp(0, -1.75, ease.inOutCubic((at - 0.35) / 0.55))
+    else if (at < 1.35) to = -1.75
+    else if (at < 1.75) to = lerp(-1.75, 1.8, ease.inOutCubic((at - 1.35) / 0.4))
+    else if (at < 2.9) to = 1.8
+    else down = false
+    hand.press(down)
+    hand.to(-0.1 + to * 0.24, -0.66 + (at > 1.75 && at < 2.9 ? 0.03 * Math.sin(at * 40) : 0) + (down ? 0 : 0.08))
+    return to
+  }
+
+  function begin(run: Run): void {
+    st.script([])
+    fx.clear()
+    hand.hide()
+    st.caption('')
+    st.flash(0.5)
+    st.vignette(0.3)
+    milo.look(null)
+    milo.object.rotation.set(0, 0, 0)
+    set(run)
+    go('run')
+    t = hush = 0
+    lead(run, 0, true)
+    mine.object.visible = theirs.object.visible = true
+    duke.play('run').feel('evil')
+    rig.move(RUN, calm() ? 0.01 : 0.35)
+    shout('GET <b>THAT DONUT!</b>', 0.9)
+  }
+
+  /** The road, as far as the Duke has got. */
+  function build(run: Run): void {
+    const upTo = Math.min(run.z + LEAD - 3.2, run.length)
+    for (const row of run.rows) {
+      if (row.done || row.z > upTo) continue
+      for (const g of row.gates) if (!gates.has(g.id)) gates.set(g.id, new GateToy(kit, st, g, -row.z))
+      const h = row.hazard
+      if (h?.kind === 'roller' && !rollers.has(h.id)) rollers.set(h.id, new Roller(st, h, -row.z))
+      if (h?.kind === 'mob' && !mobs.has(h.id)) {
+        const n = clamp(h.k, 5, 13)
+        const word = kit.word(st, short(h.k), { size: 0.66, max: 5, color: 'red' })
+        mobs.set(h.id, { z: -row.z, word, bodies: Array.from({ length: n }, (_, i) => {
+          const [x, z] = slot(i, n, 1.15)
+          return red.add(h.x + x, -row.z + z, { scale: 0.86 })
+        }) })
+      }
+    }
+    for (const [id, g] of gates) if (g.z > -run.z + 3.4) {
+      g.leave()
+      gates.delete(id)
+    }
+    for (const [id, r] of rollers) if (r.z > -run.z + 5) {
+      r.leave()
+      rollers.delete(id)
+    }
+    for (const [id, m] of mobs) {
+      const h = run.rows.find((r) => r.hazard?.id === id)?.hazard
+      if (h && !run.rows.find((r) => r.hazard === h)!.done) {
+        m.word.set(short(h.k))
+        m.word.object.visible = h.k > 0
+        m.word.object.position.set(h.x, 1.75, m.z)
+        m.word.face(rig.camera)
+      } else m.word.object.visible = false
+      if (m.z > -run.z + 6) {
+        st.remove(m.word)
+        for (const b of m.bodies) if (b.mood === 'charge') b.mood = 'gone'
+        mobs.delete(id)
+      }
+    }
+  }
+
+  function events(run: Run, list: readonly RunEvent[]): void {
+    for (const e of list) {
+      switch (e.t) {
+        case 'fed': {
+          gates.get(e.id)?.fed(e.turned)
+          if (puff <= 0) {
+            puff = 0.05
+            fx.muzzle([e.x, 1.05, -e.z + 0.35], 0.24)
+            fx.chunks([e.x, 1.05, -e.z + 0.3], { count: 2, speed: 3, size: 0.07 })
+          }
+          if (e.turned) {
+            rig.punch(0.5)
+            shout('IT’S <b class="good">GOOD NOW!</b>', 0.9, 3)
+            milo.bump(0.3)
+          }
+          break
+        }
+        case 'thinned': {
+          const m = mobs.get(e.id), b = m?.bodies.filter((q) => q.mood === 'charge').sort((a, c) => c.z - a.z)[0]
+          if (!m || !b) break
+          const h = run.rows.find((r) => r.hazard?.id === e.id)?.hazard
+          const alive = m.bodies.filter((q) => q.mood === 'charge').length
+          if (h && h.k < alive * 1.2) red.launch(b, Math.sin(b.phase * 5) * 4, 6, -7)
+          else red.hit(b)
+          break
+        }
+        case 'swap':
+          shout('THEY <b class="bad">MOVED!</b>', 0.7, 3)
+          rig.shake(0.2)
+          break
+        case 'gate':
+          passed(run, e)
+          break
+        case 'hurt': {
+          float(`-${short(e.lost)}`, [e.x * 0.6, 2.3, -e.z], 0.9, 'red', 1)
+          rig.shake(0.7)
+          slow(0.35, 0.35)
+          fx.impact([run.x * 0.5 + e.x * 0.5, 0.8, -e.z], 0.9, ['#25c8ff', '#ffe23d', '#ffffff'])
+          for (const b of mobs.get(e.id)?.bodies ?? []) if (b.mood === 'charge') red.launch(b, (b.x - run.x) * 3, 6 + 2 * Math.sin(b.phase), -9)
+          milo.play('hit').feel('scream')
+          mood = ''
+          hold = 0.7
+          duke.feel('joy')
+          sulk = 0.8
+          shout(e.kind === 'roller' ? '<b class="bad">FLATTENED!</b>' : '<b class="bad">AMBUSH!</b>', 0.8, 3)
+          break
+        }
+        case 'finish':
+          go('clash')
+          t = 0
+          clash0 = Math.max(1, run.n)
+          pack0 = Math.max(1, Math.min(MOST, run.n))
+          shout('<b class="bad">CHAAARGE!</b>', 1.2, -4)
+          rig.move(CLASH, calm() ? 0.01 : 0.6)
+          rig.shake(0.5)
+          st.lines(0.5, 0.6)
+          milo.play('point').feel('rage')
+          duke.play('loom')
+          slow(0.5, 0.4)
+          break
+        case 'clash': {
+          const at = -(run.length + FRONT)
+          for (let i = 0; i < 2 && puff <= 0; i++) fx.burst([Math.sin(t * 31 + i) * 1.6, 0.7, at], { color: i ? ['#ff2f6e', '#ff9ac0'] : ['#25c8ff', '#d8f8ff'], count: 5, speed: 6, size: 0.12 })
+          if (puff <= 0) {
+            puff = 0.08
+            fx.muzzle([Math.sin(t * 23) * 1.7, 0.7 + 0.3 * Math.sin(t * 40), at + 0.2], 0.5)
+          }
+          rig.shake(0.09)
+          break
+        }
+        case 'won':
+          win(run, e.left)
+          break
+        case 'lost':
+          lose(run, e.early)
+          break
+      }
+    }
+  }
+
+  function passed(run: Run, e: RunEvent & { t: 'gate' }): void {
+    const d = e.after - e.before, z = -e.z
+    for (const g of gates.values()) if (g.z === z) g.used(e.ids.includes(g.rule.id))
+    if (d > 0) {
+      const big = e.after >= e.before * 1.9
+      float(`+${short(d)}`, [cx, 3.1, z + 0.4], big ? 1.05 : 0.8, 'green', 0.9)
+      fx.ring([cx, 0.06, z], 3, '#8ff0ff')
+      fx.chunks([cx, 1, z], { count: big ? 16 : 8, speed: 6, size: 0.09, push: [0, 2, -7] })
+      rig.punch(big ? 0.9 : 0.4)
+      mine.bounce(big ? 1.6 : 0.8)
+      if (big) {
+        st.lines(0.5, 0.35)
+        shout(['<b class="good">MORE!!</b>', '<b>SO MANY!</b>', '<b class="good">BIGGER!</b>'][Math.floor(e.z) % 3]!, 0.8)
+      }
+      milo.play('cheer').feel('joy').bump(0.3)
+      mood = 'joy'
+      hold = 0.8
+      duke.feel('rage')
+      sulk = 1
+    } else if (d < 0) {
+      float(`-${short(-d)}`, [cx, 3.1, z + 0.4], 1, 'red', 1)
+      rig.shake(0.8)
+      st.flash(0.3)
+      slow(0.3, 0.45)
+      milo.play('hit').feel('heartbreak')
+      mood = ''
+      hold = 0.9
+      duke.feel('joy')
+      sulk = 1
+      if (beat === 'demo') st.caption('WHO <b class="bad">DOES THAT?!</b>', 3)
+      else shout('<b class="bad">WHY?!</b>', 0.9, 3)
+    }
+    void run
+  }
+
+  // The two endings.
+
+  function win(run: Run, left: number): void {
+    go('win')
+    t = 0
+    st.caption('MINE! <b>MINE! MINE!</b>', -4)
+    hush = 0
+    slow(0.3, 1.1)
+    st.flash(0.4)
+    st.lines(0.6, 1)
+    rig.shake(0.8)
+    whole.getWorldPosition(v)
+    const from = v.clone()
+    duke.hold(null)
+    st.scene.add(whole)
+    whole.position.copy(from)
+    whole.scale.setScalar(1.35)
+    flight = { from, t: 0 }
+    duke.play('hit').feel('scream', { cross: 0.8 }).bump(0.5)
+    const o = duke.object.position
+    fx.impact([o.x, 2.2, o.z + 1.2], 1.1)
+    fx.coins([o.x, 2, o.z + 1], 20)
+    milo.play('jump').feel('want')
+    theirs.object.visible = false
+    rig.move({ at: [1.5, 2.6, 6.2], to: [0.3, 2.3, -4], fov: 60, roll: -0.06 }, calm() ? 0.01 : 0.4)
+    st.script([
+      [1.05, () => {
+        go('feast')
+        t = 0
+        clearRoad()
+        red.clear()
+        foes = []
+        st.flash(1)
+        flight = null
+        const z = -run.z
+        rig.anchor.set(0, 0, z)
+        mine.object.visible = false
+        // He wears it. The Errands have waited very patiently.
+        milo.object.position.set(0, 0, z)
+        milo.object.rotation.set(0, 0.08, 0)
+        milo.object.scale.setScalar(1)
+        milo.play('cheer', { fade: 0 }).feel('joy')
+        whole.rotation.set(-PI / 2 + 0.2, 0, 0)
+        whole.scale.set(0.95, 0.95, 0.85)
+        muster(Math.min(pack.length, 22), 0, z, false)
+        muster(Math.min(22, Math.max(8, left)), 0, z, false)
+        for (const [i, b] of pack.entries()) {
+          const s = i % 2 ? 1 : -1, row = Math.floor(i / 2)
+          Object.assign(b, { x: s * (1.12 + (row % 3) * 0.6), z: z + 0.75 - Math.floor(row / 3) * 0.95 - (row % 3) * 0.15, yaw: -s * 0.25, mood: 'charge', scale: 0.8, y: 0 })
+        }
+        duke.object.position.set(1.55, 0, z - 3.9)
+        duke.object.rotation.set(0, -0.25, 0)
+        duke.object.scale.setScalar(0.8)
+        duke.play('cry', { fade: 0 })
+        st.caption('IT <b class="good">FITS!!</b>')
+        st.vignette(0.3)
+        rig.cut({ at: [0.3, 1.0, 5.0], to: [0.12, 1.6, 0], fov: 57, roll: 0.05 })
+        if (!calm()) rig.move({ at: [0.25, 1.1, 4.3], to: [0.1, 1.5, 0], fov: 56, roll: -0.03 }, 2.2)
+        fx.rain([0, 0, z - 0.5], 26)
+        fx.coins([0.3, 0.8, z - 1.6], 22)
+        float(`+${short(left)}`, [-0.78, 2.95, z - 0.8], 0.5, 'gold', 9)
+      }],
+      [2.1, () => fx.rain([0, 0, -run.z - 0.5], 20)],
+      [3.1, over],
+    ])
+  }
+
+  function lose(run: Run, early: boolean): void {
+    go('loss')
+    t = 0
+    milo.play('fall').feel('scream').bump(0.6)
+    slow(0.25, 0.6)
+    st.flash(0.5)
+    rig.shake(1)
+    rig.punch(1)
+    mine.set('0', 'red')
+    st.caption(early ? '<b class="bad">NOBODY LEFT!</b>' : '<b class="bad">OH NO!</b>', 4)
+    duke.play('laugh')
+    const z = -run.z
+    st.script([
+      [1.1, () => {
+        // The Duke, the donut, and Milo made to watch.
+        go('floor')
+        t = 0
+        clearRoad()
+        red.clear()
+        foes = []
+        st.flash(0.8)
+        rig.anchor.set(0, 0, z)
+        mine.object.visible = theirs.object.visible = false
+        muster(0, 0, z, false)
+        blue.clear()
+        // One Errand left. It is doing its best.
+        pack = [blue.add(0.98, z + 0.3, { yaw: -0.7, scale: 0.78, tint: spot, mood: 'flee' })]
+        milo.object.position.set(0.05, 0, z)
+        milo.object.rotation.set(0, 0.12, 0)
+        milo.object.scale.setScalar(1)
+        milo.play('flee', { fade: 0 }).feel('heartbreak')
+        duke.object.position.set(-0.75, 0, z - 3.5)
+        duke.object.rotation.set(0, 0.12, 0)
+        duke.object.scale.setScalar(1.05)
+        duke.play('laugh', { fade: 0 }).feel('want')
+        for (const dx of [-3.1, -2.3, 2, 2.9]) red.add(dx, z - 3.4 + Math.abs(dx) * 0.2)
+        st.caption('PLEASE <b>DON’T…</b>', -2)
+        st.vignette(0.75)
+        rig.cut({ at: [0.2, 1.05, 5.1], to: [0.1, 1.9, 0], fov: 60 })
+        if (!calm()) rig.move({ at: [0.15, 1.05, 4.5], to: [0.08, 1.95, 0], fov: 60, roll: 0.04 }, 1.2)
+      }],
+      [2.2, () => {
+        whole.getWorldPosition(v)
+        grab(bitten)
+        duke.play('laugh').feel('smug').bump(0.5)
+        fx.chunks([v.x, v.y, v.z + 0.3], { count: 16, color: ['#ff5fb4', '#ffd98a', '#ffcf1f', '#25c8ff'], speed: 4, size: 0.1 })
+        fx.impact([v.x, v.y, v.z + 0.5], 0.6, ['#ff5fb4', '#ffd98a'])
+        rig.shake(0.6)
+        rig.punch(1)
+        slow(0.4, 0.5)
+        st.caption('<b class="bad">CHOMP.</b>', 3)
+        milo.feel('scream')
+      }],
+      [2.9, () => {
+        milo.play('cry')
+        st.caption('HE <b class="bad">ATE IT.</b>', -2)
+      }],
+      [4.2, over],
+    ])
+  }
+
+  // Every frame.
+
+  function frame(run: Run, dt: number): void {
+    t += dt
+    puff -= dt
+    hold -= dt
+    sulk -= dt
+    if (hush > 0 && (hush -= dt) <= 0) st.caption('')
+    if (beat !== 'hook' && beat !== 'feast' && beat !== 'floor') {
+      build(run)
+      cx = damp(cx, run.x, 22, dt)
+      rig.anchor.x = damp(rig.anchor.x, beat === 'clash' ? 0 : cx * 0.45, 9, dt)
+      rig.anchor.z = -run.z
+      carry(run, dt)
+      lead(run, dt)
+      if (run.phase === 'running') {
+        feel(run)
+        shots(run)
+      }
+    }
+    for (const w of words) {
+      if (w.age >= w.life) continue
+      w.age += dt
+      const u = w.age / w.life, held = w.life > 5
+      w.word.object.visible = u < 1
+      // They travel with the crowd, or they would be gone before they are read.
+      w.word.object.position.set(w.at.x, w.at.y + (held ? 0 : 0.8 * ease.outCubic(u)), held ? w.at.z : Math.min(w.at.z, -run.z - 0.4))
+      w.word.object.scale.setScalar(w.size * (held ? 1 + 0.04 * Math.sin(t * 7) : u > 0.75 ? (1 - u) * 4 : 1))
+      w.word.face(rig.camera, 0.1)
+    }
+    if (flight) {
+      flight.t += dt
+      const u = clamp(flight.t / 1.0, 0, 1), p = milo.object.position
+      whole.position.set(lerp(flight.from.x, p.x, u), lerp(flight.from.y, 2.4, u) + 5 * u * (1 - u), lerp(flight.from.z, p.z, u))
+      whole.rotation.set(0.3 * Math.sin(flight.t * 5), flight.t * 4, 0.4)
+      v.copy(whole.position).sub(rig.camera.position).multiplyScalar(1.12).add(rig.camera.position)
+      fx.glow(v.x, v.y, v.z, 1.9, '#ffd23f', 0.5)
+      fx.star(v.x, v.y, v.z, 1.25, '#ffd23f')
+    }
+    if (beat === 'feast') {
+      const o = milo.object.position, h = Math.abs(Math.sin(t * 6.4))
+      whole.position.set(o.x, 0.52 + 0.3 * h + 0.03 * Math.sin(t * 13), o.z)
+      whole.rotation.set(-PI / 2 + 0.2 + 0.1 * Math.sin(t * 6.4), 0, t * 1.6)
+    }
+    if ((beat === 'floor' && t > 1.6) || beat === 'feast') if (puff <= 0) {
+      puff = 0.13
+      fx.tears(beat === 'floor' ? milo.headAt(v) : duke.headAt(v), beat === 'floor' ? 1 : 1.6, beat === 'floor' ? 0.12 : -0.25)
+    }
+  }
+
+  /** The Errands under him, and Milo on top. */
+  function carry(run: Run, dt: number): void {
+    const fight = beat === 'clash' || beat === 'win' || beat === 'loss', want = crowdOf(run), before = pack.length
+    muster(want, run.x, -run.z)
+    if (pack.length > before) for (const b of pack.slice(before)) b.squash = 1.7
+    const m = pack.length, R = fight ? 0.35 + 0.2 * Math.sqrt(m) : radius(Math.min(run.n, 130))
+    // In the fight they press up to the line and hold it as they melt away.
+    const mid = beat === 'win' ? dukeZ + 1.6 : fight ? lerp(-run.z, -(run.length + FRONT) + R * 0.86 + 0.1, ease.inOutCubic(clamp(t / 0.6, 0, 1))) : -run.z
+    const turned = mood === 'fear' || (beat === 'demo' && hold > 0)
+    for (const [i, b] of pack.entries()) {
+      const [x, z] = slot(i, m, R), rate = 7 + (i % 5) * 1.7
+      b.x = damp(b.x, cx + x, rate, dt)
+      // The road slides under them: only the jostle is damped.
+      b.z = damp(b.z - (fight ? 0 : lastStep), mid + z, rate, dt)
+      b.scale = damp(b.scale, SIZE, 9, dt)
+      const shy = turned && i % 3 === 0
+      b.mood = turned && i % 4 !== 1 ? 'flee' : 'charge'
+      b.yaw = damp(b.yaw, shy ? 0.4 * Math.sin(b.phase) : PI + 0.25 * Math.sin(b.phase), 12, dt)
+    }
+    const o = milo.object, back = Math.min(R * 0.4, 0.7)
+    ride = damp(ride, m > 5 ? 0.5 + 0.05 * Math.sin(st.time * 9) : 0, 8, dt)
+    const was = o.position.x
+    if (beat !== 'loss' || t < 0.1) o.position.set(damp(o.position.x, cx, 14, dt), ride, damp(o.position.z - lastStep, (fight ? mid : -run.z) + back, 14, dt))
+    else o.position.y = damp(o.position.y, 0, 9, dt)
+    o.scale.setScalar(0.96)
+    const side = dt > 0 ? clamp((o.position.x - was) / dt / 8, -1, 1) : 0
+    o.rotation.y = damp(o.rotation.y, beat === 'clash' ? PI - 0.9 : beat === 'win' ? PI - 0.5 : 0.12 * Math.sin(st.time * 2), 9, dt)
+    o.rotation.z = damp(o.rotation.z, -side * 0.35, 12, dt)
+    if (beat !== 'loss') mine.set(short(run.n), run.n > run.foes ? 'green' : 'white')
+    mine.object.position.set(o.position.x, ride + 2.12, o.position.z)
+    mine.face(rig.camera)
+    lastZ = -run.z
+  }
+  /** How far the road moved this frame. */
+  let lastStep = 0, lastZ = 0
+
+  /** The Duke and his Nappers: in front all the way, until the road runs out. */
+  function lead(run: Run, dt: number, cut = false): void {
+    const o = duke.object, end = -(run.length + STAND)
+    const was = dukeZ
+    dukeZ = Math.max(-run.z - LEAD, end)
+    if (cut) dukeX = 0
+    dukeX = damp(dukeX, dukeZ > end ? 0.7 * Math.sin(st.time * 0.9) : 0, 3, dt)
+    o.position.set(dukeX, 0, dukeZ)
+    o.rotation.set(0, 0.1 * Math.sin(st.time * 1.3), 0)
+    o.scale.setScalar(cut ? 1.4 : damp(o.scale.x, 1.4, 4, dt))
+    if (sulk <= 0 && sulk > -0.1) {
+      sulk = -1
+      duke.feel(beat === 'clash' ? 'rage' : 'evil')
+    }
+    if (dukeZ === end && was !== end && beat === 'run') duke.play('laugh')
+    const want = Math.ceil((run.foes / run.foes0) * Math.min(MOB, run.foes0)), fight = beat === 'clash' || beat === 'loss'
+    if (foes.length > want) {
+      foes.sort((a, b) => a.z - b.z)
+      for (const b of foes.splice(want)) red.launch(b, Math.sin(b.phase * 5) * 6, 5 + 4 * Math.abs(Math.sin(b.phase)), -3 + 6 * Math.sin(b.phase * 3))
+    }
+    const R = 0.4 + 0.24 * Math.sqrt(foes.length)
+    const mid = fight ? lerp(dukeZ + 2.6, -(run.length + FRONT) - R * 0.86 - 0.1, ease.inOutCubic(clamp(t / 0.6, 0, 1))) : dukeZ + 2.4
+    for (const [i, b] of foes.entries()) {
+      const [x, z] = slot(i, foes.length, R)
+      if (cut) Object.assign(b, { x: x * 1.35, z: mid + z, scale: 0.82, yaw: 0 })
+      b.x = damp(b.x, x * 1.35 + dukeX * 0.4, 6, dt)
+      b.z = damp(b.z + (dukeZ - was), mid + z, 8, dt)
+    }
+    theirs.set(short(run.foes), 'red')
+    theirs.object.position.set(dukeX * 0.6, fight ? 5.6 : 2.5, dukeZ + (fight ? 0.4 : 3))
+    theirs.object.visible = beat !== 'win' && beat !== 'hook'
+    theirs.object.scale.setScalar(fight ? 0.7 : 1)
+    theirs.face(rig.camera)
+  }
+
+  /** What they make of what is coming, if nobody steers. */
+  function feel(run: Run): void {
+    if (hold > 0) return
+    const row = run.rows.find((q) => !q.done && q.z > run.z), gap = row ? row.z - run.z : 99
+    let next: typeof mood = 'calm'
+    if (row && gap < 10.5) {
+      const out = row.hazard ? run.n - hurt(row.hazard, run.n, run.x) : through(row.gates, run.n, run.x)
+      next = out < run.n * 0.95 ? 'fear' : out > run.n * 1.6 ? 'joy' : 'calm'
+    }
+    if (next === mood) return
+    mood = next
+    if (next === 'fear') milo.play('flee').feel('scream').bump(0.2)
+    else if (next === 'joy') milo.play('cheer').feel('want')
+    else milo.play('thumbs').feel('smug')
+    if (next === 'fear' && beat === 'demo') st.caption('NO. <b class="bad">NO! NO!!</b>', 3)
+  }
+
+  function shots(run: Run): void {
+    const colors = ['#ffcf1f', '#ff3b6b', '#35e07a', '#ffffff']
+    for (const [i, b] of run.balls.entries()) fx.ball(b.x, 0.62 + 0.3 * clamp((b.z - b.from) / 4, 0, 1), -b.z, 0.15, colors[(Math.floor(b.from * 5) + i) % 4]!)
+  }
+
+  return {
+    reset,
+    take,
+    begin,
+    events,
+    lesson,
+    frame(run, dt) {
+      lastStep = lastZ + run.z > 0 && lastZ + run.z < 1.5 ? lastZ + run.z : 0
+      frame(run, dt)
+    },
+  }
+}

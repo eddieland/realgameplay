@@ -1,0 +1,293 @@
+// What Gate Rush adds to the kit's toy box, in the kit's vinyl: Milo's Errands (the helpers, in
+// courier caps), the last donut, gates with eyes that watch who is coming, and a rolling pin.
+
+import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+
+import { Crowd } from '../../kit/crowd.ts'
+import type { Body, Kit, Stage, Word } from '../../kit/index.ts'
+import type { Fx } from '../../kit/fx.ts'
+import { keep, toyMaterial } from '../../kit/material.ts'
+import { CANDY, GLOW, GOLD, INK, LACQUER, type Mat, VINYL, type V3 } from '../../kit/surface.ts'
+import { clamp, damp, spring } from '../juice.ts'
+import { GATE, type Gate, good, type Hazard } from './sim.ts'
+
+type Paint = string | ((p: THREE.Vector3, out: THREE.Color) => void)
+const c = new THREE.Color(), p = new THREE.Vector3(), PI = Math.PI
+
+/** Any shape, placed, painted and polished. */
+function part(g: THREE.BufferGeometry, paint: Paint, at: V3 = [0, 0, 0], size: number | V3 = 1, turn: V3 = [0, 0, 0], mat: Mat = LACQUER): THREE.BufferGeometry {
+  g.deleteAttribute('uv')
+  const P = g.getAttribute('position'), C = new Float32Array(P.count * 3), M = new Float32Array(P.count * 4)
+  for (let i = 0; i < P.count; i++) {
+    if (typeof paint === 'string') c.set(paint)
+    else paint(p.fromBufferAttribute(P, i), c)
+    c.toArray(C, i * 3)
+    M.set(mat, i * 4)
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(C, 3))
+  g.setAttribute('aMat', new THREE.BufferAttribute(M, 4))
+  const s = typeof size === 'number' ? ([size, size, size] as const) : size
+  return g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)), new THREE.Vector3(...s)))
+}
+const join = (list: THREE.BufferGeometry[]): THREE.BufferGeometry => mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g)))
+const ball = (k = 1): THREE.BufferGeometry => new THREE.SphereGeometry(1, Math.round(16 * k), Math.round(12 * k))
+/** Low to high, one colour into another. */
+const fade = (low: string, high: string, a = -1, b = 1): Paint => {
+  const A = new THREE.Color(low), B = new THREE.Color(high)
+  return (q, out) => void out.copy(A).lerp(B, clamp((q.y - a) / (b - a), 0, 1))
+}
+
+let vinyl: THREE.Material | undefined, glass: THREE.Material | undefined
+const mesh = (g: THREE.BufferGeometry, shadow = true): THREE.Mesh => {
+  const m = new THREE.Mesh(g, (vinyl ??= keep(toyMaterial({ side: THREE.DoubleSide }, { key: 'gates' }))))
+  m.castShadow = shadow
+  m.receiveShadow = true
+  return m
+}
+
+/** One Errand, about a unit tall, facing +z. */
+function errand(k: number, scared: boolean): THREE.BufferGeometry {
+  const list = [
+    part(ball(k * 0.9), fade('#0a4dff', '#35d8ff', -0.9, 0.7), [0, 0.5, 0], [0.38, 0.43, 0.34]),
+    // The cap: a dome, a band, a peak and a button.
+    part(new THREE.SphereGeometry(1, Math.round(14 * k), Math.round(6 * k), 0, PI * 2, 0, PI / 2), fade('#ff9a00', '#ffe22e', 0, 0.8), [0, 0.79, -0.02], [0.275, 0.25, 0.27], [-0.16, 0, 0]),
+    part(ball(k * 0.45), '#ff2f78', [0, 1.04, -0.06], 0.07),
+    part(new THREE.TorusGeometry(0.265, 0.04, 4, Math.round(14 * k)), '#ff2f78', [0, 0.8, -0.02], 1, [PI / 2 - 0.16, 0, 0]),
+    // A parcel on the back.
+    part(new RoundedBoxGeometry(0.4, 0.32, 0.2, 1, 0.05), '#ffb55e', [0, 0.45, -0.38], 1, [0.1, 0, 0]),
+    part(new RoundedBoxGeometry(0.09, 0.335, 0.215, 1, 0.03), '#ff2f78', [0, 0.45, -0.38], 1, [0.1, 0, 0]),
+  ]
+  for (const s of [1, -1]) {
+    list.push(
+      part(ball(k * 0.5), '#ff8a1f', [0.17 * s, 0.07, 0.06], [0.13, 0.09, 0.17]),
+      part(ball(k * 0.5), '#5fe6ff', [(scared ? 0.42 : 0.47) * s, scared ? 0.85 : 0.52, 0.06], 0.105),
+    )
+    if (k >= 1) list.push(
+      part(ball(0.75), '#ffffff', [0.135 * s, 0.6, 0.27], scared ? [0.14, 0.17, 0.09] : [0.125, 0.15, 0.09]),
+      part(ball(0.5), '#1b1038', [0.12 * s, 0.6, 0.35], scared ? [0.035, 0.045, 0.02] : [0.07, 0.09, 0.025]),
+      part(ball(0.3), '#ffffff', [0.12 * s + 0.03, 0.64, 0.372], 0.022, [0, 0, 0], GLOW),
+    )
+  }
+  list.push(part(new THREE.TorusGeometry(0.17, 0.05, 4, 8, PI), '#ff9a00', [0, 0.83, 0.22], [1.2, 0.9, 1], [PI / 2 - 0.2, 0, 0]))
+  if (k >= 1) list.push(
+    part(ball(0.7), '#6d0838', [0, scared ? 0.33 : 0.38, 0.29], scared ? [0.12, 0.12, 0.05] : [0.13, 0.075, 0.05]),
+    part(ball(0.6), '#ff7aa8', [0, scared ? 0.27 : 0.35, 0.325], [0.07, 0.035, 0.03]),
+  )
+  return join(list)
+}
+
+const JUICE = ['#25c8ff', '#4a8bff', '#7fe9ff']
+/** The Errands move like the kit's mob, but what they leave behind is blue. */
+class Errands extends Crowd {
+  override splat(b: Body, fx: Fx): void {
+    const color = JUICE[Math.floor(b.phase * 7) % 3]!
+    fx.splat(b.x, b.z, b.scale * 1.1, color)
+    fx.burst([b.x, b.y + 0.4, b.z], { color: [color, '#d8f8ff'], count: 5, speed: 4, size: 0.08 })
+    fx.chunks([b.x, b.y + 0.5, b.z], { color: ['#ffe22e', '#ff2f78'], count: 2, speed: 4, size: 0.09 })
+    b.mood = 'gone'
+  }
+}
+const helpers = new Map<string, THREE.BufferGeometry>()
+export function errands(st: Stage, max: number): Crowd {
+  if (!helpers.size) for (const [name, k, scared] of [['charge', 1, false], ['chargeFar', 0.55, false], ['flee', 1, true], ['fleeFar', 0.55, true]] as const) helpers.set(name, errand(k, scared))
+  return st.addCrowd(new Errands(Object.fromEntries(helpers), max, 24))
+}
+
+/** The last one. Pink, dripping, with everything on it. `left` is how much of it there is. */
+export function donut(left = 1): THREE.Group {
+  const R = 0.62, r = 0.32, arc = PI * 2 * left, list: THREE.BufferGeometry[] = []
+  const dough = fade('#ffae4d', '#ffd98a', -1, 1), drip = (a: number) => 0.52 + 0.17 * Math.sin(a * 5) + 0.12 * Math.sin(a * 8 + 1)
+  list.push(part(new THREE.TorusGeometry(R, r, 16, 48, arc), dough, [0, 0, 0], 1, [0, 0, 0], VINYL))
+  // The icing is the front of a slightly fatter donut, cut along the drips.
+  const ice = new THREE.TorusGeometry(R, r + 0.035, 20, 72, arc), P = ice.getAttribute('position')
+  for (let i = 0; i < P.count; i++) {
+    p.fromBufferAttribute(P, i)
+    const a = Math.atan2(p.y, p.x), cx = Math.cos(a) * R, cy = Math.sin(a) * R, out = Math.hypot(p.x, p.y) - R
+    const over = p.z / (r + 0.035) - (1 - drip(a) * 1.7) * (out > 0 ? 1 : 0.6)
+    const k = over > 0 ? 1 + 0.03 * Math.min(1, over * 4) : 0.8
+    P.setXYZ(i, cx + (p.x - cx) * k, cy + (p.y - cy) * k, p.z * k)
+  }
+  ice.computeVertexNormals()
+  list.push(part(ice, fade('#ff2f9a', '#ff8fd0', -0.9, 0.9)))
+  for (let i = 0; i < 46 * left; i++) {
+    const a = i * 2.39996 % (PI * 2), b = ((i * 7) % 11) / 10 - 0.5
+    if (a > arc - 0.12) continue
+    const q = b * 1.7, d = R + Math.sin(q) * (r + 0.05)
+    list.push(part(new THREE.CapsuleGeometry(0.022, 0.075, 3, 6), CANDY[(i * 5) % 6]!, [Math.cos(a) * d, Math.sin(a) * d, Math.cos(q) * (r + 0.05)], 1, [0, 0, i * 1.9]))
+  }
+  if (left < 1) for (const a of [0, arc]) for (const [dx, dy, s] of [[0, 0, 0.27], [0.12, 0.1, 0.17], [-0.13, 0.05, 0.16], [0.02, -0.12, 0.16]] as const) list.push(part(ball(), '#fff0c2', [Math.cos(a) * (R + dx), Math.sin(a) * (R + dx) + dy * 0.3, dy], s, [0, 0, 0], VINYL))
+  const g = new THREE.Group()
+  g.add(mesh(join(list)))
+  return g
+}
+
+// The gates.
+
+const COLORS = {
+  good: { post: ['#1f7bff', '#ffffff'], beam: ['#1257e8', '#39c6ff'], pane: ['#1d8bff', '#8ff0ff'], word: 'white' },
+  bad: { post: ['#ff2f4e', '#ffffff'], beam: ['#c4103c', '#ff6a5a'], pane: ['#ff1f4f', '#ffa06a'], word: 'white' },
+} as const
+type Side = keyof typeof COLORS
+const TALL = 2.15
+const frames = new Map<Side, [THREE.BufferGeometry, THREE.BufferGeometry]>()
+function frame(side: Side): [THREE.BufferGeometry, THREE.BufferGeometry] {
+  const had = frames.get(side)
+  if (had) return had
+  const k = COLORS[side], a = new THREE.Color(k.post[0]), b = new THREE.Color(k.post[1]), list: THREE.BufferGeometry[] = []
+  for (const s of [1, -1]) {
+    // Barber poles: fat, striped, with a gold ball on.
+    const x = s * (GATE - 0.12)
+    list.push(part(new THREE.CylinderGeometry(0.15, 0.17, TALL, 12, 26), (q, out) => void out.copy(((Math.atan2(q.z, q.x) / PI + q.y * 1.5 + 20) % 1) * 2 < 1 ? a : b), [x, TALL / 2, 0]))
+    list.push(part(new THREE.CylinderGeometry(0.3, 0.36, 0.16, 18), '#ffc21f', [x, 0.08, 0], 1, [0, 0, 0], GOLD))
+    list.push(part(ball(0.75), '#ffc21f', [x, TALL + 0.16, 0], 0.25, [0, 0, 0], GOLD))
+  }
+  list.push(part(new THREE.CapsuleGeometry(0.2, GATE * 2 - 0.5, 6, 14), fade(k.beam[1], k.beam[0], -1.2, 1.2), [0, TALL, 0], 1, [0, 0, PI / 2]))
+  const pane = part(new RoundedBoxGeometry(GATE * 2 - 0.5, TALL - 0.3, 0.1, 2, 0.05), fade(k.pane[0], k.pane[1], -1, 1), [0, TALL / 2, 0], 1, [0, 0, 0], [0.12, 0, 1, 0.35])
+  const made: [THREE.BufferGeometry, THREE.BufferGeometry] = [join(list), pane]
+  frames.set(side, made)
+  return made
+}
+let eyeWhite: THREE.BufferGeometry | undefined, pupil: THREE.BufferGeometry | undefined, brow: THREE.BufferGeometry | undefined
+
+export const say = (g: Gate): string => {
+  const v = Math.round(g.value)
+  return g.op === '×' ? `×${v}` : v < 0 ? `-${short(-v)}` : `+${short(v)}`
+}
+export const short = (n: number): string => (n < 1000 ? String(Math.round(n)) : `${(n / 1000).toFixed(n < 10000 ? 1 : 0)}K`)
+
+/** A gate with a number, and opinions: its eyes follow the crowd, and a bad one scowls until you win it over. */
+export class GateToy {
+  readonly object = new THREE.Group()
+  readonly rule: Gate
+  readonly z: number
+  private side: Side
+  private readonly body = new THREE.Group()
+  private readonly post: THREE.Mesh
+  private readonly pane: THREE.Mesh
+  private readonly word: Word
+  private readonly eyes: { ball: THREE.Mesh; pupil: THREE.Mesh; brow: THREE.Mesh }[]
+  private readonly squish = spring(0, 330, 11)
+  private readonly grow = spring(0, 190, 13)
+  private readonly st: Stage
+  private glow = 0
+  private t: number
+
+  constructor(kit: Kit, st: Stage, rule: Gate, z: number) {
+    this.rule = rule
+    this.st = st
+    this.z = z
+    this.t = rule.id * 1.3
+    this.side = good(rule) ? 'good' : 'bad'
+    const [post, pane] = frame(this.side)
+    this.post = mesh(post)
+    this.pane = new THREE.Mesh(pane, (glass ??= keep(toyMaterial({ transparent: true, opacity: 0.66, depthWrite: false }, { key: 'pane' }))))
+    this.word = kit.word(st, say(rule), { size: 0.98, max: 6 })
+    this.word.object.position.set(0, 0.98, 0.2)
+    this.eyes = [-1, 1].map((s) => {
+      const white = mesh((eyeWhite ??= part(ball(1.2), '#ffffff')), false), dot = mesh((pupil ??= part(ball(), INK)), false), hair = mesh((brow ??= part(new THREE.CapsuleGeometry(0.05, 0.3, 4, 8), INK, [0, 0, 0], 1, [0, 0, PI / 2])), false)
+      white.position.set(s * 0.3, TALL + 0.24, 0.1)
+      white.scale.set(0.27, 0.3, 0.2)
+      this.body.add(white, dot, hair)
+      return { ball: white, pupil: dot, brow: hair }
+    })
+    this.body.add(this.post, this.pane, this.word.object)
+    this.object.add(this.body)
+    this.object.position.set(rule.x, 0, z)
+    this.grow.target = 1
+    this.body.scale.setScalar(0.01)
+    st.add(this)
+  }
+  /** A gumball went in. */
+  fed(turned: boolean): void {
+    this.squish.kick(turned ? 9 : 2.6)
+    this.glow = turned ? 1 : Math.max(this.glow, 0.35)
+    this.word.set(say(this.rule))
+    if (!turned) return
+    this.side = 'good'
+    ;[this.post.geometry, this.pane.geometry] = frame('good')
+    const o = this.object.position
+    this.st.fx.ring([o.x, 1.1, o.z + 0.5], 2.6, '#8ff0ff', false, 0.45)
+    this.st.fx.chunks([o.x, 1.4, o.z + 0.4], { count: 14, speed: 6, size: 0.1 })
+  }
+  /** The crowd has gone by, perhaps through it: out of the picture. */
+  used(through: boolean): void {
+    this.squish.kick(through ? -10 : 0)
+    this.glow = through ? 1 : 0
+    this.grow.target = 0
+  }
+  update(dt: number): void {
+    this.t += dt
+    this.squish.update(dt)
+    this.grow.update(dt)
+    const o = this.object, moved = this.rule.x - o.position.x
+    o.position.x = this.rule.x
+    const k = Math.max(0.01, this.grow.value), s = 1 + clamp(this.squish.value, -0.4, 0.4) + 0.012 * Math.sin(this.t * 6)
+    this.body.scale.set(k / Math.sqrt(s), k * s, k / Math.sqrt(s))
+    this.body.rotation.z = damp(this.body.rotation.z, clamp(-moved / Math.max(dt, 0.001) / 22, -0.25, 0.25), 12, dt)
+    this.glow = Math.max(0, this.glow - dt * 2.4)
+    if (this.glow > 0) this.st.fx.glow(o.position.x, 1.1, o.position.z + 0.3, 2.2, this.side === 'good' ? '#6fe9ff' : '#ff7a5a', 0.4 * this.glow)
+    this.word.object.scale.setScalar(Math.min(1, 3.3 / Math.max(1, this.word.text.length)))
+    const to = this.st.rig.anchor, dx = clamp((to.x - o.position.x) * 0.05, -0.1, 0.1), blink = this.t % 2.7 < 0.1 ? 0.12 : 1, mad = this.side === 'bad'
+    for (const [i, e] of this.eyes.entries()) {
+      const side = i ? 1 : -1, b = e.ball.position
+      e.ball.scale.y = 0.3 * blink
+      e.pupil.scale.set(mad ? 0.09 : 0.14, (mad ? 0.1 : 0.17) * blink, 0.06)
+      e.pupil.position.set(b.x + dx - side * 0.03, b.y - 0.07, b.z + 0.17)
+      e.brow.position.set(b.x, b.y + (mad ? 0.17 : 0.36 + 0.03 * Math.sin(this.t * 5)), b.z + 0.18)
+      e.brow.rotation.z = side * (mad ? 0.5 : -0.25)
+    }
+    this.st.fx.shade(o.position.x - GATE + 0.12, o.position.z, 0.6)
+    this.st.fx.shade(o.position.x + GATE - 0.12, o.position.z, 0.6)
+  }
+  leave(): void {
+    this.word.dispose()
+    this.st.remove(this.word)
+    this.st.remove(this)
+  }
+}
+
+let pin: THREE.BufferGeometry | undefined
+/** Somebody has left a rolling pin running. */
+export class Roller {
+  readonly object = new THREE.Group()
+  readonly rule: Hazard
+  readonly z: number
+  private readonly st: Stage
+  private readonly drum: THREE.Mesh
+  private y = 7
+  private vy = 0
+  constructor(st: Stage, rule: Hazard, z: number) {
+    this.rule = rule
+    this.z = z
+    this.st = st
+    if (!pin) {
+      const a = new THREE.Color('#ff2f78'), b = new THREE.Color('#ffe9f4'), list = [part(new THREE.CapsuleGeometry(0.62, rule.w * 2 - 1.3, 8, 28, 24), (q, out) => void out.copy(((Math.atan2(q.z, q.x) / PI + q.y * 0.9 + 20) % 1) * 2 < 1 ? a : b), [0, 0, 0], 1, [0, 0, PI / 2])]
+      for (let i = 0; i < 24; i++) {
+        const ang = i * 2.4, x = ((i % 6) / 5 - 0.5) * (rule.w * 2 - 0.9)
+        list.push(part(new THREE.ConeGeometry(0.13, 0.3, 10), '#ffc21f', [x, Math.cos(ang) * 0.72, Math.sin(ang) * 0.72], 1, [ang, 0, 0], GOLD))
+      }
+      for (const s of [1, -1]) list.push(part(new THREE.CapsuleGeometry(0.17, 0.3, 5, 12), '#7a2cf0', [s * (rule.w + 0.12), 0, 0], 1, [0, 0, PI / 2]))
+      pin = join(list)
+    }
+    this.drum = mesh(pin)
+    this.object.add(this.drum)
+    this.object.position.set(rule.x, this.y, z)
+    st.add(this)
+  }
+  update(dt: number): void {
+    this.vy -= 30 * dt
+    this.y += this.vy * dt
+    if (this.y < 0.75) {
+      this.y = 0.75
+      this.vy = Math.abs(this.vy) > 2 ? -this.vy * 0.35 : 0
+    }
+    this.object.position.y = this.y
+    this.drum.rotation.x += dt * 9
+    this.st.fx.shade(this.rule.x, this.z, 1.5)
+  }
+  leave(): void {
+    this.st.remove(this)
+  }
+}

@@ -11,6 +11,7 @@ export const info: GameInfo = {
     'Blue gates add or multiply. Red gates take away.',
     'At the end, your crowd and theirs cancel out one for one. Have more.',
   ],
+  load: () => import('./game.ts'),
   colors: { sky: '#8fd3ff', ground: '#46c3a3', accent: '#3aa0ff' },
   art: svg(
     '#8fd3ff',
