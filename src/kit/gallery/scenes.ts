@@ -324,12 +324,12 @@ const poster: Scene = {
     pup.object.scale.setScalar(0.8)
     duke.hold(pup.object)
     const phone = (w: number, h: number, r: number): THREE.Shape => {
-      const s = new THREE.Shape(), y = 2.06
+      const s = new THREE.Shape(), y = 2.175
       s.moveTo(-w + r, y - h).lineTo(w - r, y - h).quadraticCurveTo(w, y - h, w, y - h + r).lineTo(w, y + h - r).quadraticCurveTo(w, y + h, w - r, y + h).lineTo(-w + r, y + h).quadraticCurveTo(-w, y + h, -w, y + h - r).lineTo(-w, y - h + r).quadraticCurveTo(-w, y - h, -w + r, y - h)
       return s
     }
     const wall = new THREE.Shape().moveTo(-20, -20).lineTo(20, -20).lineTo(20, 20).lineTo(-20, 20).lineTo(-20, -20)
-    const rim = phone(1.5, 2.16, 0.34), screen = phone(1.36, 2.0, 0.22)
+    const rim = phone(1.5, 2.045, 0.34), screen = phone(1.36, 1.89, 0.22)
     wall.holes.push(rim)
     rim.holes.push(screen)
     const flat = (color: string): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color, toneMapped: false, fog: false })

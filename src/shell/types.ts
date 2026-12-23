@@ -8,7 +8,7 @@ export interface GameInfo {
   slug: string
   /** As it reads on the card and in the header. */
   title: string
-  /** One sentence: what you do. */
+  /** One or two sentences: his problem, then what you do. */
   pitch: string
   /** The line an ad would shout over the footage, in capitals. Short: it sits on the card. */
   caption: string
@@ -64,7 +64,7 @@ export interface GameContext {
 /** What the end card says. The shell draws it; the game decides what happens next. */
 export interface EndResult {
   won: boolean
-  /** The big line: "Level 3 clear!", "So close!". */
+  /** The big line: "You beat the ad!", "Just like the ad!". */
   title: string
   /** What the level ended on. Counted up on the card. */
   score?: number

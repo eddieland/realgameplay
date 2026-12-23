@@ -1,4 +1,4 @@
-import { O, svg } from '../art.ts'
+import { hand, INK, milo, O, svg } from '../art.ts'
 import type { GameInfo } from '../../shell/types.ts'
 
 const drops = [
@@ -19,8 +19,8 @@ const drops = [
 export const info: GameInfo = {
   slug: 'shield',
   title: 'Line Guard',
-  pitch: 'Draw one line to keep the rain off the campfire. Then hold on for ten seconds.',
-  caption: 'DRAW TO SAVE THE FIRE',
+  pitch: 'Milo is freezing, and here comes the rain. Draw one line to keep it off his campfire, then hold on for ten seconds.',
+  caption: 'FREEZING! DRAW ONE LINE!',
   howTo: [
     'Draw one line with your finger or the mouse. You only get one.',
     'When you let go, the rain starts. Your line falls and rolls like anything else.',
@@ -30,9 +30,11 @@ export const info: GameInfo = {
   art: svg(
     '#23305e',
     drops +
-      `<path d="M28 132 Q80 96 132 132" fill="none" stroke="#1b1530" stroke-width="10" stroke-linecap="round"/><path d="M28 132 Q80 96 132 132" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>` +
+      // The one line it had, and what it drew.
+      `<path d="M50 96 Q30 74 54 58 Q82 46 100 64 Q114 84 94 100 Q74 112 56 100 M64 72 V80 M84 72 V80 M62 90 Q74 100 88 88" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path d="M50 96 Q30 74 54 58 Q82 46 100 64 Q114 84 94 100 Q74 112 56 100 M64 72 V80 M84 72 V80 M62 90 Q74 100 88 88" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>` +
       `<rect y="176" width="160" height="24" fill="#3d2d4f"/><path d="M0 176 H160" ${O}/>` +
-      `<path d="M58 180 L102 168 M58 168 L102 180" stroke="#8a5a32" stroke-width="8" stroke-linecap="round"/>` +
-      `<path d="M80 128 Q98 150 92 166 Q80 174 68 166 Q62 150 80 128 Z" fill="#ff8a2a" ${O}/><path d="M80 146 Q88 158 84 166 Q80 170 76 166 Q72 158 80 146 Z" fill="#ffd23f"/>`,
+      `<path d="M88 184 L132 172 M88 172 L132 184" stroke="#8a5a32" stroke-width="8" stroke-linecap="round"/>` +
+      `<path d="M110 142 Q122 158 118 172 Q110 178 102 172 Q98 158 110 142 Z" fill="#ff8a2a" ${O}/><path d="M110 156 Q115 164 113 171 Q110 174 107 171 Q105 164 110 156 Z" fill="#ffd23f"/>` +
+      milo(48, 156, 0.72, '#7fc8ff') + hand(89, 88, 0.95, -35),
   ),
 }

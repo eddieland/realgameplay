@@ -9,11 +9,14 @@ rounded display face (Lilita One, served with the site), white capitals with a h
 drop for every caption, loud flat colour, and a big green button. It is affectionate, not a copy:
 no real ad's layout, logo, footage or line.
 
+- The hero is the premise in one picture: Milo in a phone, and the Hand reaching in to him. The kit makes
+  it: `pnpm capture kit poster` writes `.captures/poster.webp`; copy it to `src/launcher/`.
 - The page is a deep violet (`#140f2b`). The colour is in the cards.
 - A card is the ad in miniature: the picture with its caption on top, then the title, the pitch,
   and the button. Soon cards have a grey button that says Peek; playable ones a green Play that throbs.
 - Card pictures are flat SVG built in code (`src/games/art.ts`): simple shapes, the 3-unit outline,
-  big numbers in the display face. No gradients, no photos, no emoji. (That is the cards; the games
+  big numbers in the display face. Each shows Milo's problem and the Hand about to make it worse
+  (`milo`, `hand`, `duke`). No gradients, no photos, no emoji. (That is the cards; the games
   are the opposite, below.)
 - What changed is the one ad that tells the truth: a yellow starburst by Source, and an end card captioned
   WE ACTUALLY UPDATED IT (`src/changelog/`).
@@ -31,6 +34,8 @@ icons. The help sheet is the one place the shell gets loud again, with the capti
   with the game's own colours around it.
 - Touch first. Big targets; drag and tap, never hover.
 - In the family: the outline colour, the display face for numbers and captions.
+- Two voices, never mixed: the ad shouts in outlined capitals, Milo mutters in his bubble. In a run he
+  speaks only at the start: the lane needs the picture.
 - **A game looks like the ad it answers**: glossy toy 3D, chunky characters who act, a story in two
   seconds. It draws with the art kit (`docs/art-kit.md`) unless flat truly looks better for it.
 
@@ -69,8 +74,8 @@ Drama
 
 Ad voice
 
-14. Fat outlined numbers in the world that bounce when they change; a caption in the ad voice; a fake
-    cursor hand that demonstrates the move, and fumbles it.
+14. Fat outlined numbers in the world that bounce when they change; a caption in the ad voice; the Hand
+    in the opening shot, on Milo, and playing him badly until you touch the screen.
 15. Looks like money: a dressed set, props with detail, one style, no bare primitive anywhere.
 
 Hard rules: every character, name, prop and scene is our own. Nothing resembles a known game's, film's

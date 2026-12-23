@@ -7,6 +7,8 @@ import { esc, gameColors, html } from '../shell/dom.ts'
 import { savedProgress } from '../shell/saved.ts'
 import type { GameInfo } from '../shell/types.ts'
 
+/** Made by the art kit: `pnpm capture kit poster`. */
+const POSTER = new URL('./poster.webp', import.meta.url).href
 const REPO = 'https://github.com/eddieland/realgameplay'
 
 /** What you have done in a game, for its card: nothing until you have played it. */
@@ -55,9 +57,14 @@ export function openHome(root: HTMLElement): () => void {
           <a class="source" href="${REPO}" rel="noopener">Source</a>
         </header>
         <section class="hero">
-          <h1>You saw the ad.<br /><mark>Now play it.</mark></h1>
-          <p>Run through the gates, pull the pins, grab the bigger gun. Each game here is the one the ad showed you, built so you can actually play it. No install, no bait and switch.</p>
-          <p class="count">${count}</p>
+          <h1>You saw the ad.<br /><mark>Save the guy in it.</mark></h1>
+          <div class="poster">
+            <img src="${POSTER}" width="800" height="840" alt="A phone showing a mobile game ad that says YOU LOSE. In it Milo screams “not the hand!” as a giant white cursor hand reaches in and jabs him in the cheek. Behind him a huge red Duke makes off with his crying dog." />
+          </div>
+          <div class="hero-words">
+            <p>This is Milo. He’s stuck inside bad mobile game ads, where a giant cursor hand plays him, badly. It has never won. Open a game, touch the screen, and you play him instead.</p>
+            <p class="count">${count}</p>
+          </div>
         </section>
         <ul class="grid">${GAMES.map(card).join('')}</ul>
         <footer class="foot">

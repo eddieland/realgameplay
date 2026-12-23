@@ -1,4 +1,4 @@
-import { label, O, outline, svg } from '../art.ts'
+import { hand, label, milo, O, outline, svg } from '../art.ts'
 import type { GameInfo } from '../../shell/types.ts'
 
 const rooms = [
@@ -18,10 +18,10 @@ const rooms = [
 export const info: GameInfo = {
   slug: 'tower',
   title: 'Power Climb',
-  pitch: 'Your hero has a number. Take on rooms with smaller numbers, add theirs to yours, and climb.',
-  caption: 'CAN YOU BEAT 250?',
+  pitch: 'Milo is dumped, and his things are on the top floor. Take the rooms with smaller numbers, add theirs to his, and climb.',
+  caption: 'DUMPED! CAN YOU BEAT 250?',
   howTo: [
-    'Drag your hero into a room in the tower.',
+    'Drag Milo into a room in the tower.',
     'If your number is bigger, you win and add theirs to yours. If not, you lose.',
     'Clear every room. The order is the whole puzzle.',
   ],
@@ -31,8 +31,7 @@ export const info: GameInfo = {
     `<rect y="182" width="160" height="18" fill="#6fcf6a"/>` +
       `<path d="M64 64 L107 46 L150 64 Z" fill="#a05cff" ${O}/><rect x="68" y="64" width="78" height="120" fill="#c98f55" ${O}/>` +
       rooms +
-      `<rect x="14" y="168" width="44" height="14" fill="#c98f55" ${O}/>` +
-      `<rect x="28" y="148" width="16" height="20" rx="5" fill="#3aa0ff" ${O}/><circle cx="36" cy="141" r="7" fill="#ffcf9e" ${O}/>` +
-      label(36, 124, '12', 18),
+      `<path d="M34 78 L18 62 Q12 52 21 48 Q30 46 34 55 Q38 46 47 48 Q56 52 50 62 Z" fill="#ff2f78" ${O}/><path d="M34 55 L29 61 L38 66 L34 77" fill="none" ${O}/>` +
+      milo(34, 130, 0.56) + label(34, 99, '12', 18) + hand(50, 134, 0.85, -60),
   ),
 }

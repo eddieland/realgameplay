@@ -1,5 +1,8 @@
 # Adding a game
 
+First its story: its row in [the premise](premise.md) says Milo's problem, what the ad is about and what
+the Hand does wrong. The card, the opening, the win and the loss all come from that row.
+
 A game is a folder in `src/games/`, named by its slug. The slug is its URL: `/gates`.
 
 ## 1. The card: `info.ts`
@@ -10,11 +13,11 @@ Every game starts as a card. `info.ts` exports `info`, a `GameInfo` (`src/shell/
 | --- | --- |
 | `slug` | The folder and the path. Lowercase, digits, dashes. Not one in `RESERVED` (`router.ts`). |
 | `title` | 18 characters at most: it sits in the header. |
-| `pitch` | One sentence: what you do. |
-| `caption` | The ad's shout over the footage, in capitals, 28 characters at most. Our own line. |
+| `pitch` | One or two sentences: his problem, then what you do. |
+| `caption` | The ad's shout over the footage, in capitals, 28 characters at most. Our own line: his problem, then the bait. |
 | `howTo` | Two to four short lines for the "How to play" sheet. |
 | `colors` | `sky`, `ground`, `accent` as `#rrggbb`. They paint the card and the page behind the game. |
-| `art` | The card picture: `svg(background, body)` from `art.ts`, viewBox 160 by 200. The caption covers the top 44 units. |
+| `art` | The card picture: `svg(background, body)` from `art.ts`, viewBox 160 by 200. Milo and the Hand are in it: `milo`, `hand`. The caption covers the top 44 units. |
 | `load` | Leave it out until the game exists. Then `() => import('./game.ts')`. |
 
 Add it to `ALL` in `registry.ts`. Without `load` the card says Soon and its page shows the
@@ -97,8 +100,22 @@ run in `node:test` without a browser.
 The shell owns the header, the help sheet, the sound switch and leaving. A game does not draw its
 own back button or settings.
 
+### How it tells the premise
+
+Gate Rush and Loadout Lane do it the same way (`view.ts` in each); copy the beats:
+
+1. The beat `hook`: the problem in one shot. The Duke has the thing, `kit.hand` pokes Milo's cheek, the badge
+   counts, the ad shouts, Milo mutters.
+2. The beat `demo`: the Hand plays, wrong, over and over, with `st.hint('Drag to take over')`.
+3. `view.begin()`: the first touch. `hand.knock()`, badge and hint gone, and Milo notices you.
+4. The win: the thing is back, the Duke cries, `hand.lie()`. The card says `You beat the ad!`
+5. The loss: the Duke enjoys it, then the Hand comes back. The card says `Just like the ad!`, with one
+   useful tip.
+
 ## 3. Checklist
 
+- [ ] The premise's test: show the opening shot to somebody who knows nothing of it. They can say what
+      went wrong for Milo, and that the Hand is making it worse.
 - [ ] It plays with touch and with a mouse; nothing needs hover or a keyboard.
 - [ ] It fits every stage from 9:16 to a tall phone, and survives a resize mid-game.
 - [ ] It stops on `pause` (no timers, no sound) and picks up on `resume`.

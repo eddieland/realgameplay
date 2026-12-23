@@ -1,6 +1,6 @@
 # Roadmap
 
-## v0: the launcher and the shell (this commit)
+## v0: the launcher and the shell
 
 - The launcher: one card per game, styled like the ad it answers, two columns on a phone.
 - A page per game at `/<slug>` under the common header: back, title, level and score, restart,
@@ -17,13 +17,13 @@ A first list, in launcher order. Each is a mechanic the ads share, made into its
 | --- | --- | --- | --- |
 | `loadout` | Loadout Lane | Broke: a runner that shoots bills to nothing, picks up guns that upgrade as you shoot them, and gets the dog back. | Playable, tells the premise |
 | `gates` | Gate Rush | Evicted in the snow: steer a crowd through add, multiply and subtract gates; crowd against crowd at the end; get the house back. | Playable, tells the premise |
-| `pins` | Pin Panic | Pull pins in order so gold reaches the hero and lava does not. | Soon |
-| `tower` | Power Climb | A hero with a number takes on rooms with smaller numbers and grows. | Soon |
-| `pick` | Pick One | Two choices, one saves the day. A scene a level. | Soon |
-| `merge` | Merge Army | Merge equal soldiers into stronger ones, then march. | Soon |
-| `shield` | Line Guard | Draw one line to shelter the fire from the rain, then survive the timer. | Soon |
-| `pipes` | Flow Fix | Turn pipe pieces until water runs from the tap to the tub. | Soon |
-| `fish` | Bigger Fish | Eat smaller numbers, avoid bigger ones. | Soon |
+| `pins` | Pin Panic | Hungry: pull pins in order so dinner reaches Milo and lava does not. | Soon |
+| `tower` | Power Climb | Dumped: Milo has a number, takes on rooms with smaller numbers, and grows. | Soon |
+| `pick` | Pick One | Locked out: two choices, one saves the day. A scene a level. | Soon |
+| `merge` | Merge Army | Fired: merge equal temps into better ones, then send them out. | Soon |
+| `shield` | Line Guard | Freezing: draw one line to shelter the fire from the rain, then survive the timer. | Soon |
+| `pipes` | Flow Fix | Soapy: turn pipe pieces until water runs from the tap to the tub. | Soon |
+| `fish` | Bigger Fish | The new kid: eat smaller numbers, avoid bigger ones. | Soon |
 
 ## v1: Loadout Lane
 
@@ -54,6 +54,19 @@ A first list, in launcher order. Each is a mechanic the ads share, made into its
   Milo's face has a picture of its own (`loadout/reaction.ts`), and a win and a loss are scenes. The
   `film` event on its stage steps the clock by hand, so its screenshots are of exact moments.
   Later levels run faster, slide blocks between lanes and close whole rows, and no lane is safe from end to end.
-- The premise ([premise.md](premise.md)) ties them together. The table above says which games tell it.
-- Next: the other games. Still to add as they need them: more of the
-  cast, more sets, gates and gems.
+- Still to add as the games need it: more sets, more props.
+
+## The premise
+
+- One story over all of it ([premise.md](premise.md)): the ads are the world, Milo is stuck in them, and the
+  Hand plays him. Loadout Lane, Gate Rush and the launcher tell it; the table above says so per game. The
+  other seven have their cards and pitches in it already, and wait for their game.
+- **For the next session.** Start at premise.md, then "How it tells the premise" in
+  [adding-a-game.md](adding-a-game.md). The kit has a set for each of the two games
+  (`bills`, `snow`); every next game needs its own (`src/kit/bake/`), and the Duke's part in it.
+- How the opening pictures were tested: two readers who knew nothing were each shown one phone picture and
+  asked for one sentence on what is going on. It must name his problem, who is behind it, and the hand that
+  plays badly. Give each reader a fresh context and one picture; a reader who has seen the docs, or the next
+  picture, tells you nothing.
+- Worth watching: whether people see that the first touch throws the Hand out (it is quick), and whether
+  the Hand reminds anybody of a particular game's.

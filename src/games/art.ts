@@ -57,26 +57,10 @@ export const duke =
 /** Falling snow, in fixed places. */
 export const snow = Array.from({ length: 16 }, (_, i) => `<circle cx="${(i * 47 + 9) % 160}" cy="${50 + ((i * 29) % 80)}" r="${1.4 + (i % 3) * 0.6}" fill="#fff"/>`).join('')
 
-/** A small round person seen from behind, as the crowd and runner games draw them. */
-export function person(x: number, y: number, fill: string, r = 5): string {
-  return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${outline(2)}/>`
-}
-
 /** A fish facing right (or left), with a number on its side. */
 export function fish(x: number, y: number, size: number, fill: string, n: number, left = false): string {
   const d = left ? -1 : 1
   const tail = `M${x - d * size * 0.9} ${y} L${x - d * size * 1.5} ${y - size * 0.55} L${x - d * size * 1.5} ${y + size * 0.55} Z`
   const eye = `<circle cx="${x + d * size * 0.5}" cy="${y - size * 0.15}" r="${Math.max(1.5, size * 0.1)}" fill="${INK}"/>`
   return `<path d="${tail}" fill="${fill}" ${O}/><ellipse cx="${x}" cy="${y}" rx="${size}" ry="${size * 0.62}" fill="${fill}" ${O}/>${eye}${label(x - d * size * 0.15, y + size * 0.12, String(n), Math.round(size * 0.62))}`
-}
-
-/** Spots for a crowd: a loose, fixed scatter around (x, y), front rows lower. */
-export function crowd(x: number, y: number, count: number, fill: string, spread = 22): string {
-  let out = ''
-  for (let i = 0; i < count; i++) {
-    const a = i * 2.39996
-    const r = Math.sqrt((i + 0.5) / count) * spread
-    out += person(Math.round(x + Math.cos(a) * r * 1.3), Math.round(y + Math.sin(a) * r * 0.6), fill, 4.5)
-  }
-  return out
 }
