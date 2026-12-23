@@ -65,10 +65,10 @@ export class Num extends THREE.Group {
 export interface Bit { x: number; y: number; z: number; r?: [number, number, number]; s: number | [number, number, number]; c?: string | THREE.Color; q?: THREE.Quaternion }
 export class Swarm {
   group = new THREE.Group(); fill: THREE.InstancedMesh; line: THREE.InstancedMesh | null = null
-  constructor(g: THREE.BufferGeometry, public max: number, o: { ink?: number; inkColor?: string; mat?: THREE.Material; cast?: boolean; coat?: number; rim?: number; inkMax?: number } = {}) {
+  constructor(g: THREE.BufferGeometry, public max: number, o: { ink?: number; inkColor?: string; mat?: THREE.Material; cast?: boolean; coat?: number; rim?: number; inkMax?: number; hull?: THREE.BufferGeometry } = {}) {
     this.fill = new THREE.InstancedMesh(g, o.mat ?? toy({ coat: o.coat ?? 0.5, rim: o.rim ?? 1 }), max); this.fill.castShadow = o.cast ?? false; this.fill.receiveShadow = !o.mat; this.fill.frustumCulled = false; this.group.add(this.fill)
     this.fill.setColorAt(0, new THREE.Color(1, 1, 1))
-    if (o.ink) { this.line = new THREE.InstancedMesh(g, ink(o.ink, { ...(o.inkColor ? { color: o.inkColor } : {}), max: o.inkMax ?? 4.2 }), max); this.line.instanceMatrix = this.fill.instanceMatrix; this.line.frustumCulled = false; this.group.add(this.line) }
+    if (o.ink) { this.line = new THREE.InstancedMesh(o.hull ?? g, ink(o.ink, { ...(o.inkColor ? { color: o.inkColor } : {}), max: o.inkMax ?? 4.2 }), max); this.line.instanceMatrix = this.fill.instanceMatrix; this.line.frustumCulled = false; this.group.add(this.line) }
   }
   set(b: Bit[]) {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color(), v = new THREE.Vector3(), p = new THREE.Vector3(), n = Math.min(this.max, b.length)
@@ -139,6 +139,8 @@ export const coinGeo = () => form(0.022, (s) => {
     return Math.min(disc, rim, Math.max(star(x, y) * 0.7, a - 0.058))
   })], { metal: 0.2, rough: 0.18, ao: 0 })
 }, 1.6)
+/** The coin's ink is a plain disc's, so the star stays clean. */
+export const coinHull = () => form(0.05, (s) => { s.layer('#ffffff', [lathe([0, 0, 0], [0.31, 0.31, 0.08], puck(0.298, 0.06, 0.03), { rot: [Math.PI / 2, 0, 0] })], { ao: 0 }) })
 export const dropGeo = () => form(0.13, (s) => { s.layer('#ffffff', [ball([0, 0, 0], 0.5, { k: 0.3 }), limb([0, 0, 0], [0, 0, -1.1], 0.42, 0.05, { k: 0.2 })], { rough: 0.08, ao: 0 }) })
 export const puffGeo = () => form(0.16, (s) => { s.layer('#ffffff', [ball([0, 0, 0], 0.62, { k: 0.12 }), ...Array.from({ length: 9 }, (_, i) => { const y = 1 - (2 * (i + 0.5)) / 9, a = i * 2.4, r = Math.sqrt(1 - y * y); return ball([Math.cos(a) * r * 0.55, y * 0.55, Math.sin(a) * r * 0.55], 0.42, { k: 0.1 }) })], { rough: 0.7, ao: 0.6 }) })
 export const splatGeo = () => form(0.075, (s) => {
@@ -211,7 +213,7 @@ export function land(scroll: { value: number }) {
   return g
 }
 export function sky() {
-  const u = { uSun: { value: new THREE.Vector3(0, 0.25, -1).normalize() }, uRay: { value: 0.5 }, uTop: { value: new THREE.Color('#0030e8') }, uMid: { value: new THREE.Color('#0a8dff') }, uLow: { value: new THREE.Color('#6fe9ff') }, uGlow: { value: new THREE.Color('#7ff4ff') }, uT: shared.uT }
+  const u = { uSun: { value: new THREE.Vector3(0, 0.25, -1).normalize() }, uRay: { value: 0.5 }, uTop: { value: new THREE.Color('#0030e8') }, uMid: { value: new THREE.Color('#0a8dff') }, uLow: { value: new THREE.Color('#45dcff') }, uGlow: { value: new THREE.Color('#38d8ff') }, uT: shared.uT }
   const m = new THREE.Mesh(new THREE.SphereGeometry(160, 32, 20), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms: u,
     vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
@@ -219,8 +221,8 @@ export function sky() {
       vec3 c = mix(uLow, uMid, smoothstep(.0,.24,n.y)); c = mix(c, uTop, smoothstep(.2,.75,n.y));
       vec3 r = normalize(cross(uSun, vec3(0.,1.,0.))), u = cross(r, uSun); vec2 p = vec2(dot(n,r), dot(n,u)); float a = atan(p.y,p.x), s = length(p);
       float ray = smoothstep(-.12,.12, sin(a*12. + uT*.5));
-      c = mix(c, uGlow, (ray * .55 + .1) * uRay * (1. - smoothstep(.0,.85,s)) * step(0., dot(n,uSun)));
-      c = mix(c, vec3(1.,.98,.85), .7 * uRay * (1. - smoothstep(.0,.36,s)));
+      c = mix(c, uGlow, (ray * .5 + .04) * uRay * (1. - smoothstep(.0,.85,s)) * step(0., dot(n,uSun)));
+      c = mix(c, vec3(.75,1.,1.), .6 * uRay * (1. - smoothstep(.0,.36,s)));
       gl_FragColor = vec4(c,1.);
       #include <colorspace_fragment>
     }`,

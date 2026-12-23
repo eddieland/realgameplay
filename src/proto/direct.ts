@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { B, H, M, floppy, hold, loom, run, v3 } from './acts.ts'
 import { type Body, Crowd, brenda, broth, ladle, midge, stockpot } from './cast.ts'
-import { type Bit, Num, Swarm, broccoliGeo, burstGeo, cannon, carrotGeo, cloudGeo, coinGeo, cursor, dropGeo, forkGeo, glow, jelly, kerbGeo, land, lens, mashGeo, puffGeo, shaker, sky, splatGeo } from './props.ts'
+import { type Bit, Num, Swarm, broccoliGeo, burstGeo, cannon, carrotGeo, cloudGeo, coinGeo, coinHull, cursor, dropGeo, forkGeo, glow, jelly, kerbGeo, land, lens, mashGeo, puffGeo, shaker, sky, splatGeo } from './props.ts'
 import { blend } from './rig.ts'
 import { sstep } from './sdf.ts'
 import { lights, shared } from './toon.ts'
@@ -42,9 +42,9 @@ export function director(r: THREE.WebGLRenderer, env: THREE.Texture, stage: HTML
   const potHome = new THREE.Group(); potHome.add(pot); scene.add(mi.root, br.root, he.root, potHome, scoop, gun, salt)
   const mean = new Crowd('mean', 26), scared = new Crowd('scared', 22), horde = new Crowd('mean', 40, 1.7); scene.add(mean.group, scared.group, horde.group)
   const easy = jelly('#3df0ff', '#0068ff'), hard = jelly('#ff6a8a', '#e00045'); scene.add(easy, hard)
-  const nEasy = new Num('10'), nHard = new Num('90'), count = new Num('1'), hp = new Num('999', '#ff3a4a'), pop1 = new Num('+99', '#5dff3a'), pop2 = new Num('0', '#ffe100'), pop3 = new Num('0', '#ffe100')
-  scene.add(nEasy, nHard, count, hp, pop1, pop2, pop3)
-  const drops = new Swarm(dropGeo(), 130, { ink: 0.1, coat: 1 }), coins = new Swarm(coinGeo(), 90, { ink: 0.026, coat: 1 }), puffs = new Swarm(puffGeo(), 40, { ink: 0.07, inkColor: '#4a2a8a' }), splats = new Swarm(splatGeo(), 40, { coat: 0.4, ink: 0.02, inkMax: 2.5 }), corns = new Swarm(dropGeo(), 40, { mat: glow('#ffe95a', 1.4), ink: 0.12, inkColor: '#ff5a00' })
+  const nEasy = new Num('10'), nHard = new Num('90'), count = new Num('1'), hp = new Num('999', '#ff3a4a'), pop1 = new Num('+99', '#5dff3a'), pop2 = new Num('0', '#ffe100'), pop3 = new Num('0', '#ffe100'), bawk = new Num('BAWK!', '#ffe100')
+  scene.add(nEasy, nHard, count, hp, pop1, pop2, pop3, bawk)
+  const drops = new Swarm(dropGeo(), 130, { ink: 0.1, coat: 1 }), coins = new Swarm(coinGeo(), 90, { ink: 0.03, coat: 1, hull: coinHull() }), puffs = new Swarm(puffGeo(), 40, { ink: 0.07, inkColor: '#4a2a8a' }), splats = new Swarm(splatGeo(), 40, { coat: 0.4, ink: 0.02, inkMax: 2.5 }), corns = new Swarm(dropGeo(), 40, { mat: glow('#ffe95a', 1.4), ink: 0.12, inkColor: '#ff5a00' })
   scene.add(drops.group, coins.group, puffs.group, splats.group, corns.group)
   const star = (c1: string, c2: string, n: number) => { const g = new THREE.Group(), a = new THREE.Mesh(burstGeo(n), glow(c1)), b = new THREE.Mesh(a.geometry, glow(c2)); b.scale.setScalar(0.62); b.position.z = 0.15; const k = new THREE.Mesh(a.geometry, glow('#1b1030')); k.scale.setScalar(1.1); k.position.z = -0.1; g.add(k, a, b); scene.add(g); return g }
   const flash = star('#ffb300', '#fffbe0', 9), bang = star('#ff2f4f', '#ffe600', 13), prize = star('#ffe100', '#ffffff', 14)
@@ -79,11 +79,11 @@ export function director(r: THREE.WebGLRenderer, env: THREE.Texture, stage: HTML
   const setPot = (inPot: 'hen' | 'both', t: number) => {
     br.root.updateMatrixWorld(true); potHome.matrixAutoUpdate = true
     br.b.pot!.matrixWorld.decompose(potHome.position, potHome.quaternion, potHome.scale); potHome.updateMatrixWorld(true)
-    const k = potHome.scale.x, at = v3(inPot === 'hen' ? -0.05 : 0.2, 0.33 + 0.02 * Math.sin(t * 9), 0.14).applyMatrix4(potHome.matrixWorld)
+    const k = potHome.scale.x, at = v3(inPot === 'hen' ? -0.05 : 0.2, 0.44 + 0.025 * Math.sin(t * 9), 0.14).applyMatrix4(potHome.matrixWorld)
     he.root.position.copy(at); he.root.quaternion.copy(potHome.quaternion)
     return k
   }
-  const flap = (t: number, k: number) => { he.b.wingL!.rotation.z = 0.7 + Math.sin(t * 26) * 0.75 * k; he.b.wingR!.rotation.z = -0.7 - Math.sin(t * 26 + 0.4) * 0.75 * k; he.b.head!.rotation.set(0, Math.sin(t * 13) * 0.18 * k, Math.sin(t * 17) * 0.14 * k); he.b.comb!.rotation.x = Math.sin(t * 26) * 0.2 * k; he.b.body!.scale.set(1 - 0.05 * Math.sin(t * 26) * k, 1 + 0.06 * Math.sin(t * 26) * k, 1) }
+  const flap = (t: number, k: number) => { he.b.wingL!.rotation.z = 0.95 + Math.sin(t * 26) * 0.75 * k; he.b.wingR!.rotation.z = -0.95 - Math.sin(t * 26 + 0.4) * 0.75 * k; he.b.head!.rotation.set(0, Math.sin(t * 13) * 0.18 * k, Math.sin(t * 17) * 0.14 * k); he.b.comb!.rotation.x = Math.sin(t * 26) * 0.2 * k; he.b.body!.scale.set(1 - 0.05 * Math.sin(t * 26) * k, 1 + 0.06 * Math.sin(t * 26) * k, 1) }
   /** The boss, holding his ladle in his left hand (screen right). */
   const boss = (x: number, z: number, s: number, ry: number, t: number, grip: THREE.Vector3, tilt: THREE.Euler, rest = v3(-1.02, 0.5, 0.35)) => {
     br.root.position.set(x, 0, z); br.root.rotation.y = ry; br.root.scale.setScalar(s); br.root.visible = true; loom(br, t)
@@ -118,7 +118,7 @@ export function director(r: THREE.WebGLRenderer, env: THREE.Texture, stage: HTML
     D.mean.push(...crowdAt(15, (i, col, row) => ({ x: col * 1.15 + 0.3 + (rnd(i, 1) - 0.5) * 0.4, z: -5.4 - row * 1.25 + (rnd(i, 2) - 0.5) * 0.4, y: Math.abs(Math.sin(t * 7 + i)) * 0.25, phase: t * 7 + i, stride: 0.5, up: i % 3 === 0 ? 1 : 0.25 })))
     D.horde.push(...crowdAt(28, (i, col, row) => ({ x: col * 1.2 + (rnd(i, 1) - 0.5) * 0.5, z: -9.6 - row * 1.3, y: Math.abs(Math.sin(t * 7 + i * 2)) * 0.25, phase: t * 7 + i, stride: 0.5, up: i % 2 }), 6))
     sweat(t, 0.9)
-    num(hp, 2.35, 7.75, -9.4, 0)
+    bawk.set('BAWK!', '#ffe100'); num(bawk, 2.15, 10.2, -13, 1.15 * (1 + 0.1 * Math.sin(t * 24))); bawk.rotateZ(-0.16)
     key(-0.2, 1, -3.5, 9)
   }
   const headAt = () => { mi.root.updateMatrixWorld(true); return new THREE.Vector3().setFromMatrixPosition(mi.b.head!.matrixWorld).add(v3(0, 0.35 * mi.root.scale.y, 0)) }
@@ -197,9 +197,9 @@ export function director(r: THREE.WebGLRenderer, env: THREE.Texture, stage: HTML
       spray(v3(x0, 0.7, z0), 7, q, i + 40, '#ff3322', 5.2, 0.24)
       for (let c = 0; c < 1; c++) { const X = x0 + (rnd(i, 20 + c) - 0.5) * 5 * q, Y = 0.6 + (6 + rnd(i, 22 + c) * 4) * q - 6 * q * q; if (Y > 0) D.coins.push({ x: X, y: Y, z: z0 + (rnd(i, 24 + c) - 0.2) * 4 * q, s: 0.75, r: [q * 5, q * 9 + i, 0] }) }
     }
-    boss(0.2, -13.5, 4.1, 0.0, t, v3(1.2, 1.7, 0.5), new THREE.Euler(-0.2, 0, -0.5), v3(-1.0, 1.65, 0.6)); br.express(B.shock); setPot('hen', t); he.root.visible = true; he.root.scale.setScalar(3.4); he.express(H.panic); flap(t, 1); br.b.belly!.scale.set(1.08 + 0.06 * Math.sin(t * 50), 0.95, 1.1)
-    num(pop1, -0.55, 3.35 + 0.3 * out(u * 2), -1.6, 0.85 * back(u * 4)); pop1.set('×99', '#5dff3a')
-    num(pop2, 1.15, 3.1 + 0.35 * k, -2.6, 0.8 * back((u - 0.15) * 4)); pop2.set('-25', '#ffe100')
+    boss(0.2, -15.5, 4.1, 0.0, t, v3(1.2, 1.7, 0.5), new THREE.Euler(-0.2, 0, -0.5), v3(-1.0, 1.65, 0.6)); br.express(B.shock); setPot('hen', t); he.root.visible = true; he.root.scale.setScalar(3.4); he.express(H.panic); flap(t, 1); br.b.belly!.scale.set(1.08 + 0.06 * Math.sin(t * 50), 0.95, 1.1)
+    num(pop1, -0.62, 3.75 + 0.3 * out(u * 2), -1.6, 0.85 * back(u * 4)); pop1.set('×99', '#5dff3a')
+    num(pop2, 1.2, 2.55 + 0.35 * k, -2.6, 0.8 * back((u - 0.15) * 4)); pop2.set('-25', '#ffe100')
     num(hp, 0.5, 0, 0, 0)
     L.u.uLines.value = 0.45; L.u.uC.value.set(0.5, 0.5); key(-0.2, 1, -3, 8)
   }
@@ -241,8 +241,8 @@ export function director(r: THREE.WebGLRenderer, env: THREE.Texture, stage: HTML
     say('<span style="color:#ff5a7a">OH.</span>', t, 5.7)
     shot(v3(0.7, 0.95, 4.1), v3(0, 1.1, 0), 50, 0.14 * Math.exp(-u * 5), t, -0.05)
     mi.root.position.set(0, 0, 0); mi.root.scale.set(1 + 0.55 * k, 1 - 0.58 * k + 0.1 * bounce(u, 0.15), 1 + 0.4 * k); mi.b.legL!.rotation.z = 0.7; mi.b.legR!.rotation.z = -0.7; mi.b.armL!.rotation.z = 0.5; mi.b.armR!.rotation.z = -0.5; mi.b.head!.rotation.z = 0.12; mi.express({ ...M.dead, look: [0.5 * Math.sin(u * 9), 0.4], up: [0.1, 0.35], eye: [1.25, 0.95] })
-    scoop.visible = true; scoop.scale.setScalar(2.3); scoop.rotation.set(0.62, 0, Math.PI - 0.22, 'XYZ'); scoop.position.set(0.55, 4.0 + 1.6 * (1 - k), -2.6); bang.visible = true; bang.position.set(0, 1.5, -1.9); bang.scale.setScalar(1.7 * back(u * 6)); bang.rotation.z = 0.3
-    for (let i = 0; i < 6; i++) { const a = t * 4 + i * 1.05; D.coins.push({ x: Math.cos(a) * 0.75, y: 1.5, z: Math.sin(a) * 0.5 + 0.1, s: 0.42, r: [0, a * 2, 0] }) }
+    scoop.visible = true; scoop.scale.setScalar(2.4); scoop.rotation.set(0.25, 0, Math.PI - 0.16); scoop.position.set(0.5, 4.72 + 1.6 * (1 - k), -0.62); bang.visible = true; bang.position.set(0, 1.5, -1.9); bang.scale.setScalar(2.0 * back(u * 6)); bang.rotation.z = 0.3
+    for (let i = 0; i < 6; i++) { const a = t * 4 + i * 1.05; D.coins.push({ x: Math.cos(a) * 1.05, y: 1.05, z: Math.sin(a) * 0.9 + 0.1, s: 0.42, r: [0, a * 2, 0] }) }
     D.mean.push(...crowdAt(12, (i, col, row) => ({ x: col * 1.0 + (col > 0 ? 0.6 : -0.6), z: -1.7 - row * 1.1, y: Math.abs(Math.sin(t * 10 + i)) * 0.3, phase: t * 10 + i, stride: 0.5, up: 1 }), 6)); for (let i = 0; i < 8; i++) { const a = 3.3 + i * 0.4; D.puffs.push({ x: Math.cos(a) * (0.9 + k * 0.6), y: 0.15, z: Math.sin(a) * 0.8 + 0.1, s: 0.34 * (1 - 0.4 * clamp(u)) }) }
     pop2.set('-1', '#ff5a7a'); num(pop2, 0.95, 1.95 + 0.3 * k, 0.4, 0.6 * back(u * 4)); L.u.uFlash.value = 0.9 * (1 - clamp(u * 9)); L.u.uLines.value = 0.5; key(0, 1, -1, 6)
   }
@@ -253,8 +253,8 @@ export function director(r: THREE.WebGLRenderer, env: THREE.Texture, stage: HTML
     shot(v3(0.35, 12.3 - 0.4 * k, 10.6 - 1.2 * k), v3(0.03, 8.75, -1), 47, 0.006, t, -0.03 + 0.03 * k)
     boss(0, -1.5, 4.2, 0.03, t, v3(1.35, 1.3, 0.4), new THREE.Euler(0, 0, -0.4), v3(-1.35, 1.75, 0.55)); br.express(blend(B.laugh, B.smug, sstep(0.9, 1.3, u))); br.b.head!.rotation.set(-0.08, 0, 0.03 * Math.sin(t * 6))
     setPot('both', t); const bob = 0.05 * Math.sin(t * 5)
-    he.root.visible = true; he.root.scale.setScalar(1.75); he.root.position.add(v3(0.02, -0.18 - bob, 0.35)); he.root.rotation.set(0, -0.35, -0.08); he.express(H.glare); he.b.wingL!.rotation.z = -0.4; he.b.wingR!.rotation.z = 0.4
-    mi.root.scale.setScalar(1.38); mi.root.position.copy(v3(-0.2, 0.44, 0.2).applyMatrix4(potHome.matrixWorld)).add(v3(0.02, -1.08 + bob, 0)); mi.root.rotation.y = 0.12; mi.b.head!.rotation.set(0.05, 0.05, 0.1 + 0.02 * Math.sin(t * 20)); mi.express(M.heartbreak); floppy(mi, t * 4, 0.3)
+    he.root.visible = true; he.root.scale.setScalar(2.1); he.root.position.add(v3(0.1, 0.35 - bob, 0.35)); he.root.rotation.set(0, -0.35, -0.08); he.express(H.glare); he.b.wingL!.rotation.z = -0.4; he.b.wingR!.rotation.z = 0.4
+    mi.root.scale.setScalar(1.45); mi.root.position.copy(v3(-0.2, 0.44, 0.2).applyMatrix4(potHome.matrixWorld)).add(v3(0.0, -0.22 + bob, 0.1)); mi.root.rotation.y = 0.12; mi.b.head!.rotation.set(0.05, 0.05, 0.1 + 0.02 * Math.sin(t * 20)); mi.express(M.heartbreak); floppy(mi, t * 4, 0.3)
     mi.b.puffR!.rotation.z = 0.5; mi.b.puffL!.rotation.z = -0.5
     for (const q of [1, -1] as const) { const n = q > 0 ? 'L' : 'R'; mi.reach(`arm${n}`, `fore${n}`, `hand${n}`, v3(q * 0.42, 0.93, 0.5), v3(q, -0.4, 0), new THREE.Euler(1.2, -q * 1.3, 0)) }
     // Tears by the pint; salt from above.
@@ -263,7 +263,7 @@ export function director(r: THREE.WebGLRenderer, env: THREE.Texture, stage: HTML
     L.u.uVig.value = 0.75; key(0, 8, -1, 5)
   }
 
-  const objs = [mi.root, br.root, he.root, potHome, scoop, gun, salt, easy, hard, nEasy, nHard, count, hp, pop1, pop2, pop3, flash, bang, prize, hand]
+  const objs = [mi.root, br.root, he.root, potHome, scoop, gun, salt, easy, hard, nEasy, nHard, count, hp, pop1, pop2, pop3, bawk, flash, bang, prize, hand]
   return (t: number) => {
     shared.uT.value = t
     for (const o of objs) o.visible = false

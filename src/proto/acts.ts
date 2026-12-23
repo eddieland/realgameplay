@@ -21,7 +21,7 @@ export const B = {
   out: E({ up: [0.62, 0.35], pupil: 0.12, iris: 0.3, look: [0.4, 0.5], tilt: [0.5, 0.3], brow: [0.4, 0.6], mouth: [0.6, 0.35, -0.5, 0.1], teeth: [0.08, 0], tongue: 1.2, jaw: 0.5 }),
 }
 export const H = {
-  panic: E({ up: [0, 0], eye: [1.45, 1.55], pupil: 0.13, iris: 0.32, brow: [0.9, 0.9], tilt: [0.5, 0.5], jaw: 1.1, mouth: [0.01, 0, 0, 0] }),
+  panic: E({ up: [0, 0], eye: [1.4, 1.6], pupil: 0.11, iris: 0.26, brow: [0.9, 0.9], tilt: [0.5, 0.5], jaw: 1.1, mouth: [0.01, 0, 0, 0] }),
   proud: E({ up: [0.42, 0.42], pupil: 0.36, iris: 0.62, brow: [0.5, 0.5], tilt: [0.1, 0.1], jaw: 0.4, mouth: [0.01, 0, 0, 0] }),
   glare: E({ up: [0.5, 0.5], low: 0.1, slant: 0.5, pupil: 0.24, iris: 0.5, look: [-0.75, 0.05], brow: [-0.35, -0.35], tilt: [-0.35, -0.35], jaw: 0, mouth: [0.01, 0, 0, 0] }),
 }

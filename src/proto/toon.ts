@@ -145,11 +145,12 @@ const LANE = /* glsl */ `
     c = mix(c, lit > 0. ? c * 1.7 + .05 : c * .5, bev * .8);
     c = mix(c, vec3(.03,.0,.2), smoothstep(.475, .475 + w, ed));
     float far = smoothstep(18., 70., -vViewPosition.z * -1.);
-    diffuseColor.rgb = mix(c, mix(a, b, .5), far * .8); tileRough = mix(.22, .3, ck); }`
+    diffuseColor.rgb = mix(c, mix(a, b, .5), far * .8); tileRough = mix(.3, .4, ck); }`
 
 export function toy(o: ToyOpts = {}): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.4, clearcoat: o.coat ?? 0.6, clearcoatRoughness: 0.16, envMapIntensity: o.kind === 'lane' ? 0.22 : 0.55 })
   const kind = o.kind ?? 'plain'
+  if (kind === 'lane') { m.specularIntensity = 0.45; m.clearcoat = 0.12 }
   if (kind === 'mouth' || o.transparent) { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2 }
   m.defines = { ...m.defines, ...(kind === 'eye' ? { EYE: 1 } : kind === 'mouth' ? { MOUTH: 1 } : kind === 'lane' ? { LANE: 1 } : {}) }
   const rim = { value: o.rim ?? 1 }
