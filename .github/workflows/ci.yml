@@ -38,7 +38,9 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - id: shots
-        run: echo "sets=$(ls src/games/*/shots.ts | xargs -n1 dirname | xargs -n1 basename | jq -Rnc '["site", "kit", inputs]')" >> "$GITHUB_OUTPUT"
+        run: |
+          sets=$(jq -nc '["site", "kit"] + ($ARGS.positional | map(split("/")[2]))' --args src/games/*/shots.ts)
+          echo "sets=$sets" >> "$GITHUB_OUTPUT"
 
   # Screenshots in headless Chromium that fail on a console error, an exception, or a page that drew
   # the wrong thing; the kit's also fail over its budget. A 3D picture is slow to draw without a
