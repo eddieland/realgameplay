@@ -25,7 +25,6 @@ export const info: GameInfo = {
     'Drag left and right to steer the crowd.',
     'Your gumballs feed the gate you are lined up with. Red ones climb four times as fast.',
     'A red number smaller than your crowd is a bargain if you line up early. A bigger one is a trap.',
-    'A wide crowd takes a bit of both gates, and is harder to squeeze past trouble.',
     'At the end the two crowds cancel out, one for one. Have more than the red number.',
   ],
   colors: { sky: '#8fd3ff', ground: '#8a5cf0', accent: '#ff5fb4' },

@@ -331,7 +331,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
           passed(run, e)
           break
         case 'hurt': {
-          float(`-${short(e.lost)}`, [aside(), 1.1, -e.z], 0.7, 'red', 1)
+          float(`-${short(e.lost)}`, [aside(), 0.75, -e.z], 0.6, 'red', 1)
           rig.shake(0.7)
           slow(0.35, 0.35)
           fx.impact([run.x * 0.5 + e.x * 0.5, 0.9, -e.z], 0.5, ['#25c8ff', '#ffe23d', '#ffffff'])
@@ -394,7 +394,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     for (const g of gates.values()) if (g.z === z) g.used(e.ids.includes(g.rule.id))
     if (d > 0) {
       const big = e.after >= e.before * 1.9
-      float(`+${short(d)}`, [aside(), 1.1, z + 0.4], big ? 0.66 : 0.52, 'green', 0.9)
+      float(`+${short(d)}`, [aside(), 0.75, z + 0.4], big ? 0.66 : 0.52, 'green', 0.9)
       fx.ring([cx, 0.06, z], 3, '#8ff0ff')
       fx.chunks([cx, 1, z], { count: big ? 16 : 8, speed: 6, size: 0.09, push: [0, 2, -7] })
       rig.punch(big ? 0.9 : 0.4)
@@ -412,7 +412,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       duke.feel('rage')
       sulk = 1
     } else if (d < 0) {
-      float(`-${short(-d)}`, [aside(), 1.1, z + 0.4], 0.75, 'red', 1)
+      float(`-${short(-d)}`, [aside(), 0.75, z + 0.4], 0.6, 'red', 1)
       rig.shake(0.8)
       st.flash(0.3)
       slow(0.3, 0.45)
@@ -592,8 +592,8 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       w.age += dt
       const u = w.age / w.life, held = w.life > 5
       w.word.object.visible = u < 1
-      // They travel with the crowd, or they would be gone before they are read.
-      w.word.object.position.set(w.at.x, w.at.y + (held ? 0 : 0.8 * ease.outCubic(u)), held ? w.at.z : Math.min(w.at.z, -run.z + 0.7))
+      // They travel with the crowd, in front of Milo, or they would be gone before they are read.
+      w.word.object.position.set(w.at.x, w.at.y + (held ? 0 : 0.55 * ease.outCubic(u)), held ? w.at.z : -run.z + 1.75)
       w.word.object.scale.setScalar(w.size * (held ? 1 + 0.04 * Math.sin(t * 7) : u > 0.75 ? (1 - u) * 4 : 1))
       if (!held) keepIn(w.word.object, w.word.text.length, w.size)
       w.word.face(rig.camera, 0.1)
@@ -623,14 +623,14 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     const fight = beat === 'clash' || beat === 'win' || beat === 'loss', want = crowdOf(run), before = pack.length
     muster(want, run.x, -run.z)
     if (pack.length > before) for (const b of pack.slice(before)) b.squash = 1.7
-    const m = pack.length, R = fight ? Math.min(2.9, 0.4 + 0.26 * Math.sqrt(m)) : radius(run.n), deep = fight ? 1 : 1 + 0.35 * clamp((m - 40) / 60, 0, 1)
+    const m = pack.length, R = fight ? Math.min(2.9, 0.4 + 0.26 * Math.sqrt(m)) : radius(run.n), deep = fight ? 1 : 1 + 0.35 * clamp((m - 40) / 60, 0, 1), ahead = Math.max(0, 0.86 * R - 1.4)
     // In the fight they press up to the line and hold it as they melt away.
     const mid = beat === 'win' ? dukeZ + 1.6 : fight ? lerp(-run.z, -(run.length + FRONT) + R * 0.86 + 0.1, ease.inOutCubic(clamp(t / 0.6, 0, 1))) : -run.z
     const turned = mood === 'fear' || (beat === 'demo' && hold > 0)
     for (const [i, b] of pack.entries()) {
       // With only a few left they keep out from behind him.
       // A huge one is as wide as the road lets it be, and longer, to the front.
-      const [sx, sz] = slot(i, m, R), z = sz * deep - 0.86 * R * (deep - 1), x = m > 5 || fight ? sx : sx + 0.85, rate = 7 + (i % 5) * 1.7
+      const [sx, sz] = slot(i, m, R), z = sz * deep - 0.86 * R * (deep - 1) - (fight ? 0 : ahead), x = m > 5 || fight ? sx : sx + 0.85, rate = 7 + (i % 5) * 1.7
       b.x = damp(b.x, cx + x * (fight ? 1.25 : 1), rate, dt)
       // The road slides under them: only the jostle is damped.
       b.z = damp(b.z - (fight ? 0 : lastStep), mid + z, rate, dt)
@@ -639,7 +639,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       b.mood = turned && i % 4 !== 1 ? 'flee' : 'charge'
       b.yaw = damp(b.yaw, shy ? 0.4 * Math.sin(b.phase) : PI + 0.25 * Math.sin(b.phase), 12, dt)
     }
-    const o = milo.object, back = fight ? Math.min(R * 0.4, 0.7) : Math.min(R * 0.72, 1.5)
+    const o = milo.object, back = fight ? Math.min(R * 0.4, 0.7) : Math.min(R * 0.72, 1.15)
     ride = damp(ride, m > 5 ? 0.5 + 0.05 * Math.sin(st.time * 9) : 0, 8, dt)
     const was = o.position.x
     if (beat !== 'loss' || t < 0.1) o.position.set(damp(o.position.x, cx, 14, dt), ride, damp(o.position.z - lastStep, (fight ? mid : -run.z) + back, 14, dt))
@@ -657,7 +657,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     mine.object.scale.setScalar(Math.min(1, 3.4 / mine.text.length) * (fight ? 1.15 : 1))
     // On the road at their feet, where there is never a gate behind it; in the fight over his head.
     if (fight) mine.object.position.set(o.position.x + 0.05, ride + 2.2, o.position.z + 0.45)
-    else mine.object.position.set(cx, 0.36, -run.z + Math.min(Math.max(0.6, 0.86 * R) + 0.3, 1.95))
+    else mine.object.position.set(cx, 0.36, -run.z + Math.min(Math.max(0.6, 0.86 * R) + 0.3, 1.9))
     keepIn(mine.object, mine.text.length, 0.58 * mine.object.scale.x)
     mine.face(rig.camera)
     if (beat === 'demo') mine.object.visible = t > 0.6
