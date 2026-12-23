@@ -16,6 +16,6 @@ const HANDS: Record<HandShape, Sdf> = {
 }
 
 export const hands = (): Bundle => ({
-  nodes: Object.fromEntries(Object.entries(HANDS).map(([k, f]) => [k, thin(sculpt(f, [-0.24, -0.06, -0.16], [0.32, 0.5, 0.26], { cell: 0.017, paint: '#ffffff', mat: SKIN, ao: 0.07 }), 800, 0.003)])),
+  nodes: Object.fromEntries(Object.entries(HANDS).map(([k, f]) => [k, thin(sculpt(f, [-0.24, -0.06, -0.16], [0.32, 0.5, 0.26], { cell: 0.017, paint: '#ffffff', mat: SKIN, ao: 0.07 }), 790, 0.003)])),
   grids: {},
 })

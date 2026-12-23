@@ -204,20 +204,20 @@ export function grumbo(): Bundle {
 }
 
 /** A face that never moves again: for instanced crowds. The eyes are painted along their own latitude lines. */
-function bakeFace(spec: FaceSpec, head: Sdf, e: Expr, irisLight: string): THREE.BufferGeometry {
+function bakeFace(spec: FaceSpec, head: Sdf, e: Expr, irisLight: string): { skin: THREE.BufferGeometry; eyes: THREE.BufferGeometry } {
   const f = new Face(spec, heights(head), 0.5, true)
   f.update(e)
-  const parts = [trim(f.geo)]
+  const parts: THREE.BufferGeometry[] = []
   for (const s of [-1, 1]) {
     const { eye } = spec
     const iris = Math.asin(min(0.98, (spec.irisR * e.iris) / eye.r[0])), pupil = iris * spec.pupilR * e.pupil
     const layer = (r: number, a: number, b: number, n: number, c: string, glow = 0): THREE.BufferGeometry =>
       put(skin(new THREE.SphereGeometry(r, 16, n, 0, Math.PI * 2, a, b - a), c, [0.12, 0, 0.1, glow]), { r: [Math.PI / 2 - e.gy * 0.45, 0, -(e.gx * 0.45 - s * e.cross * 0.4)] })
-    const ballG = merge(layer(1, iris, Math.PI * 0.75, 7, '#ffffff'), layer(1, pupil, iris, 1, irisLight), layer(1, 0, pupil, 2, '#12061f'),
-      put(skin(new THREE.SphereGeometry(0.2, 8, 6), '#ffffff', GLOW), { p: [-0.3, 0.38, 0.84] }))
+    const ballG = merge(layer(1, iris, Math.PI * 0.7, 4, '#ffffff'), layer(1, pupil, iris, 1, irisLight), layer(1, 0, pupil, 1, '#12061f'),
+      put(skin(new THREE.SphereGeometry(0.2, 7, 4), '#ffffff', GLOW), { p: [-0.3, 0.38, 0.84] }))
     parts.push(put(ballG, { p: [s * eye.x, eye.y, eye.z], s: eye.r }))
   }
-  return merge(...parts)
+  return { skin: trim(f.geo), eyes: merge(...parts) }
 }
 function trim(g: THREE.BufferGeometry): THREE.BufferGeometry {
   const P = g.getAttribute('position'), I = g.index!
@@ -233,7 +233,7 @@ function trim(g: THREE.BufferGeometry): THREE.BufferGeometry {
 }
 
 /** NAPPERS: the Duke's gumdrop henchmen, all nightcap and attitude. */
-function napper(mood: 'charge' | 'flee'): { body: THREE.BufferGeometry; face: THREE.BufferGeometry } {
+function napper(mood: 'charge' | 'flee'): { body: THREE.BufferGeometry; face: ReturnType<typeof bakeFace> } {
   const form = blend(0.12, egg([0, 0.5, 0], [0.37, 0.36, 0.33]), egg([0, 0.27, 0.01], [0.44, 0.24, 0.37]))
   const flee = mood === 'flee'
   const arm = (s: number): Sdf => flee
@@ -257,9 +257,9 @@ export function nappers(): Bundle {
   const nodes: Model = {}
   for (const mood of ['charge', 'flee'] as const) {
     const { body, face } = napper(mood)
-    // The face is what a close-up looks at: round pupils, a smooth lip.
-    nodes[mood] = merge(thin(body, 1200, 0.015), thin(face, 1300, 0.004))
-    nodes[`${mood}Far`] = thin(merge(body, face), 320, 0.12)
+    // The face is what a close-up looks at: a smooth lip, and eyes left as round as they come.
+    nodes[mood] = thin(merge(thin(body, 1150, 0.015), thin(face.skin, 950, 0.004), face.eyes))
+    nodes[`${mood}Far`] = thin(merge(body, face.skin, face.eyes), 320, 0.12)
   }
   return { nodes, grids: {} }
 }
