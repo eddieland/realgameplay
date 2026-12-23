@@ -247,6 +247,8 @@ export class Toy extends Actor {
   private readonly P: Float32Array
   private readonly shapes: Record<HandShape, THREE.BufferGeometry>
   private gun: Gun | null = null
+  private up = 0
+  private upTo = 0
   private readonly held: [THREE.Object3D | null, THREE.Object3D | null] = [null, null]
 
   constructor(spec: ToySpec, bundle: Bundle, hands: Model) {
@@ -302,6 +304,16 @@ export class Toy extends Actor {
     if (gun) this.torso.add(gun.object)
     return this
   }
+  /** Hold the gun up beside the head to be admired, in one hand; or bring it back down. */
+  show(on: boolean, now = false): this {
+    this.upTo = on ? 1 : 0
+    if (now) this.up = this.upTo
+    return this
+  }
+  override update(dt: number): void {
+    this.up += (this.upTo - this.up) * (1 - Math.exp(-dt * 16))
+    super.update(dt)
+  }
   /** One shot: the gun jumps, the shoulders take it. Returns where the muzzle is. */
   shoot(out = new THREE.Vector3()): THREE.Vector3 {
     if (!this.gun) return this.headAt(out)
@@ -332,7 +344,7 @@ export class Toy extends Actor {
     const sq = clamp(p.squash + this.squish.value * 0.06, 0.55, 1.6), inv = 1 / Math.sqrt(sq)
     this.pivot.position.y = p.lift * s.scale
     this.pivot.rotation.set(p.tilt, p.yaw, p.roll, 'YXZ')
-    const armed = this.gun ? 1 : 0
+    const up = this.gun ? this.up : 0, armed = this.gun ? 1 - up : 0
     this.torso.position.set(p.hipX, s.hipY * (0.4 + 0.6 * sq) + p.hip, 0)
     this.torso.rotation.set(p.lean * (1 - 0.5 * armed) - 0.12 * this.kick, p.twist * (1 - 0.7 * armed) + 0.3 * armed, p.sway, 'YXZ')
     this.torso.scale.set(inv, sq, inv)
@@ -342,11 +354,11 @@ export class Toy extends Actor {
     this.head.scale.set(hi / inv, hs / sq, hi / inv)
     this.hair.rotation.set(clamp(p.flop + this.flop.value * 0.5, -0.45, 0.45), 0, clamp(this.flopSide.value * 0.5 + p.sway * 0.8, -0.4, 0.4))
     if (this.gun) {
-      const g = this.gun.object, spec = this.gun.spec, z = spec.scale * k
+      const g = this.gun.object, spec = this.gun.spec, z = spec.scale * k * (1 - 0.2 * up)
       g.scale.setScalar(z)
-      g.rotation.set(-0.06 - 0.22 * this.kick, -0.42, 0.1, 'YXZ')
+      g.rotation.set(-0.06 - 0.22 * this.kick - 1.12 * up, -0.42 - 0.55 * up, 0.1 * (1 - up), 'YXZ')
       // The grip hand sits off the hip, out to the side, where a camera behind still sees the gun.
-      g.position.set(-spec.grip[0], -spec.grip[1], -spec.grip[2]).multiplyScalar(z).applyEuler(g.rotation).add(va.set(-0.62 * k, 0.26 * k, (0.34 - 0.16 * this.kick) * k))
+      g.position.set(-spec.grip[0], -spec.grip[1], -spec.grip[2]).multiplyScalar(z).applyEuler(g.rotation).add(va.set((-0.62 - 0.26 * up) * k, (0.26 + 0.2 * up) * k, (0.34 - 0.16 * this.kick - 0.24 * up) * k))
       g.updateMatrix()
     }
     this.torso.updateMatrix()
@@ -356,7 +368,7 @@ export class Toy extends Actor {
       const B = b.set(h.p[0] * sg, h.p[1], h.p[2]).multiplyScalar(s.reach).add(A)
       let shape = h.shape, own = h.own
       const dir = t2.set(h.dir[0] * sg, h.dir[1], h.dir[2]), pal = t3.set(h.palm[0] * sg, h.palm[1], h.palm[2])
-      if (this.gun) {
+      if (this.gun && (i || up < 0.5)) {
         const { grip, fore } = this.gun.spec
         B.set(...(i ? grip : fore)).applyMatrix4(this.gun.object.matrix)
         shape = 'fist'

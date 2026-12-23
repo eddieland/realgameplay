@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { BLOCK_W, EDGE, LANES, newRun, PLAYER_W, roadEnd, type Run, type RunEvent, start, STEP, step, WEAPONS } from './sim.ts'
+import { bot } from './bot.ts'
+import { BLOCK_W, EDGE, HELD, LANES, newRun, PLAYER_W, power, roadEnd, SHUT_FROM, speedOf, type Run, type RunEvent, start, STEP, step, WEAPONS } from './sim.ts'
 
 /** Play until the run ends or `seconds` pass, steering with `steer`. */
 function play(run: Run, steer: (run: Run) => number, seconds = 120): RunEvent[] {
@@ -11,34 +12,33 @@ function play(run: Run, steer: (run: Run) => number, seconds = 120): RunEvent[] 
   return all
 }
 
-/** A fair player: heads for the open lane of the next row, and for a gun when one is open. */
-function bot(run: Run): number {
-  if (run.z >= run.length) return 0
-  const ahead = run.blocks.filter((b) => b.ladder === undefined && b.hp > 0 && b.z > run.z + 0.2 && b.z < run.z + 14)
-  const nextZ = Math.min(...ahead.map((b) => b.z))
-  const blocked = (x: number) => ahead.some((b) => b.z < nextZ + 3 && Math.abs(b.x - x) < 0.1)
-  const open = LANES.filter((x) => !blocked(x))
-  const gun = run.guns.find((g) => !g.taken && g.z > run.z && g.z < run.z + 12 && open.includes(g.x as (typeof LANES)[number]))
-  if (gun) return gun.x
-  return open.sort((a, b) => Math.abs(a - run.x) - Math.abs(b - run.x))[0] ?? run.x
-}
-
 test('a level is the same every time', () => {
   assert.deepEqual(newRun(3), newRun(3))
   assert.notDeepEqual(newRun(3).blocks, newRun(4).blocks)
 })
 
-test('every row leaves an open lane you fit through', () => {
-  for (let level = 1; level <= 20; level++) {
+test('a row leaves an open lane you fit through, or from a certain level one block thin enough to shoot', () => {
+  for (let level = 1; level <= 30; level++) {
     const run = newRun(level)
     const rows = new Map<number, number[]>()
     for (const b of run.blocks) if (b.ladder === undefined) rows.set(b.z, [...(rows.get(b.z) ?? []), b.x])
     for (const [z, xs] of rows) {
-      assert.ok(xs.length < LANES.length, `level ${level}, row at ${z} is closed`)
+      if (xs.length === LANES.length) {
+        assert.ok(level >= SHUT_FROM, `level ${level}, row at ${z} is closed`)
+        const best = Math.max(...run.guns.filter((g) => g.z < z).map((g) => g.tier))
+        assert.ok(run.blocks.some((b) => b.z === z && b.hp < power(best)), `level ${level}, row at ${z}: nothing to shoot through`)
+        continue
+      }
       const open = LANES.filter((x) => !xs.includes(x))
       for (const x of open) assert.ok(Math.abs(x) <= EDGE && xs.every((b) => Math.abs(b - x) >= BLOCK_W / 2 + PLAYER_W / 2), `level ${level}, row at ${z}`)
     }
   }
+})
+
+test('playing a level leaves nothing behind for the next try at it', () => {
+  const first = newRun(4), before = structuredClone(first)
+  play(first, bot)
+  assert.deepEqual(newRun(4), before)
 })
 
 test('the run waits for you to start', () => {
@@ -129,12 +129,30 @@ test('a fair player clears the first levels, picks up guns, and reaches the ladd
   }
 })
 
-test('after the first few levels, standing still is not a strategy', () => {
-  let lost = 0
-  for (let level = 4; level <= 13; level++) {
+test('no line is safe from end to end, on any level: not a lane, not between two, not an edge', () => {
+  for (let level = 1; level <= 30; level++) for (const lane of HELD) {
     const run = newRun(level)
-    play(run, () => 0)
-    if (run.phase === 'lost') lost++
+    play(run, () => lane)
+    assert.equal(run.phase, 'lost', `level ${level} is won by holding ${lane}`)
   }
-  assert.ok(lost >= 7, `only ${lost} of 10 levels lost by standing in the middle (seven at least)`)
+})
+
+test('later levels cannot be won by dodging alone, and a fair player still wins them', () => {
+  const dodge = (run: Run): number => {
+    const ahead = run.blocks.filter((b) => b.ladder === undefined && b.hp > 0 && b.z > run.z + 0.2 && b.z < run.z + 14)
+    const next = Math.min(...ahead.map((b) => b.z))
+    const open = LANES.filter((x) => !ahead.some((b) => b.z < next + 1 && Math.abs(b.x - x) < 0.35))
+    return open.sort((a, b) => Math.abs(a - run.x) - Math.abs(b - run.x))[0] ?? run.x
+  }
+  let dodged = 0, fair = 0
+  for (let level = 21; level <= 40; level++) {
+    const a = newRun(level), b = newRun(level)
+    play(a, dodge)
+    play(b, bot)
+    if (a.phase === 'won') dodged++
+    if (b.phase === 'won') fair++
+  }
+  assert.ok(dodged <= 3, `${dodged} of 20 levels won without choosing a gun`)
+  assert.ok(fair >= 17, `only ${fair} of 20 levels won by a fair player`)
+  assert.ok(speedOf(20) > speedOf(5) && speedOf(5) > speedOf(1))
 })

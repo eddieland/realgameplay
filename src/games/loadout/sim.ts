@@ -20,6 +20,10 @@ export const GUN_W = 0.42
  * ends the run (a graze is forgiven, as in the ads). */
 export const BULLET_R = 0.06
 export const SPEED = 7
+/** Later levels come at you faster, without end but ever more gently. */
+export const speedOf = (level: number): number => SPEED + 4 * (1 - 1 / (1 + Math.max(0, level - 2) / 14))
+/** From this level some blocks slide from lane to lane, and from that one some rows have no way round. */
+export const SLIDE_FROM = 6, SHUT_FROM = 8
 export const LADDER_SPEED = 3.5
 export const STEER = 4.5 // units a second, side to side
 export const BULLET_SPEED = 30
@@ -40,21 +44,27 @@ export interface Weapon {
 
 /** Tier n is WEAPONS[n - 1]. */
 export const WEAPONS: readonly Weapon[] = [
-  { name: 'Pea Shooter', damage: 5, rate: 4, barrels: 1, color: '#c9c3da' },
-  { name: 'Popper', damage: 10, rate: 4.5, barrels: 1, color: '#36d96b' },
-  { name: 'Twin Popper', damage: 10, rate: 5, barrels: 2, color: '#3aa0ff' },
-  { name: 'Rapid', damage: 15, rate: 8, barrels: 1, color: '#a05cff' },
-  { name: 'Spread', damage: 15, rate: 7, barrels: 3, color: '#ff8a2a' },
-  { name: 'Heavy', damage: 35, rate: 5, barrels: 2, color: '#ff4d5e' },
-  { name: 'Storm', damage: 30, rate: 10, barrels: 3, color: '#ff5fc8' },
-  { name: 'Gold Gun', damage: 60, rate: 10, barrels: 3, color: '#ffd23f' },
+  { name: 'Popgun', damage: 5, rate: 4, barrels: 1, color: '#c9c3da' },
+  { name: 'Fizzer', damage: 10, rate: 4.5, barrels: 1, color: '#36d96b' },
+  { name: 'Twin Fizzer', damage: 10, rate: 5, barrels: 2, color: '#3aa0ff' },
+  { name: 'Gobstopper', damage: 15, rate: 8, barrels: 1, color: '#a05cff' },
+  { name: 'Triple Gob', damage: 15, rate: 7, barrels: 3, color: '#ff8a2a' },
+  { name: 'Big Gobstopper', damage: 35, rate: 5, barrels: 2, color: '#ff4d5e' },
+  { name: 'Gob Storm', damage: 30, rate: 10, barrels: 3, color: '#ff5fc8' },
+  { name: 'Gold Gob', damage: 60, rate: 10, barrels: 3, color: '#ffd23f' },
 ]
 export const MAX_TIER = WEAPONS.length
 
 export const weapon = (tier: number): Weapon => WEAPONS[Math.min(Math.max(tier, 1), MAX_TIER) - 1]!
 
 /** Damage a gun of this tier must take to go up one: each tier costs more than the last. */
-export const upgradeCost = (tier: number): number => Math.round(25 * 1.7 ** (tier - 1))
+export const upgradeCost = (tier: number): number => Math.round(25 * 1.85 ** (tier - 1))
+
+/** Damage a second of a gun of this tier. */
+export const power = (tier: number): number => {
+  const w = weapon(tier)
+  return w.damage * w.rate * w.barrels
+}
 
 const BARRELS: Record<number, number[]> = { 1: [0], 2: [-0.06, 0.06], 3: [-0.11, 0, 0.11] }
 
@@ -67,6 +77,8 @@ export interface Block {
   max: number
   /** On the ladder: its step, 0 first. Breaking step i makes the multiplier i + 2. */
   ladder?: number
+  /** It slides between two lanes: from `a` to `b` and back, `rate` radians a second. */
+  slide?: { a: number; b: number; rate: number; phase: number }
 }
 
 export interface Gun {
@@ -95,12 +107,15 @@ export type RunEvent =
   | { t: 'break'; id: number; value: number; x: number; z: number; ladder?: number }
   | { t: 'gun-up'; id: number; tier: number }
   | { t: 'equip'; tier: number }
+  /** Ran over a gun no better than his own: it pays its power instead. */
+  | { t: 'spare'; id: number; value: number }
   | { t: 'finish' }
   | { t: 'won'; score: number; mult: number; total: number }
   | { t: 'lost'; x: number; z: number }
 
 export interface Run {
   level: number
+  speed: number
   /** Where the finish line is. The ladder starts after it. */
   length: number
   phase: Phase
@@ -119,8 +134,41 @@ export interface Run {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
-/** The level's road: the same blocks and guns for the same level, every time. */
+/** Where a block is, this many seconds into the run. */
+export const blockX = (b: Block, time: number): number => (b.slide ? b.slide.a + (b.slide.b - b.slide.a) * (0.5 + 0.5 * Math.sin(time * b.slide.rate + b.slide.phase)) : b.x)
+
+/** Lines someone could hold from end to end: the lanes, between them, and the two edges of the road. */
+export const HELD = [-EDGE, LANES[0], -0.3, LANES[1], 0.3, LANES[2], EDGE] as const
+
+let built: Run | undefined
+/** The level's road: the same blocks and guns for the same level, every time. No line is safe from
+ *  end to end: whoever picks one and stays there meets a block half way that is too much for him.
+ *  Making sure of that plays the level many times over, so the last one is kept for the next try. */
 export function newRun(level: number): Run {
+  if (built?.level !== Math.max(1, Math.floor(level))) built = check(lay(level))
+  return structuredClone(built)
+}
+function check(run: Run): Run {
+  for (const held of HELD) for (let i = 0; i < 24; i++) {
+    const l = Math.round(clamp(held, LANES[0], LANES[2]) / 0.6) + 1, lane = LANES[l]!
+    const { phase, guns } = hold(run, held)
+    if (phase === 'lost') break
+    const mid = run.length * (0.4 + 0.1 * l)
+    const wall = run.blocks.filter((b) => b.ladder === undefined && !b.slide && b.x === lane && !shut(run, b)).sort((a, b) => Math.abs(a.z - mid) - Math.abs(b.z - mid))[0]
+    if (!wall) break
+    wall.hp = wall.max = Math.round(wall.max * 1.5 + guns)
+  }
+  return run
+}
+const shut = (run: Run, b: Block): boolean => run.blocks.filter((c) => c.z === b.z).length >= LANES.length
+/** How it ends for someone who never moves again. */
+function hold(from: Run, lane: number): { phase: Phase; guns: number } {
+  const run: Run = { ...from, phase: 'running', blocks: from.blocks.map((b) => ({ ...b })), guns: from.guns.map((g) => ({ ...g })), bullets: [] }
+  while (run.phase === 'running' && run.z < run.length) step(run, STEP, lane)
+  return { phase: run.phase, guns: run.tier }
+}
+
+function lay(level: number): Run {
   const r = rng(level * 7919 + 17)
   const lv = Math.max(1, Math.floor(level))
   const length = 110 + 12 * Math.min(lv, 20)
@@ -128,7 +176,21 @@ export function newRun(level: number): Run {
   const guns: Gun[] = []
   let id = 1
   let row = 0
+  const speed = speedOf(lv)
+  let best = 1
   for (let z = 16; z < length - 6; z += 10 + r() * 3, row++) {
+    // No way round, but one of the three is thin: get in front of it, with a gun worth having.
+    if (lv >= SHUT_FROM && row > 3 && row % 6 === 5) {
+      z += 6
+      const thin = Math.floor(r() * 3)
+      const hp = Math.round(power(best) * 0.55)
+      for (const [i, x] of LANES.entries()) {
+        const n = i === thin ? hp : hp * 12
+        blocks.push({ id: id++, x, z, w: BLOCK_W, hp: n, max: n })
+      }
+      z += 2
+      continue
+    }
     const p = z / length
     const base = 5 * (3 + lv * 1.5 + p * (6 + lv * 3))
     // One block or two; the middle is blocked more often than not, so standing still fails.
@@ -136,20 +198,24 @@ export function newRun(level: number): Run {
     const lanes = count === 1 && r() < 0.5 ? [1, ...shuffle([0, 2], r)] : shuffle([0, 1, 2], r)
     for (let i = 0; i < count; i++) {
       const hp = Math.max(1, Math.round(base * (0.7 + r() * 0.6)))
-      blocks.push({ id: id++, x: LANES[lanes[i]!]!, z, w: BLOCK_W, hp, max: hp })
+      const b: Block = { id: id++, x: LANES[lanes[i]!]!, z, w: BLOCK_W, hp, max: hp }
+      // On its own and with no gun to spoil, it may slide into the next lane and back.
+      if (lv >= SLIDE_FROM && count === 1 && row % 2 === 1 && r() < 0.75) b.slide = { a: b.x, b: b.x === 0 ? (r() < 0.5 ? LANES[0] : LANES[2]) : 0, rate: 1.6 + r() * 0.8, phase: r() * 6 }
+      blocks.push(b)
     }
     // Every other row, a gun a few steps before it, in a lane that is open.
     if (row % 2 === 0) {
       const tier = clamp(1 + Math.floor(p * 2.5) + Math.floor(lv / 4), 1, MAX_TIER - 2)
       guns.push({ id: id++, x: LANES[lanes[count]!]!, z: z - 5, tier, charge: 0, taken: false })
+      best = Math.max(best, tier)
     }
   }
-  const ladderBase = 5 * (8 + lv * 4)
+  const ladderBase = 5 * (8 + Math.min(lv, 24) * 4)
   for (let i = 0; i < LADDER_STEPS; i++) {
     const hp = Math.round(ladderBase * 1.7 ** i)
     blocks.push({ id: id++, x: 0, z: length + 8 + i * LADDER_GAP, w: 2, hp, max: hp, ladder: i })
   }
-  return { level: lv, length, phase: 'ready', time: 0, x: 0, z: 0, tier: 1, cooldown: 0.2, blocks, guns, bullets: [], score: 0, mult: 1 }
+  return { level: lv, speed, length, phase: 'ready', time: 0, x: 0, z: 0, tier: 1, cooldown: 0.2, blocks, guns, bullets: [], score: 0, mult: 1 }
 }
 
 export function start(run: Run): void {
@@ -170,13 +236,14 @@ export function step(run: Run, dt: number, targetX: number): RunEvent[] {
   const events: RunEvent[] = []
   if (run.phase !== 'running') return events
   run.time += dt
+  for (const k of run.blocks) if (k.slide && k.hp > 0) k.x = blockX(k, run.time)
 
   const reach = STEER * dt
   run.x += clamp(clamp(targetX, -EDGE, EDGE) - run.x, -reach, reach)
 
   const z0 = run.z
   const onLadder = run.z >= run.length
-  run.z += (onLadder ? LADDER_SPEED : SPEED) * dt
+  run.z += (onLadder ? LADDER_SPEED : run.speed) * dt
   if (!onLadder && run.z >= run.length) events.push({ t: 'finish' })
 
   // Fire.
@@ -241,6 +308,10 @@ export function step(run: Run, dt: number, targetX: number): RunEvent[] {
       if (g.tier > run.tier) {
         run.tier = g.tier
         events.push({ t: 'equip', tier: g.tier })
+      } else {
+        const value = Math.round(power(g.tier))
+        run.score += value
+        events.push({ t: 'spare', id: g.id, value })
       }
     }
   }
@@ -258,6 +329,12 @@ export function step(run: Run, dt: number, targetX: number): RunEvent[] {
   }
   if (run.z >= roadEnd(run)) finish(run, events)
   return events
+}
+
+/** What to call a loss, by how far down the road it came: the stage and the card say the same. */
+export const verdict = (run: Run): string => {
+  const far = run.z / run.length
+  return far < 0.15 ? 'Bonk!' : far < 0.6 ? 'Flattened!' : 'So close!'
 }
 
 /** How far along the road you are, 0 to 1, the ladder included. */

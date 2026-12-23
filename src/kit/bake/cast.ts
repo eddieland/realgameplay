@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { NAPPER_FACE } from '../cast.ts'
 import { Face, FEEL, GRID, SPAN, type Expr, type FaceSpec } from '../face.ts'
 import type { Bundle, Model } from '../format.ts'
-import { merge, put, round, skin, sweep, turn } from './geo.ts'
+import { bands, merge, put, round, skin, sweep, turn } from './geo.ts'
 import {
   ball, blend, both, box, carve, egg, fade, GLOW, GOLD, grow, LACQUER, limb, lock, mirror, ring, sculpt, shell, SKIN, smin, union, VINYL,
   type Paint, type Sdf, type V3,
@@ -76,19 +76,20 @@ export function milo(): Bundle {
       [-0.42, 0.14, zz(0) * 0.7 - 0.08], [-0.4, 0.4, zz(0.05) * 0.95], [-0.2, 0.6 + h, zz(0.15)], [0.1, 0.68 + h, zz(0.3)], [0.4, 0.62 + h * 0.8, zz(0.6)], [0.62, 0.7 + h * 0.4, zz(0.85)], [0.68, 0.88 + h * 0.3, zz(0.95)], [0.55, 0.99 + h * 0.2, zz(1)], [0.45, 0.92 + h * 0.2, zz(1)],
     ], (u) => r * (1 - 0.88 * max(0, (u - 0.3) / 0.7) ** 1.35) * (0.12 + 0.88 * min(1, u * 3.6)), 30)
   }
-  const cap = carve(0.04, egg([0, 0.15, -0.055], [0.5, 0.45, 0.465]), egg([0, -0.14, 0.46], [0.56, 0.52, 0.42]), mirror(egg([0.5, -0.08, 0.05], [0.14, 0.17, 0.15])), (_x, y) => y + 0.22)
-  // Back of the head: locks that follow the skull and flick out at the nape.
-  const back = (az: number, len: number, r: number): Sdf => {
-    const at = (el: number, k: number): V3 => {
+  const cap = carve(0.04, egg([0, 0.15, -0.055], [0.5, 0.45, 0.465]), egg([0, -0.14, 0.46], [0.56, 0.52, 0.42]), mirror(egg([0.5, -0.08, 0.05], [0.14, 0.17, 0.15])), (_x, y) => y + 0.1)
+  // Back of the head: one mass combed around the skull and up into the wave, cropped short enough
+  // to show his ears and his neck. Nothing back there hangs or points down.
+  const back = (from: number, to: number, r: number): Sdf => {
+    const at = (az: number, el: number): V3 => {
       const e = el * Math.PI / 180, a = az * Math.PI / 180
-      return [sin(a) * cos(e) * 0.5 * k, 0.15 + sin(e) * 0.45 * k, -0.055 - cos(a) * cos(e) * 0.465 * k]
+      return [sin(a) * cos(e) * 0.475, 0.15 + sin(e) * 0.43, -0.055 - cos(a) * cos(e) * 0.44]
     }
-    return lock([at(78, 0.9), at(45, 0.97), at(12, 0.97), at(-16, 0.98), at(-34 - len, 1.08), at(-40 - len * 1.5, 1.34)], (u) => r * min(1, 0.5 + u * 1.6) * (1 - max(0, (u - 0.5) / 0.5) ** 1.6 * 0.94), 22)
+    return lock([0, 0.25, 0.5, 0.75, 1].map((u) => at(-72 + 144 * u, from + (to - from) * u ** 1.4)), (u) => r * round(1, 0.3)(u), 22)
   }
   const hairF = blend(0.032, cap,
     roll(0.36, -0.08, 0.13), roll(0.21, 0.02, 0.16), roll(0.02, 0.08, 0.18), roll(-0.18, 0.02, 0.17), roll(-0.33, -0.1, 0.14),
     egg([-0.03, 0.46, 0], [0.33, 0.2, 0.34]),
-    back(-78, 0, 0.12), back(-46, 6, 0.135), back(-14, 12, 0.14), back(18, 9, 0.14), back(50, 6, 0.135), back(80, 0, 0.12))
+    back(-14, 2, 0.1), back(6, 32, 0.12), back(28, 58, 0.13))
   const deep = new THREE.Color('#1b1fc4'), mid = new THREE.Color('#2f6bff'), foam = new THREE.Color('#5fe6ff')
   const hair = sculpt(hairF, [-0.74, -0.6, -0.86], [0.9, 1.2, 0.62], {
     cell: 0.0265, mat: LACQUER, ao: 0.12,
@@ -120,7 +121,7 @@ export function milo(): Bundle {
       head: thin(sculpt(head, [-0.66, -0.62, -0.56], [0.66, 0.64, 0.66], { cell: 0.027, paint: skinTone, mat: SKIN, ao: 0.1 }), 5200, 0.003),
       hair: thin(hair, 5600, 0.008),
       body: thin(body, 4600, 0.008),
-      foot: thin(sneaker(fade('#ff2f6d', '#ff7a3d', 0.05, 0.24), '#ffffff', '#fff3d6', '#ffffff'), 900, 0.008),
+      foot: thin(sneaker(fade('#00a08c', '#2fe6bd', 0.05, 0.24), '#ffd84a', '#ffe98a', '#fff6d0'), 900, 0.008),
     },
     grids: { heights: heights(head) },
   }
@@ -203,20 +204,20 @@ export function grumbo(): Bundle {
 }
 
 /** A face that never moves again: for instanced crowds. The eyes are painted along their own latitude lines. */
-function bakeFace(spec: FaceSpec, head: Sdf, e: Expr, irisLight: string): THREE.BufferGeometry {
+function bakeFace(spec: FaceSpec, head: Sdf, e: Expr, irisLight: string): { skin: THREE.BufferGeometry; eyes: THREE.BufferGeometry } {
   const f = new Face(spec, heights(head), 0.5, true)
   f.update(e)
-  const parts = [trim(f.geo)]
+  const parts: THREE.BufferGeometry[] = []
   for (const s of [-1, 1]) {
     const { eye } = spec
     const iris = Math.asin(min(0.98, (spec.irisR * e.iris) / eye.r[0])), pupil = iris * spec.pupilR * e.pupil
     const layer = (r: number, a: number, b: number, n: number, c: string, glow = 0): THREE.BufferGeometry =>
       put(skin(new THREE.SphereGeometry(r, 16, n, 0, Math.PI * 2, a, b - a), c, [0.12, 0, 0.1, glow]), { r: [Math.PI / 2 - e.gy * 0.45, 0, -(e.gx * 0.45 - s * e.cross * 0.4)] })
-    const ballG = merge(layer(1, iris, Math.PI * 0.75, 7, '#ffffff'), layer(1, pupil, iris, 1, irisLight), layer(1, 0, pupil, 2, '#12061f'),
-      put(skin(new THREE.SphereGeometry(0.2, 8, 6), '#ffffff', GLOW), { p: [-0.3, 0.38, 0.84] }))
+    const ballG = merge(layer(1, iris, Math.PI * 0.7, 4, '#ffffff'), layer(1, pupil, iris, 1, irisLight), layer(1, 0, pupil, 1, '#12061f'),
+      put(skin(new THREE.SphereGeometry(0.2, 7, 4), '#ffffff', GLOW), { p: [-0.3, 0.38, 0.84] }))
     parts.push(put(ballG, { p: [s * eye.x, eye.y, eye.z], s: eye.r }))
   }
-  return merge(...parts)
+  return { skin: trim(f.geo), eyes: merge(...parts) }
 }
 function trim(g: THREE.BufferGeometry): THREE.BufferGeometry {
   const P = g.getAttribute('position'), I = g.index!
@@ -232,7 +233,7 @@ function trim(g: THREE.BufferGeometry): THREE.BufferGeometry {
 }
 
 /** NAPPERS: the Duke's gumdrop henchmen, all nightcap and attitude. */
-function napper(mood: 'charge' | 'flee'): THREE.BufferGeometry {
+function napper(mood: 'charge' | 'flee'): { body: THREE.BufferGeometry; face: ReturnType<typeof bakeFace> } {
   const form = blend(0.12, egg([0, 0.5, 0], [0.37, 0.36, 0.33]), egg([0, 0.27, 0.01], [0.44, 0.24, 0.37]))
   const flee = mood === 'flee'
   const arm = (s: number): Sdf => flee
@@ -240,28 +241,25 @@ function napper(mood: 'charge' | 'flee'): THREE.BufferGeometry {
     : blend(0.04, limb([s * 0.34, 0.4, 0.05], [s * 0.5, 0.42 + s * 0.13, 0.3], 0.085, 0.075), egg([s * 0.5, 0.46 + s * 0.15, 0.38], [0.115, 0.115, 0.115]))
   const feet = mirror(egg([0.19, 0.075, flee ? 0.02 : 0.08], [0.14, 0.085, 0.19]))
   const lo: V3 = [-0.85, -0.05, -0.5], hi: V3 = [0.85, 1.05, 0.65]
-  const cap = [new THREE.Color('#5b22e0'), new THREE.Color('#ffe04a')]
   const curve: V3[] = flee ? [[0, 0.72, -0.02], [0.02, 1.02, -0.04], [0.02, 1.3, -0.1], [-0.06, 1.55, -0.2]] : [[0, 0.72, -0.02], [0.03, 1.0, -0.03], [0.2, 1.2, -0.05], [0.47, 1.13, -0.03], [0.58, 0.95, 0]]
-  const hat = sweep(curve, (u) => 0.335 * (1 - 0.86 * u ** 0.8), 0, VINYL, 26, 14)
-  const C = hat.getAttribute('color')
-  for (let i = 0; i < C.count; i++) { const c = cap[Math.floor(Math.floor(i / 15) / 3.4) % 2]!; C.setXYZ(i, c.r, c.g, c.b) }
+  const hat = bands(sweep(curve, (u) => 0.335 * (1 - 0.86 * u ** 0.8), 0, VINYL, 24, 14), 14, 4, '#5b22e0', '#ffe04a')
   const end = curve.at(-1)!
   const e = flee ? { ...FEEL.scream, dn: 1.2, up: 0.45, iris: 0.8, pupil: 0.8, jaw: 0, cheek: 0 } : { ...FEEL.rage, lid: 0.62, jaw: 0, cheek: 0, iris: 1, pupil: 1, dn: 0.7, up: 0.2, smile: 0.25, td: 0.7 }
-  return merge(
+  return { face: bakeFace(NAPPER_FACE, form, e, '#ffcf2e'), body: merge(
     sculpt(union(blend(0.05, form, arm(1), arm(-1)), feet), lo, hi, { cell: 0.045, paint: fade('#c4006a', '#ff4a5c', 0.05, 0.8), mat: LACQUER, ao: 0.12 }),
     hat,
     skin(new THREE.TorusGeometry(0.32, 0.075, 8, 22).rotateX(Math.PI / 2 - 0.08).translate(0, 0.745, -0.01), '#fff6ff', VINYL),
     skin(new THREE.SphereGeometry(0.12, 14, 10).translate(...end), '#fff6ff', VINYL),
-    bakeFace(NAPPER_FACE, form, e, '#ffcf2e'),
-  )
+  ) }
 }
 /** Near, and far: hundreds of them have to fit. */
 export function nappers(): Bundle {
   const nodes: Model = {}
   for (const mood of ['charge', 'flee'] as const) {
-    const g = napper(mood)
-    nodes[mood] = thin(g, 1900, 0.02)
-    nodes[`${mood}Far`] = thin(g, 320, 0.12)
+    const { body, face } = napper(mood)
+    // The face is what a close-up looks at: a smooth lip, and eyes left as round as they come.
+    nodes[mood] = thin(merge(thin(body, 1150, 0.015), thin(face.skin, 950, 0.004), face.eyes))
+    nodes[`${mood}Far`] = thin(merge(body, face.skin, face.eyes), 320, 0.12)
   }
   return { nodes, grids: {} }
 }

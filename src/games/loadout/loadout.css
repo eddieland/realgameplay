@@ -1,67 +1,17 @@
-/* Loadout Lane's overlays. The canvas draws the road; these are the words over it, in the ad voice. */
-
-.lo { background: #57b8f5; }
-.lo-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-
-.lo-ui {
+/* The frame of Milo's reaction shot: the ads never let you miss a face. Its border hides the square
+   corners of the picture under it. */
+.lo-react {
   position: absolute;
-  inset: 0;
+  box-sizing: border-box;
+  border: 5px solid #fff;
+  border-radius: 14px;
+  outline: 3px solid #1b1038;
+  box-shadow: 0 5px 0 3px #1b1038;
   pointer-events: none;
-  font-family: "Lilita One", system-ui, sans-serif;
-  color: #fff;
-  text-align: center;
 }
-.lo-ui [hidden] { display: none !important; }
-
-.lo-word {
-  margin: 0;
-  text-transform: uppercase;
-  -webkit-text-stroke: 0.2em #1b1530;
-  paint-order: stroke fill;
-  text-shadow: 0 0.12em 0 #1b1530;
-  line-height: 1.05;
-}
-
-.lo-ready { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding-top: 18%; gap: 6px; }
-.lo-level { font-size: 46px; color: #ffd23f; transform: rotate(-3deg); }
-.lo-goal { font-size: 24px; }
-.lo-hint { margin-top: 34px; margin-bottom: 8px; }
-.lo-tip { font-size: 22px; }
-.lo-track {
-  position: relative;
-  display: block;
-  width: 150px;
-  height: 14px;
-  background: rgb(255 255 255 / 0.55);
-  border: 3px solid #1b1530;
-  border-radius: 999px;
-}
-.lo-finger {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 34px;
-  height: 34px;
-  margin: -17px 0 0 -17px;
-  background: #fff;
-  border: 3px solid #1b1530;
-  border-radius: 50%;
-  box-shadow: 0 4px 0 #1b1530;
-  animation: lo-swipe 1.6s ease-in-out infinite;
-}
-@keyframes lo-swipe { 0%, 100% { transform: translateX(-58px); } 50% { transform: translateX(58px); } }
-
-.lo-toast { position: absolute; left: 0; right: 0; top: 24%; font-size: 40px; color: #ffd23f; opacity: 0; }
-.lo-toast.pop { animation: lo-pop 1.3s ease-out forwards; }
-@keyframes lo-pop {
-  0% { opacity: 0; transform: scale(0.4) rotate(-4deg); }
-  15% { opacity: 1; transform: scale(1.15) rotate(-4deg); }
-  25% { transform: scale(1) rotate(-3deg); }
-  75% { opacity: 1; transform: translateY(0) rotate(-3deg); }
-  100% { opacity: 0; transform: translateY(-30px) rotate(-3deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lo-finger, .lo-toast.pop { animation: none; }
-  .lo-toast.pop { opacity: 1; }
-}
+.lo-react[hidden] { display: none; }
+.lo-react.pop { animation: lo-react 0.3s cubic-bezier(0.2, 1.9, 0.4, 1); }
+@keyframes lo-react { from { transform: rotate(-5deg) scale(1.16); } }
+/* Instead of a game, where there is no WebGL to draw it with. */
+.lo-note { box-sizing: border-box; padding: 0 28px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .lo-react.pop { animation: none; } }

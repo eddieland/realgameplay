@@ -16,7 +16,7 @@ export class World {
   private readonly back: THREE.Mesh
 
   /** `ahead`: how many stretches are drawn in front of the camera. */
-  constructor(model: Model, ahead = 4) {
+  constructor(model: Model, ahead = 5) {
     const mat = toyMaterial()
     const mesh = (g: THREE.BufferGeometry): THREE.Mesh => {
       const m = new THREE.Mesh(g, mat)
@@ -32,7 +32,8 @@ export class World {
 
   /** Lay the street around a camera at `z` that looks along -z. Call it every frame; it is cheap. */
   follow(z: number): void {
-    const first = Math.floor(-z / STRETCH + 0.35)
+    // The good one is always the one underfoot: the thin one shows its seams from close by.
+    const first = Math.floor((2 - z) / STRETCH)
     this.near.forEach((m, i) => (m.position.z = -(first + i) * STRETCH))
     // One behind the camera too, for a shot that looks back.
     this.far.forEach((m, i) => (m.position.z = -(i === 0 ? first - 1 : first + 1 + i) * STRETCH))

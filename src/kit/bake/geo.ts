@@ -97,6 +97,17 @@ export function sweep(pts: readonly (readonly [number, number, number])[], r: (u
   g.computeVertexNormals()
   return skin(g, paint, mat)
 }
+/** Stripes around a sweep of `ringN` sides, `per` rings each. Every stripe has edges of its own, so
+ *  thinning cannot smear one into the next. */
+export function bands(g: THREE.BufferGeometry, ringN: number, per: number, a: string, b: string): THREE.BufferGeometry {
+  const I = g.index!, out = g.toNonIndexed(), C = out.getAttribute('color'), two = [new THREE.Color(a), new THREE.Color(b)]
+  for (let i = 0; i < I.count; i += 3) {
+    const row = Math.floor(Math.min(I.getX(i), I.getX(i + 1), I.getX(i + 2)) / (ringN + 1)), c = two[Math.floor(row / per) % 2]!
+    for (let k = i; k < i + 3; k++) C.setXYZ(k, c.r, c.g, c.b)
+  }
+  out.setIndex(Array.from({ length: I.count }, (_, i) => i))
+  return out
+}
 /** Radius profile with rounded ends. */
 export const round = (r: number, end = 0.12) => (u: number): number => {
   const e = Math.min(u, 1 - u) / end
