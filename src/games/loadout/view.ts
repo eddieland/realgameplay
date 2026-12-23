@@ -636,6 +636,8 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     for (const c of crates.values()) {
       const b = c.rule, dz = b.z + DEEP / 2 - run.z, dx = (run.x - b.x) * WIDE
       if (b.ladder !== undefined || b.hp <= 0 || dz > 1.1 || dz < -1.5 || Math.abs(dx) > 1.5) continue
+      // Dead ahead is no near miss: that one stays put, and hurts.
+      if (b.z > run.z && Math.abs(dx) < 0.95) continue
       const way = dx < 0 ? -1 : 1
       to = way * (1.5 - Math.abs(dx))
       if (dz < 0.7) c.shove(-way)
@@ -754,7 +756,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
         b.yaw = damp(b.yaw, Math.atan2(p.x - b.x, Math.max(0.6, near)), 9, dt)
         if (near < 3.2) {
           // Head first, and short.
-          fx.burst([b.x, 0.5, b.z], { count: 3, color: '#ffffff', size: 0.06, speed: 2 })
+          fx.burst([b.x, 0.15, b.z], { count: 3, color: '#e6d2ff', size: 0.04, speed: 2 })
           mob.launch(b, -s * Math.min(4.5, Math.max(1, Math.abs(b.x - p.x) - 0.9) * 2.4), 4.2, -run.speed * 0.45)
           continue
         }
