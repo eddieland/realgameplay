@@ -2,6 +2,8 @@
 
 import * as THREE from 'three'
 
+import { LOOKS, type Look } from './world.ts'
+
 /** Softboxes around a coloured cyclorama: what the clearcoat reflects. */
 export function studio(renderer: THREE.WebGLRenderer): THREE.Texture {
   const s = new THREE.Scene()
@@ -43,20 +45,22 @@ export function studio(renderer: THREE.WebGLRenderer): THREE.Texture {
   return t
 }
 
-/** Pink at the horizon, deep blue above, broad rays from behind whatever is at the end of the lane.
+/** The set's own colours from the horizon up, broad rays from behind whatever is at the end of the lane.
  *  It turns with the camera but is never any nearer, however far down the lane that is. */
-export function sky(): THREE.Mesh {
+export function sky(look: Look = LOOKS.bills): THREE.Mesh {
+  const [low, near, up, top] = look.sky.map((c) => ({ value: new THREE.Color(c) }))
   const m = new THREE.Mesh(
     new THREE.SphereGeometry(180, 32, 24),
     new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
+      uniforms: { low: low!, near: near!, up: up!, top: top! },
       vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); }',
-      fragmentShader: `varying vec3 d;
+      fragmentShader: `varying vec3 d; uniform vec3 low; uniform vec3 near; uniform vec3 up; uniform vec3 top;
         void main(){
           float y = d.y;
-          vec3 c = mix(vec3(1.0,0.45,0.40), vec3(1.0,0.50,0.72), smoothstep(-0.02,0.07,y));
-          c = mix(c, vec3(0.20,0.60,1.0), smoothstep(0.05,0.26,y));
-          c = mix(c, vec3(0.03,0.20,0.85), smoothstep(0.2,0.75,y));
+          vec3 c = mix(low, near, smoothstep(-0.02,0.07,y));
+          c = mix(c, up, smoothstep(0.05,0.26,y));
+          c = mix(c, top, smoothstep(0.2,0.75,y));
           // Broad sun rays from behind the far castle.
           float a = atan(d.x, d.y + 0.02);
           float ray = smoothstep(0.1, 0.9, 0.5 + 0.5 * sin(a * 18.0));

@@ -2,7 +2,7 @@
 // scratch folder and shot at phone size, each scene at its own moment. It holds the kit to its
 // budget, and says what each scene cost. `game` is not a scene but the docs' example in the shell.
 
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { chromium, type Browser, type Page } from 'playwright'
@@ -29,11 +29,22 @@ export async function captureKit(root: string, out: string, only?: string): Prom
       page.on('pageerror', (e) => problems.push(`exception: ${e.message}`))
       await page.goto(`${url}/kit.html?still&quality=0&scene=${scene}`)
       await page.waitForFunction(() => window.kit !== undefined, null, { timeout: 60000 })
+      const size = await page.evaluate(() => window.kit!.size)
+      if (size) await page.setViewportSize({ width: size[0], height: size[1] })
       const cost = await page.evaluate(() => ({ ...window.kit!.moment(), loaded: window.kit!.loaded, opened: window.kit!.opened, sheet: window.kit!.sheet, scenes: window.kit!.scenes }))
-      if (!only && i === 0) scenes = cost.scenes
+      if (!only && i === 0) scenes = [scene, ...cost.scenes.filter((s) => s !== scene)]
       if (!cost.sheet && (cost.triangles > BUDGET.triangles || cost.calls > BUDGET.calls)) problems.push('over the budget')
       problems.push(...cost.wrong)
-      await page.screenshot({ path: join(out, `${name}.png`), animations: 'disabled' })
+      const png = await page.screenshot({ path: join(out, `${name}.png`), animations: 'disabled' })
+      // The launcher's picture, small enough for it.
+      if (scene === 'poster') writeFileSync(join(out, 'poster.webp'), Buffer.from(await page.evaluate(async (data) => {
+        const i = new Image()
+        i.src = `data:image/png;base64,${data}`
+        await i.decode()
+        const c = document.createElement('canvas')
+        Object.assign(c, { width: i.width, height: i.height }).getContext('2d')!.drawImage(i, 0, 0)
+        return c.toDataURL('image/webp', 0.86).split(',')[1]!
+      }, png.toString('base64')), 'base64'))
       if (scene === 'cast') {
         const shot = () => page.screenshot({ animations: 'disabled' })
         const before = await shot()

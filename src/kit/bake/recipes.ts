@@ -7,9 +7,9 @@ import { dumpling, grumbo, milo, nappers } from './cast.ts'
 import { hands } from './hands.ts'
 import { guns, props } from './props.ts'
 import { glyphs } from './words.ts'
-import { town } from './world.ts'
+import { billsStreet, snowStreet } from './world.ts'
 
-export const RECIPES = { milo, grumbo, dumpling, nappers, hands, words: glyphs, guns, props, nod: town } satisfies Record<string, () => Bundle>
+export const RECIPES = { milo, grumbo, dumpling, nappers, hands, words: glyphs, guns, props, bills: billsStreet, snow: snowStreet } satisfies Record<string, () => Bundle>
 export type AssetName = keyof typeof RECIPES
 
 /** Sculpted, packed and squeezed. The same bytes every time. */

@@ -1,8 +1,8 @@
 # The art kit
 
 `src/kit/` is the toy box every game draws from: characters who act, a mob, guns, number blocks,
-fat numbers, effects, light, a camera and a town, all original and all modelled in code. A game
-brings the rules. See it with `pnpm dev` at `/kit.html`; copy from `src/kit/gallery/scenes.ts`.
+fat numbers, effects, light, a camera and dressed sets, all original and all modelled in code. A game
+brings the rules, and [the premise](premise.md) says who these people are. See it with `pnpm dev` at `/kit.html`; copy from `src/kit/gallery/scenes.ts`.
 
 ## Start
 
@@ -13,7 +13,7 @@ import { loadKit, SHOTS, type Kit } from '../../kit/index.ts'
 // The shell shows Loading meanwhile. If a download fails, its "Try again" calls `ready` again.
 let kit: Kit
 export const ready = async () => {
-  kit = await loadKit({ cast: ['milo', 'grumbo', 'dumpling'], crowd: true, worlds: ['nod'] })
+  kit = await loadKit({ cast: ['milo', 'grumbo', 'dumpling'], crowd: true, worlds: ['bills'] })
 }
 
 const mount: MountGame = (ctx) => {
@@ -22,6 +22,7 @@ const mount: MountGame = (ctx) => {
   milo.object.rotation.y = Math.PI // actors face the viewer; turn him down the lane
   stage.rig.cut(SHOTS.run)
   stage.caption('HE STOLE <b>DUMPLING!</b>')
+  stage.say('why is it always my dog', milo)
   return stage.play((dt) => {
     milo.object.position.z -= 7 * dt // the lane runs to -z, without end
     stage.rig.anchor.copy(milo.object.position)
@@ -40,10 +41,11 @@ A unit is about a metre: Milo is a unit and a half tall, the lane is seven wide,
 
 | Name | Who |
 | --- | --- |
-| `milo` | Milo, the hero: courier satchel, a wave of blue hair, never quite the right gun. |
-| `dumpling` | Dumpling, his pup, a steamed bun with ears. What everyone wants. |
-| `grumbo` | Duke Grumbo, who takes things: quilted robe, sleep mask, tusks. Twice Milo's size. |
-| the crowd | The Nappers, the Duke's jam-filled mob in nightcaps. |
+| `milo` | Milo, the poor guy stuck in the ads: a satchel, a wave of blue hair, a face that gives everything away. |
+| `dumpling` | Dumpling, his dog, a steamed bun with ears. The one who isn’t acting. |
+| `grumbo` | Duke Grumbo, the ads' paid villain, who takes things: dressing gown and sleep mask (he naps between takes), tusks. Twice Milo's size. |
+| the crowd | The Nappers, the ads' extras, jam-filled, in nightcaps. |
+| `kit.hand(stage)` | The Hand, the giant cursor glove that plays Milo, and loses. |
 
 - `play(act, { fade, speed, from })`: idle, walk, run, flee, jump, cheer, laugh, loom, hit, fall,
   crawl, cry, point, thumbs, shoot. Acts blend. One-shots return to the last act that loops; `fall`
@@ -68,11 +70,31 @@ faces; the rest are cheap.
   is one to want.
 - `kit.block(stage, 50, x, z, 'blue')`: `set(n)`, `paint('red')`, `hit()`, `smash(stage.fx)` and then `stage.remove(block)`.
 - `kit.word(stage, '+60', { size, color })`: `set(text)` bounces; `face(camera)`. Digits and `+-×÷=%!?.,$KMBXHP`.
-- `kit.cursor(stage)`: `to(x, y)` in -1..1 of the stage, `press(on)`, `hide()`.
+- `kit.hand(stage)`: the Hand, in the world, a cursor as big as a car. `object` is the tip of its finger:
+  place, turn and scale it, or `poke(milo)` each frame. `press(on)`, `knock(x, y, z)` (it goes spinning off), `lie(x, z)` (flat on its
+  back, beaten), `stand()` (upright again: then place it), `hide()`.
+- `kit.cursor(stage)`: the same glove small, on the glass: `to(x, y)` in -1..1 of the stage, `press(on)`, `hide()`.
+- `kit.house(bitten?)`: Milo's house, to carry off (`duke.hold(house)`), with a bite out of it if you like.
+
+## The sets
+
+`worlds` names the ones a game loads; `kit.stage(ctx)` dresses the lane with the first.
+
+| World | Where |
+| --- | --- |
+| `bills` | The street where everything costs money: pawn shops, piggy banks, bills on a line, a bank at the end. |
+| `snow` | A cold evening: snowy roofs, firs, Milo's furniture on the kerb, falling snow. |
+
+A new one is a `Theme` in `bake/world.ts` (what stands along the kerb) and a `Look` in `world.ts` (its sky
+and haze). Pick it by the human problem of the ad, not for the scenery.
 
 ## Drama
 
-- `stage.caption(html)`, `slow(pace, seconds)`, `flash()`, `lines(k, seconds)`, `vignette(k)`, and
+- Two voices: `stage.caption(html)` is the ad, shouting. `stage.say(text, milo)` is Milo muttering in a
+  bubble over his head; `say('')` ends it. Never the other way round.
+- `stage.badge(4)`: the ad's badge, `Ad · 0:04`, and a cross that does nothing; `badge(null)` when the
+  player takes over. `stage.hint('…')` asks for a touch.
+- `stage.slow(pace, seconds)`, `flash()`, `lines(k, seconds)`, `vignette(k)`, and
   `script([[0, …], [0.8, …]])` for beats in story time.
 - `stage.rig`: `cut(shot)`, `move(shot, seconds)` for a push-in, `orbit(rate)`, `shake(k)`, `punch()`.
   A shot is measured from `rig.anchor`; `SHOTS` has run, face, hero, floor and boss.
@@ -84,11 +106,11 @@ faces; the rest are cheap.
 
 Shapes are baked in Node the first time a build or `pnpm dev` needs them (about 6 s on four cores),
 into `node_modules/.cache/kit`, by a hash of their sources; the same code always gives the same bytes.
-Nothing baked is committed. The three characters, mob, guns, props, letters and the town are about
-670 KB to download, and three.js with the kit about 160 KB gzipped, only with a game that asks.
+Nothing baked is committed. The three characters, mob, guns, props, letters and one set are about
+750 KB to download, and three.js with the kit about 160 KB gzipped, only with a game that asks.
 
 A busy scene must stay under 300k triangles and 100 draws, shadows included: `stage.cost` says, and
-`pnpm capture kit` checks. Milo costs about 40k with his shadow, the Duke 45k, the town up to 60k, a
+`pnpm capture kit` checks. Milo costs about 40k with his shadow, the Duke 45k, a set up to 75k, a
 Napper 2.5k near and 0.3k far. When frames run slow the stage lowers its resolution and shadows by
 itself, and the next run starts from there. It raises them again only where lowering them made nothing
 quicker, as when a phone saving power draws 30 frames a second. `?quality=0` in the address holds it at

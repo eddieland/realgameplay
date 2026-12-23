@@ -3,12 +3,16 @@
 
 import * as THREE from 'three'
 
-import type { Kit, Stage } from '../index.ts'
+import type { Kit, Stage, WorldName } from '../index.ts'
 import { SHOTS } from '../index.ts'
 
 export interface Scene {
   /** The second the screenshot is taken at. */
   at: number
+  /** The set, if not the street of bills. */
+  world?: WorldName
+  /** The picture's own shape, if it is not a phone's: in CSS pixels. */
+  size?: readonly [number, number]
   /** What it may cost, if not the kit's budget. */
   sheet?: boolean
   open(kit: Kit, stage: Stage): (dt: number) => void
@@ -283,5 +287,66 @@ const sheet = (names: readonly ['milo' | 'grumbo', string, string?][], play: (a:
 const faces = sheet([['milo', 'calm'], ['milo', 'joy'], ['milo', 'panic'], ['milo', 'scream'], ['milo', 'smug'], ['milo', 'heartbreak'], ['milo', 'rage'], ['milo', 'dizzy']], (a, w) => (a as { feel(w: string): void }).feel(w))
 const acts = sheet([['milo', 'run'], ['milo', 'flee'], ['milo', 'cheer'], ['milo', 'fall'], ['milo', 'cry'], ['milo', 'point'], ['grumbo', 'laugh'], ['grumbo', 'loom']], (a, w) => (a as { play(w: string): void }).play(w))
 
-export const SCENES = { run, panic, hit, fail, win, boss, cast, far, faces, acts, busy } satisfies Record<string, Scene>
+/** The premise in one picture: an ad, its poor hero, its paid villain, and the Hand. */
+const evicted: Scene = { at: 1.0, world: 'snow', open: (kit, st) => ad(kit, st, '<b class="bad">EVICTED!</b>', kit.house()) }
+const broke: Scene = { at: 1.0, open: (kit, st) => ad(kit, st, 'BROKE? HE TAKES <b class="bad">THE DOG!</b>', null) }
+
+function ad(kit: Kit, st: Stage, shout: string, home: THREE.Group | null): () => void {
+  const milo = kit.actor(st, 'milo', -0.15, 0).play('flee').feel('scream')
+  const duke = kit.actor(st, 'grumbo', -1.05, -4.2).play('laugh')
+  duke.object.scale.setScalar(1.12)
+  if (home) {
+    home.scale.setScalar(0.5)
+    home.rotation.y = -0.35
+    duke.hold(home, 'left', [-0.08, 0.02, 0])
+  } else {
+    const pup = kit.actor(st, 'dumpling').feel('heartbreak')
+    pup.object.scale.setScalar(0.8)
+    duke.hold(pup.object)
+  }
+  const hand = kit.hand(st).press(true)
+  st.badge(4)
+  st.caption(shout, -2)
+  st.say('not the hand! it always loses', milo)
+  st.vignette(0.6)
+  st.rig.cut({ at: [0.35, 1.0, 5.1], to: [0.05, 1.95, 0], fov: 61, roll: 0.03 })
+  return () => void hand.poke(milo)
+}
+/** The launcher's picture (`src/launcher/poster.webp`; `pnpm capture kit poster` makes it again): Milo in a phone, and the Hand
+ *  coming in from outside. The wall around the phone is the page's own colour. */
+const poster: Scene = {
+  at: 0.93,
+  size: [400, 420],
+  open(kit, st) {
+    const milo = kit.actor(st, 'milo', -0.3, 0.1).play('flee').feel('scream')
+    const duke = kit.actor(st, 'grumbo', -0.95, -5.2).play('laugh')
+    const pup = kit.actor(st, 'dumpling').feel('heartbreak')
+    pup.object.scale.setScalar(0.8)
+    duke.hold(pup.object)
+    const phone = (w: number, h: number, r: number): THREE.Shape => {
+      const s = new THREE.Shape(), y = 2.06
+      s.moveTo(-w + r, y - h).lineTo(w - r, y - h).quadraticCurveTo(w, y - h, w, y - h + r).lineTo(w, y + h - r).quadraticCurveTo(w, y + h, w - r, y + h).lineTo(-w + r, y + h).quadraticCurveTo(-w, y + h, -w, y + h - r).lineTo(-w, y - h + r).quadraticCurveTo(-w, y - h, -w + r, y - h)
+      return s
+    }
+    const wall = new THREE.Shape().moveTo(-20, -20).lineTo(20, -20).lineTo(20, 20).lineTo(-20, 20).lineTo(-20, -20)
+    const rim = phone(1.5, 2.16, 0.34), screen = phone(1.36, 2.0, 0.22)
+    wall.holes.push(rim)
+    rim.holes.push(screen)
+    const flat = (color: string): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color, toneMapped: false, fog: false })
+    const paper = new THREE.Mesh(new THREE.ShapeGeometry(wall, 12), flat('#140f2b')), edge = new THREE.Mesh(new THREE.ExtrudeGeometry(rim, { depth: 0.12, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 3, curveSegments: 12 }), flat('#4a3f86'))
+    paper.position.z = edge.position.z = 0.12
+    // Nothing of the street on our side of the glass.
+    const table = new THREE.Mesh(new THREE.PlaneGeometry(40, 20).rotateX(-PI / 2), flat('#140f2b'))
+    table.position.set(0, 0.11, 10.12)
+    st.scene.add(paper, edge, table)
+    st.vignette(0)
+    st.caption('YOU <b class="bad">LOSE!</b>', -4)
+    st.say('not the hand!', milo)
+    const hand = kit.hand(st).press(true)
+    st.rig.cut({ at: [0.3, 1.7, 6.6], to: [0.16, 2.02, 0], fov: 41, roll: 0.05 })
+    return () => void hand.poke(milo, 3)
+  },
+}
+
+export const SCENES = { evicted, broke, poster, run, panic, hit, fail, win, boss, cast, far, faces, acts, busy } satisfies Record<string, Scene>
 export type SceneName = keyof typeof SCENES

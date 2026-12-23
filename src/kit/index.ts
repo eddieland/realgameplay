@@ -11,9 +11,10 @@ import { CAST, type CastName } from './cast.ts'
 import { Crowd } from './crowd.ts'
 import { unpack, type Bundle } from './format.ts'
 import { Gun, type GunName } from './guns.ts'
-import { Cursor, NumberBlock, Pedestal, type BlockColor } from './props.ts'
+import { Cursor, Hand, house, NumberBlock, Pedestal, type BlockColor } from './props.ts'
 import { Stage } from './stage.ts'
 import { Word, type WordColor } from './words.ts'
+import type { WorldName } from './world.ts'
 
 export { ACTS, type ActName } from './acts.ts'
 export { Actor, Pet, Toy } from './actor.ts'
@@ -22,9 +23,10 @@ export { CAST, type CastName } from './cast.ts'
 export type { Body, Crowd } from './crowd.ts'
 export { FEEL, type Feeling } from './face.ts'
 export { GUNS, type Gun, type GunName } from './guns.ts'
-export type { Cursor, NumberBlock, Pedestal } from './props.ts'
+export type { Cursor, Hand, NumberBlock, Pedestal } from './props.ts'
 export type { Stage } from './stage.ts'
 export { CANDY, type V3 } from './surface.ts'
+export type { WorldName } from './world.ts'
 export type { Word, WordColor } from './words.ts'
 
 const opened = new Map<AssetName, Promise<Bundle>>()
@@ -43,8 +45,6 @@ const get = (name: AssetName): Promise<Bundle> => {
   return p
 }
 
-export type WorldName = 'nod'
-
 export interface Kit {
   /** Open the picture for one run of a game. It leaves with `ctx.signal`. */
   stage(ctx: Pick<GameContext, 'stage' | 'signal'>, o?: { world?: WorldName | null; quality?: number }): Stage
@@ -57,6 +57,10 @@ export interface Kit {
   block(stage: Stage, n: number, x: number, z: number, color?: BlockColor): NumberBlock
   word(stage: Stage, text: string, o?: { size?: number; color?: WordColor; max?: number }): Word
   cursor(stage: Stage): Cursor
+  /** The Hand itself, in the world, as big as a car. Its place is its fingertip. */
+  hand(stage: Stage): Hand
+  /** Milo's house, whole or with a bite out of it. It is on no stage until something holds it. */
+  house(bitten?: boolean): THREE.Group
 }
 
 export interface KitNeeds {
@@ -79,7 +83,7 @@ export async function loadKit(needs: KitNeeds): Promise<Kit> {
     stage: (ctx, o = {}) => {
       const world = o.world === undefined ? needs.worlds?.[0] : o.world
       const asked = new URLSearchParams(location.search).get('quality')
-      return new Stage({ el: ctx.stage, signal: ctx.signal, props: has('props'), world: world ? has(world) : undefined, quality: o.quality ?? (asked === null ? undefined : Number(asked)) })
+      return new Stage({ el: ctx.stage, signal: ctx.signal, props: has('props'), world: world ? { ...has(world), name: world } : undefined, quality: o.quality ?? (asked === null ? undefined : Number(asked)) })
     },
     actor: (stage, name, x = 0, z = 0) => {
       const spec = CAST[name]
@@ -101,5 +105,7 @@ export async function loadKit(needs: KitNeeds): Promise<Kit> {
     },
     word: (stage, text, o) => stage.add(new Word(has('words'), text, o)),
     cursor: (stage) => stage.add(new Cursor(has('props').nodes, stage.rig.camera)),
+    hand: (stage) => stage.add(new Hand(has('props').nodes)),
+    house: (bitten) => house(has('props').nodes, bitten),
   }
 }

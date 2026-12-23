@@ -5,7 +5,7 @@ import { loadKit, SHOTS, type Kit } from '../index.ts'
 
 let kit: Kit
 export const ready = async () => {
-  kit = await loadKit({ cast: ['milo', 'grumbo', 'dumpling'], crowd: true, worlds: ['nod'] })
+  kit = await loadKit({ cast: ['milo', 'grumbo', 'dumpling'], crowd: true, worlds: ['bills'] })
 }
 
 const mount: MountGame = (ctx) => {
@@ -14,6 +14,7 @@ const mount: MountGame = (ctx) => {
   milo.object.rotation.y = Math.PI
   stage.rig.cut(SHOTS.run)
   stage.caption('HE STOLE <b>DUMPLING!</b>')
+  stage.say('why is it always my dog', milo)
   stage.script([[0.05, () => milo.arm(kit.gun('popgun'))]])
   return stage.play((dt) => {
     milo.object.position.z -= 7 * dt

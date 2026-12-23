@@ -10,9 +10,10 @@ const asked = new URLSearchParams(location.search)
 const name = (asked.get('scene') ?? 'run') as SceneName
 const scene: Scene = SCENES[name] ?? SCENES.run
 const el = document.querySelector<HTMLElement>('#stage')!
+if (scene.size) Object.assign(el.style, { width: '100vw', height: '100vh', maxWidth: 'none', aspectRatio: 'auto' })
 const from = performance.now()
 
-const kit = await loadKit({ cast: ['milo', 'grumbo', 'dumpling'], crowd: true, worlds: ['nod'] })
+const kit = await loadKit({ cast: ['milo', 'grumbo', 'dumpling'], crowd: true, worlds: ['bills', 'snow'] })
 const loaded = performance.now() - from
 await document.fonts.load('40px "Lilita One"')
 
@@ -21,7 +22,7 @@ let stage: Stage
 function open(): void {
   over.abort()
   over = new AbortController()
-  stage = kit.stage({ stage: el, signal: over.signal })
+  stage = kit.stage({ stage: el, signal: over.signal }, scene.world ? { world: scene.world } : {})
   stage.frame = scene.open(kit, stage)
 }
 open()
@@ -31,6 +32,7 @@ declare global {
     kit?: {
       scenes: string[]
       sheet: boolean
+      size: readonly [number, number] | undefined
       /** Play the scene to `t` seconds (its own moment, if not said), draw it, and say what it cost. */
       moment(t?: number): { triangles: number; calls: number; quality: string | undefined; wrong: string[] }
       /** Take the WebGL context away and give it back, as a phone does to a hidden tab. Says what the
@@ -67,6 +69,7 @@ if (still) {
 window.kit = {
   scenes: Object.keys(SCENES),
   sheet: 'sheet' in scene,
+  size: scene.size,
   loaded,
   opened,
   moment(t = scene.at) {
