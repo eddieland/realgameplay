@@ -91,7 +91,7 @@ class Tube {
   }
 }
 
-const LIP = 44, COLS = 5
+const LIP = 64, COLS = 5
 
 export class Face {
   readonly u: FaceU
@@ -257,8 +257,8 @@ export class Face {
       for (let i = 0; i < N.count; i++) { v.set(N.getX(i), N.getY(i) * 0.35, Math.max(0.35, N.getZ(i))).normalize(); N.setXYZ(i, v.x, v.y, v.z) }
     })
     const top = c(0) + T, low = this.skin(new THREE.Vector3(mx, c(0) - B, s.zAt(mx, c(0) - B))).y
-    this.bag.position.set(mx, (top + U * 0.3 + low) / 2, s.zAt(mx, my) - U * 0.5)
-    this.bag.scale.set(w * 0.97, (top + U * 0.3 - low) / 2, U * 1.0)
+    this.bag.position.set(mx, (top + U * 0.3 + low) / 2, s.zAt(mx, my) - U * 0.78)
+    this.bag.scale.set(w * 0.95, (top + U * 0.3 - low) / 2, U * 0.85)
     this.bag.visible = T + B > U * 0.18
     const tp = this.skin(new THREE.Vector3(mx, c(0) - B * 0.95, s.zAt(mx, c(0) - B * 0.8)))
     this.tongue.visible = T + B > U * 0.18
@@ -304,5 +304,5 @@ export class Face {
   }
 
   /** Where tears start and sweat flies from, in the face's space. */
-  eyeAt(side: number): THREE.Vector3 { return new THREE.Vector3(this.s.eyes.c[0] * side, this.s.eyes.c[1] - this.s.eyes.r[1] * 0.75, this.s.eyes.c[2] + this.s.eyes.r[2] * 0.8) }
+  eyeAt(side: number): THREE.Vector3 { const { c, r } = this.s.eyes; return new THREE.Vector3((c[0] + r[0] * 0.62) * side, c[1] - r[1] * 0.62, c[2] + r[2] * 0.55) }
 }

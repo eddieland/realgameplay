@@ -4,7 +4,7 @@ import { G } from './mat.ts'
 import { makeStage } from './stage.ts'
 import { Story, type Variant } from './story.ts'
 
-declare global { interface Window { __ready?: boolean; __info?: unknown } }
+declare global { interface Window { __ready?: boolean; __info?: unknown; __seek?: (t: number, v: Variant, close?: string | null) => void } }
 
 const q = new URLSearchParams(location.search), host = document.getElementById('stage')!
 await document.fonts.load('40px "Lilita One"')
@@ -14,6 +14,7 @@ else if (shot === 'lineup') lineup(st, host)
 else {
   const story = new Story(st, host), variant = (q.get('variant') ?? 'win') as Variant, still = q.has('t')
   const frame = (t: number) => { G.uTime.value = t; story.at(t, variant, q.get('close')); st.draw() }
+  window.__seek = (t, v, close) => { G.uTime.value = t; story.at(t, v, close); st.draw(); Object.assign(window.__info as object, { calls: st.renderer.info.render.calls, tris: st.renderer.info.render.triangles }) }
   if (still) { frame(Number(q.get('t'))); frame(Number(q.get('t'))) } else {
     // The reel: win, then fail, then again.
     const go = (now: number) => {

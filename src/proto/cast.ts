@@ -98,10 +98,12 @@ export function makeClem(): Actor {
   }
   const hairC = (x: number, y: number, z: number) => mixc(0xf2480a, 0xffa42c, ss(1.35, 2.2, y + 0.25 * z) * 0.75 + 0.09 * Math.sin(x * 30 + y * 7) + ss(-0.6, -1.15, z) * 0.5)
   const st = { k: 0.03 }
+  const scalp: Part = { k: 0.05, cell: 0.032, color: hairC, metal: -5, rough: 0.36, clear: 0.55, sss: 0.35, prims: [
+      ell(H, [0, 1.65, -0.07], [0.505, 0.46, 0.47]), ell(H, [0, 1.42, 0.52], [0.46, 0.47, 0.44], undefined, { sub: true, k: 0.12 }),
+  ] }
   const hair: Part = {
     k: 0.05, cell: 0.034, color: hairC, metal: -5, rough: 0.36, clear: 0.55, sss: 0.35,
     prims: [
-      ell(H, [0, 1.65, -0.07], [0.505, 0.46, 0.47]), ell(H, [0, 1.42, 0.5], [0.45, 0.47, 0.42], undefined, { sub: true, k: 0.05 }),
       // the big sweep over the forehead, in fat locks that fan out from the parting
       ...[[2.12, 0.18, -0.5, 1.86, 0.02, 0.12], [2.1, 0.31, -0.56, 1.72, 0.14, 0.125], [2.03, 0.4, -0.545, 1.6, 0.26, 0.105], [1.955, 0.45, -0.42, 1.63, 0.37, 0.075]].flatMap(([y, z, ex, ey, ez, r], i) =>
         curl(H, [[0.17, 2.0, 0.12 + i * 0.05, 0.05], [-0.06 - i * 0.01, y!, z!, r!], [-0.34, (y! + ey!) / 2 + 0.05, (z! + ez!) / 2 + 0.03, r! * 0.95], [ex!, ey!, ez!, 0.028]], 9, st)),
@@ -148,15 +150,15 @@ export function makeClem(): Actor {
   const shorts: Part = { k: 0.05, cell: 0.036, color: 0x5a2bb8, rough: 0.6, clear: 0.2, prims: [ell(bi('hips'), [0, 0.53, 0], [0.235, 0.12, 0.2]), ...both((s) => [cap(bi(s > 0 ? 'thighL' : 'thighR'), [0.13 * s, 0.5, 0], [0.14 * s, 0.4, 0], 0.12, 0.125)])] }
   const socks: Part = { k: 0.02, cell: 0.034, color: 0xffffff, metal: -3, rough: 0.7, prims: both((s) => [cap(bi(s > 0 ? 'shinL' : 'shinR'), [0.14 * s, 0.3, 0], [0.15 * s, 0.16, 0], 0.082, 0.085)]) }
   const boots: Part = { k: 0.06, cell: 0.034, color: (_x, y) => mixc(0xe01e3c, 0xff5a4a, ss(0.05, 0.25, y)), rough: 0.28, clear: 1, prims: both((s) => { const b = bi(s > 0 ? 'footL' : 'footR'); return [ell(b, [0.155 * s, 0.13, 0.12], [0.125, 0.105, 0.17]), ell(b, [0.15 * s, 0.14, -0.02], [0.11, 0.11, 0.12]), torus(b, [0.15 * s, 0.215, -0.01], 0.085, 0.035, undefined, { k: 0.02 })] }) }
-  const soles: Part = { k: 0.01, cell: 0.034, color: 0xfff4e2, rough: 0.5, clear: 0.4, prims: both((s) => { const b = bi(s > 0 ? 'footL' : 'footR'); return [ell(b, [0.155 * s, 0.055, 0.13], [0.155, 0.062, 0.2]), ell(b, [0.15 * s, 0.055, -0.04], [0.13, 0.062, 0.16], undefined, { k: 0.1 })] }) }
+  const soles: Part = { k: 0.01, cell: 0.026, color: 0xfff4e2, rough: 0.5, clear: 0.4, prims: both((s) => { const b = bi(s > 0 ? 'footL' : 'footR'); return [ell(b, [0.162 * s, 0.055, 0.13], [0.138, 0.062, 0.195], undefined, { k: 0.02 }), ell(b, [0.155 * s, 0.055, -0.04], [0.118, 0.062, 0.15], undefined, { k: 0.02 })] }) }
   const pk = B('pack')
   const pack: Part = { k: 0.05, cell: 0.036, color: (_x, y) => mixc(0xff9d00, 0xffd52e, ss(0.6, 1.05, y)), rough: 0.36, clear: 0.8, prims: [box(pk, [0, 0.8, -0.33], [0.24, 0.23, 0.14], 0.11), ell(pk, [0, 0.68, -0.47], [0.17, 0.1, 0.07])] }
   const flap: Part = { k: 0.03, cell: 0.026, color: 0xff4f5e, rough: 0.36, clear: 0.8, prims: [box(pk, [0, 1.0, -0.34], [0.25, 0.075, 0.165], 0.07), ...both((s) => [cap(pk, [0.15 * s, 1.0, -0.47], [0.15 * s, 0.86, -0.49], 0.03, 0.03, { k: 0.02 }), ...curl(bi('chest'), [[0.15 * s, 0.7, -0.18, 0.03], [0.17 * s, 0.98, 0.02, 0.032], [0.16 * s, 0.86, 0.2, 0.032], [0.17 * s, 0.66, 0.16, 0.03]], 8, { k: 0.01 })])] }
   const paw: Part = { k: 0.01, cell: 0.017, color: 0xfff4e2, rough: 0.35, clear: 0.8, prims: [ell(pk, [0, 0.78, -0.49], [0.062, 0.05, 0.03]), ...[[-0.075, 0.835], [-0.03, 0.868], [0.03, 0.868], [0.075, 0.835]].map(([x, y]) => ell(pk, [x!, y!, -0.485], [0.024, 0.03, 0.025]))] }
   const zip: Part = { k: 0.01, cell: 0.02, color: 0xffd21f, rough: 0.3, clear: 1, prims: [...chain([bi('chest'), bi('hips')], [[0, 0.98, 0.2, 0.012], [0, 0.82, 0.235, 0.012], [0, 0.62, 0.245, 0.012]]), ell(bi('chest'), [0, 0.9, 0.235], [0.024, 0.036, 0.02])] }
 
-  const headGeo = sculpt([head], { occluders: [hair], ao: 0.22 })
-  const bodyGeo = sculpt([hair, tie, jacket, cream, skin, shorts, socks, boots, soles, pack, flap, paw, zip], { occluders: [head], ao: 0.2, lod: 1.15 })
+  const headGeo = sculpt([head], { occluders: [hair, scalp], ao: 0.22 })
+  const bodyGeo = sculpt([scalp, hair, tie, jacket, cream, skin, shorts, socks, boots, soles, pack, flap, paw, zip], { occluders: [head], ao: 0.2, lod: 1.15 })
   const hf = fieldOf(head)
   const f = a.addFace({
     unit: U, zAt: heightmap(hf, -0.45, 0.45, 0.98, 1.95, 0.7), front: 0.2, mouth: [0, my], jaw: { at: j.jaw, drop: 0.115 }, weights,
@@ -233,7 +235,7 @@ export function makeBaron(): Actor {
   const arms: Part = { k: 0.1, cell: 0.065, color: (x) => armC(x), rough: 0.42, sss: 0.7, clear: 0.45, prims: both((s) => [cap(bi(s > 0 ? 'armL' : 'armR'), [1.0 * s, 1.78, 0], [1.52 * s, 1.3, 0], 0.27, 0.22), cap(bi(s > 0 ? 'foreL' : 'foreR'), [1.52 * s, 1.3, 0], [1.9 * s, 0.92, 0], 0.22, 0.25), ...hand(s, j.wrist, j.knuckle, 0.265)]) }
   const cuffs: Part = { k: 0.04, cell: 0.05, color: 0xffb400, rough: 0.2, metal: 0.75, clear: 1, prims: both((s) => [torus(bi(s > 0 ? 'foreL' : 'foreR'), [1.8 * s, 1.02, 0], 0.25, 0.075, [0, 0, 0.785 * s])]) }
   const legs: Part = { k: 0.06, cell: 0.05, color: 0xffffff, metal: -4, rough: 0.5, clear: 0.4, prims: both((s) => [cap(bi(s > 0 ? 'thighL' : 'thighR'), [0.42 * s, 0.82, 0], [0.47 * s, 0.48, 0], 0.27, 0.26), cap(bi(s > 0 ? 'shinL' : 'shinR'), [0.47 * s, 0.48, 0], [0.5 * s, 0.34, 0], 0.25, 0.15)]) }
-  const boots: Part = { k: 0.1, cell: 0.05, color: (_x, y) => mixc(0x1a0b3a, 0x43208a, ss(0, 0.5, y)), rough: 0.22, clear: 1, prims: both((s) => { const b = bi(s > 0 ? 'footL' : 'footR'); return [ell(b, [0.5 * s, 0.2, 0.1], [0.24, 0.2, 0.32]), ...curl(b, [[0.52 * s, 0.16, 0.3, 0.17], [0.55 * s, 0.14, 0.55, 0.11], [0.56 * s, 0.28, 0.68, 0.05], [0.55 * s, 0.38, 0.6, 0.03]], 7), box(b, [0.5 * s, 0.05, -0.02], [0.22, 0.05, 0.3], 0.04)] }) }
+  const boots: Part = { k: 0.1, cell: 0.05, color: (_x, y) => mixc(0x1a0b3a, 0x43208a, ss(0, 0.5, y)), rough: 0.22, clear: 1, prims: both((s) => { const b = bi(s > 0 ? 'footL' : 'footR'); return [ell(b, [0.5 * s, 0.2, 0.1], [0.24, 0.2, 0.32]), ...curl(b, [[0.52 * s, 0.16, 0.3, 0.17], [0.55 * s, 0.14, 0.55, 0.11], [0.56 * s, 0.28, 0.68, 0.05], [0.55 * s, 0.38, 0.6, 0.03]], 7), ell(b, [0.5 * s, 0.09, 0.02], [0.24, 0.1, 0.34])] }) }
   const bodyGeo = sculpt([body], { occluders: [whisk, crown], ao: 0.55 })
   const rest = merge(sculpt([whisk, crown, gems, arms, cuffs, legs, boots], { occluders: [body], ao: 0.5 }), ...leaves, cape)
   const f = a.addFace({
@@ -306,7 +308,7 @@ function beetGeo(shock: boolean): THREE.BufferGeometry {
   const shoes: Part = { k: 0.04, cell: 0.06, color: 0x2b1266, rough: 0.25, clear: 1, prims: both((s) => [ell(s > 0 ? 3 : 4, [0.165 * s, 0.065, 0.05], [0.1, 0.07, 0.15])]) }
   const goatee: Part = { k: 0.02, cell: 0.036, color: 0x6a0a58, rough: 0.5, clear: 0.3, prims: curl(0, [[0, 0.41, 0.33, 0.035], [0, 0.34, 0.39, 0.026], [0.03, 0.29, 0.42, 0.006]], 4) }
   const eyes: Part = { k: 0.01, cell: 0.046, color: 0xfffbe6, rough: 0.15, clear: 1, prims: both((s) => [ell(0, [0.13 * s, 0.77, 0.225], shock ? [0.135, 0.165, 0.09] : [0.125, 0.125, 0.09])]) }
-  const pupils: Part = { k: 0.005, cell: 0.03, color: 0x16061f, rough: 0.1, clear: 1, prims: both((s) => (shock ? [ell(0, [0.125 * s, 0.77, 0.305], [0.03, 0.035, 0.018])] : [ell(0, [0.105 * s, 0.75, 0.302], [0.05, 0.055, 0.02])])) }
+  const pupils: Part = { k: 0.005, cell: 0.018, color: 0x16061f, rough: 0.1, clear: 1, prims: both((s) => (shock ? [ell(0, [0.125 * s, 0.77, 0.305], [0.03, 0.035, 0.018])] : [ell(0, [0.105 * s, 0.75, 0.302], [0.05, 0.055, 0.02])])) }
   const teeth: Part = {
     k: 0.004, cell: 0.03, color: 0xfff6d8, rough: 0.2, clear: 1,
     prims: shock ? [box(0, [0.035, 0.625, 0.315], [0.045, 0.045, 0.026], 0.018)] : [[0.13, 0.036, 0.03], [0.048, 0.044, 0.04], [-0.04, 0.036, 0.028], [-0.12, 0.038, 0.046]].map(([x, w, h]) => box(0, [x!, 0.6 - h! * 0.6, 0.325 - x! * x! * 1.2], [w!, h!, 0.024], 0.018)),

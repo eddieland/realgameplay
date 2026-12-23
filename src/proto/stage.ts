@@ -33,7 +33,7 @@ export function makeStage(host: HTMLElement): Stage {
   sun.castShadow = true
   sun.shadow.mapSize.set(2048, 2048)
   sun.shadow.bias = -0.0006
-  sun.shadow.normalBias = 0.025
+  sun.shadow.normalBias = 0.035
   sun.shadow.radius = 5
   scene.add(sun, sun.target)
   scene.add(new THREE.HemisphereLight(0xbcd8ff, 0xe8a878, 0.9))

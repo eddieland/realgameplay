@@ -145,10 +145,10 @@ const bare = (parts: Part[], ao = 0.2) => { const g = sculpt(parts, { ao }); g.d
 export const GEO = {
   chunk: () => bare([{ k: 0.1, cell: 0.115, color: 0xffffff, rough: 0.12, sss: 0.8, clear: 1, prims: [ell(0, [0, 0, 0], [0.2, 0.15, 0.17]), ell(0, [0.12, 0.08, 0.03], [0.11, 0.1, 0.1]), ell(0, [-0.1, -0.04, 0.09], [0.1, 0.09, 0.1])] }]),
   drop: () => bare([{ k: 0.08, cell: 0.045, color: 0xffffff, rough: 0.06, sss: 0.3, clear: 1, prims: [ell(0, [0, 0, 0], [0.13, 0.13, 0.13]), cap(0, [0, 0.05, 0], [0, 0.3, 0], 0.1, 0.01)] }]),
-  puddle: () => bare([{ k: 0.14, cell: 0.085, color: 0xffffff, rough: 0.08, sss: 0.7, clear: 1, prims: [ell(0, [0, 0, 0], [0.5, 0.06, 0.45]), ...Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * 6.283 + (i % 2) * 0.2, d = 0.55 + ((i * 7) % 5) * 0.07, r = 0.09 + ((i * 3) % 4) * 0.025; return [cap(0, [Math.cos(a) * 0.35, 0, Math.sin(a) * 0.35], [Math.cos(a) * d, 0, Math.sin(a) * d], 0.05, 0.035), ell(0, [Math.cos(a) * d, 0, Math.sin(a) * d], [r, 0.055, r])] }).flat()] }]),
+  puddle: () => bare([{ k: 0.14, cell: 0.072, color: 0xffffff, rough: 0.08, sss: 0.7, clear: 1, prims: [ell(0, [0, 0, 0], [0.5, 0.06, 0.45]), ...Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * 6.283 + (i % 2) * 0.2, d = 0.55 + ((i * 7) % 5) * 0.07, r = 0.09 + ((i * 3) % 4) * 0.025; return [cap(0, [Math.cos(a) * 0.35, 0, Math.sin(a) * 0.35], [Math.cos(a) * d, 0, Math.sin(a) * d], 0.05, 0.035), ell(0, [Math.cos(a) * d, 0, Math.sin(a) * d], [r, 0.055, r])] }).flat()] }]),
   puff: () => bare([{ k: 0.12, cell: 0.13, color: 0xffffff, rough: 0.8, sss: 0.6, prims: [ell(0, [0, 0, 0], [0.32, 0.3, 0.3]), ell(0, [0.24, 0.06, 0.05], [0.2, 0.19, 0.2]), ell(0, [-0.22, 0.02, 0.08], [0.22, 0.2, 0.2]), ell(0, [0.03, 0.22, -0.03], [0.22, 0.2, 0.22]), ell(0, [0.05, -0.1, 0.2], [0.2, 0.18, 0.18])] }], 0.3),
   heart: () => bare([{ k: 0.07, cell: 0.05, color: 0xff2f62, rough: 0.12, sss: 0.7, clear: 1, prims: both((s) => [cap(0, [0.1 * s, 0.08, 0], [0, -0.14, 0], 0.115, 0.035)]) }]),
   confetti: () => { const g = new THREE.PlaneGeometry(0.13, 0.2, 1, 5), p = g.getAttribute('position'); for (let i = 0; i < p.count; i++) p.setZ(i, 0.05 * Math.sin(p.getY(i) * 16)); g.computeVertexNormals(); return g },
-  pellet: () => new THREE.CapsuleGeometry(0.075, 0.3, 6, 12).rotateX(Math.PI / 2),
+  pellet: () => new THREE.CapsuleGeometry(0.085, 0.2, 8, 18).rotateX(Math.PI / 2),
   shard: () => new RoundedBoxGeometry(0.3, 0.3, 0.3, 1, 0.06),
 }
