@@ -59,4 +59,4 @@ landlord, who turned the water off; the biggest fish.
 - Whose idea is it: the ad’s, the Hand’s, or Milo’s? If nobody’s, cut it.
 - Is the problem one a person could have on a Tuesday? Then the set can be as silly as it likes.
 - Can a stranger say from one picture what went wrong for Milo, and that the Hand is making it worse?
-- All ours: no real ad, game or brand, as everywhere (CLAUDE.md).
+- All ours: no real ad, game or brand, as everywhere (AGENTS.md).

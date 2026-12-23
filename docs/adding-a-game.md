@@ -120,7 +120,7 @@ Gate Rush and Loadout Lane do it the same way (`view.ts` in each); copy the beat
 - [ ] It fits every stage from 9:16 to a tall phone, and survives a resize mid-game.
 - [ ] It stops on `pause` (no timers, no sound) and picks up on `resume`.
 - [ ] Restart starts it over; leaving and coming back leaks nothing (listeners, frames, contexts).
-- [ ] No real game's name, characters or art; no real brands (CLAUDE.md).
+- [ ] No real game's name, characters or art; no real brands (AGENTS.md).
 - [ ] Its shots in `src/games/<slug>/shots.ts` (`export const shots: Shot[]`, each named
       `<slug>-...`; helpers in `scripts/shots.ts`): they play a few seconds and check something
       happened. `pnpm capture <slug>` runs only those.

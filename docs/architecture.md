@@ -1,35 +1,6 @@
-# CLAUDE.md
+# How the code fits together
 
-Guidance for Claude Code (and other agents) working in this repository.
-
-## What this is
-
-realgameplay: playable versions of the fake mobile games from social media ads (run through the
-gates, pull the pins, grab the bigger gun). One site: a launcher, and one page per game under a
-common header. Vite, TypeScript 7, pnpm, no framework: the UI is plain DOM. A game may bring its
-own renderer (canvas 2D, three.js) as a dependency of its own chunk.
-
-**The premise** ([docs/premise.md](docs/premise.md)): the ads themselves are the world. Milo is stuck inside
-them, a giant cursor hand plays him terribly, and you are the first to play him right. Every story, set,
-prop, caption and end card serves it.
-
-## Commands
-
-```bash
-pnpm install
-pnpm dev
-pnpm typecheck
-pnpm test         # node:test through tsx: every src/**/*.test.ts
-pnpm build
-pnpm capture      # after a build: screenshots of every shot, desktop and phone (`pnpm capture gates`: one game's)
-pnpm capture kit  # the art kit's gallery at phone size, with what each scene costs (no `pnpm build` needed)
-pnpm frames gates # after a build: a game at phone size, frame by frame, its own bot playing
-```
-
-pnpm is pinned by `packageManager`. Its settings are in `pnpm-workspace.yaml`: `allowBuilds` must
-name every dependency with an install script, allowed or not. Node 26 (`.nvmrc`).
-
-## Layout
+Read this before you add a file, or when you look for where something lives.
 
 - **src/main.ts** - The single page: `/` is the launcher, `/<slug>` a game. In-site links change the
   page without a reload. `vercel.json` sends every path to `index.html`.
@@ -61,23 +32,3 @@ name every dependency with an install script, allowed or not. Node 26 (`.nvmrc`)
   and open the screenshots in `.captures/`. The site's shots are in it; a game's are in its own
   `shots.ts` (helpers: `scripts/shots.ts`). `scripts/frames.ts` films one game frame by frame.
 - **docs/** - The premise, how to add a game, the art kit, the look, the roadmap. Keep them true when the code changes.
-
-## Rules
-
-- **Genre, not copies.** A game here takes the mechanic the ads share (gates that multiply a crowd,
-  pins that release lava) and makes its own game of it. Never a recreation of a specific game: no
-  real game's name, characters, art, levels, music or sounds, and no logos or footage from real ads.
-  Captions are our own lines in the ad voice. Nothing from a real brand on anything in a game.
-- **A game is a folder.** It touches the shell only through `GameContext`. It cleans up with
-  `ctx.signal` (and `destroy` for what a signal cannot hold). It works in any portrait stage from
-  9:16 to a tall phone, with touch and with a mouse, and pauses when told.
-- **`types.ts` changes additively.** Every game depends on it.
-- **The launcher stays small.** A game's code and its dependencies load only from its `load`
-  (`() => import('./game.ts')`), never from `info.ts`.
-- **Title a pull request in words a player can read**: it goes on the site as it is. Start one a player never
-  sees with `chore:`, `ci:`, `docs:`, `test:`, `refactor:` or `build:`. No commit hash on the site.
-- **Look:** `docs/look.md`. The launcher speaks in the ad voice; the header stays quiet; a game looks
-  like the ad, and is held to the checklist there from phone captures.
-- **The kit's budget:** 300k triangles and 100 draw calls in a busy scene, shadows included
-  (`pnpm capture kit` fails over it). Its characters are the site's own; add to the cast in the kit,
-  not in a game.
