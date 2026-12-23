@@ -152,7 +152,7 @@ export function props(): Bundle {
       blockRed: thin(crate('#ffb14a', '#ff3a4e', '#ffffff', '#ffe0d0'), 1500, 0.02),
       blockGold: thin(crate('#fff27a', '#ff9d00', '#ff2f78', '#ff8ab8'), 1500, 0.02),
       plinth: thin(plinth(), 900, 0.01),
-      coin: thin(coin(), 420, 0.006),
+      coin: thin(coin(), 420, 0.008),
       star: thin(star3(1, 0.5, '#ffffff', GLOW), 120, 0.03),
       splatA: thin(splat(5), 900, 0.02),
       splatB: thin(splat(21), 900, 0.02),
