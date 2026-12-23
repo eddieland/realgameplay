@@ -98,6 +98,7 @@ const mount: MountGame = (ctx) => {
         case 'won': {
           sfx.play('win')
           const { total, score, mult } = e
+          flow.bank(total)
           ending = () => flow.win({ score: total, stars: mult >= 7 ? 3 : mult >= 4 ? 2 : 1, note: `${fmt(score)} × ${mult}`, delay: 0 })
           break
         }

@@ -47,6 +47,9 @@ export interface Flow {
   readonly attempt: number
   /** The first touch: ready becomes running. False if the level was not waiting. */
   begin(): boolean
+  /** Save a win the moment it happens, for a game that acts out an ending before its card: the level
+   *  and the best are safe even if the page closes. `win` still shows the card, and saves nothing twice. */
+  bank(score: number): void
   win(result: Win): void
   lose(result?: Loss): void
   /** The same level from the top (the header's restart). */
@@ -60,9 +63,12 @@ export function levelFlow(ctx: GameContext, options: FlowOptions): Flow {
   let level = saved.level
   let phase: Phase = 'ready'
   let attempt = 1
+  /** The win already saved, and what the card says of it. */
+  let banked: { score: number; before: number; fresh: boolean } | null = null
 
   function load(): void {
     phase = 'ready'
+    banked = null
     ctx.end.hide()
     ctx.header.level(level)
     ctx.header.score(0)
@@ -108,13 +114,18 @@ export function levelFlow(ctx: GameContext, options: FlowOptions): Flow {
       set('running')
       return true
     },
+    bank(points) {
+      if (phase !== 'running' || banked) return
+      const before = saved.best
+      const score = Math.floor(points)
+      banked = { score, before, fresh: saved.won(score) }
+    },
     win(r) {
       if (phase !== 'running') return
+      flow.bank(r.score)
       set('won')
       const cleared = level
-      const before = saved.best
-      const score = Math.floor(r.score)
-      const fresh = saved.won(score)
+      const { score, before, fresh } = banked!
       ctx.header.score(score)
       ctx.end.show({
         won: true,
@@ -153,7 +164,7 @@ export function levelFlow(ctx: GameContext, options: FlowOptions): Flow {
     },
     restart() {
       // After a win the next level is already saved: restart goes on to it rather than back.
-      if (phase === 'won') {
+      if (phase === 'won' || banked) {
         level = saved.level
         attempt = 1
       } else if (phase !== 'ready') attempt += 1
