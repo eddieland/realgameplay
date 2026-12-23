@@ -105,8 +105,8 @@ export class Rig {
     u.uLook.value.set(...e.look); u.uLidU.value.set(e.up[0], e.up[1]); u.uLidL.value = e.low; u.uSlant.value = e.slant; u.uPupil.value = e.pupil; u.uIrisR.value = e.iris; u.uWet.value = e.wet
     u.uEyeS.value.set(...e.eye); u.uMouth.value.set(...e.mouth); u.uMouth2.value.set(e.teeth[0], e.teeth[1], e.tongue, e.square); u.uWob.value = e.wob; u.uTeethN.value = e.teethN
     const k = this.face.browUnit
-    if (this.b.browR) { this.b.browR.position.y += e.brow[0] * k; this.b.browR.rotation.z = e.tilt[0] }
-    if (this.b.browL) { this.b.browL.position.y += e.brow[1] * k; this.b.browL.rotation.z = -e.tilt[1] }
+    if (this.b.browR) { this.b.browR.position.y += e.brow[0] * k; this.b.browR.position.z += Math.max(0, e.brow[0]) * k * 0.45; this.b.browR.rotation.z = e.tilt[0] }
+    if (this.b.browL) { this.b.browL.position.y += e.brow[1] * k; this.b.browL.position.z += Math.max(0, e.brow[1]) * k * 0.45; this.b.browL.rotation.z = -e.tilt[1] }
     this.b.jaw!.position.y -= e.jaw * this.face.jawDrop
   }
   /** Bend an arm (or leg) so its hand is at `target` in root space; it stretches rather than fall short. */

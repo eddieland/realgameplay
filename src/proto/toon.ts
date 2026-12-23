@@ -123,7 +123,7 @@ const MOUTH = /* glsl */ `
     float tw = p.x / m.x;
     float tg = length((p - vec2(m.w*.3, loY - .02)) / vec2(m.x * .62, max(m.y * .52, .001) * m2.z + .0001));
     c = mix(c, mix(vec3(1.,.22,.33), vec3(.75,.05,.2), smoothstep(.3,1.,tg)), (1. - smoothstep(1., 1.+fwidth(tg), tg)) * step(.01, m2.z));
-    float tk = step(abs(tw), .93) * sqrt(max(1. - pow(abs(tw) / .93, 4.), 0.)); float th = upY - m2.x * tk, bh = loY + m2.y * tk * step(abs(tw), .8);
+    float cc = m.z * (tw*tw - .45) + m.w * tw, sh = clamp(.34 - m.z * .5, .06, .7); float th = cc + m.y * sh - m2.x, bh = cc - m.y * (1. - sh) + m2.y;
     float tt = max(step(.001, m2.x) * smoothstep(th - w, th, p.y), step(.001, m2.y) * (1. - smoothstep(bh, bh + w, p.y)));
     float gap = uGap * (1. - smoothstep(.016, .016 + w, abs(p.x - .03))) * step(loY + m2.y, p.y);
     float n = uTeethN; float gr = n > 0. ? 1. - smoothstep(.012, .012 + w, abs(fract(p.x * n + .5) - .5) / n) : 0.;
@@ -148,7 +148,7 @@ const LANE = /* glsl */ `
     diffuseColor.rgb = mix(c, mix(a, b, .5), far * .8); tileRough = mix(.22, .3, ck); }`
 
 export function toy(o: ToyOpts = {}): THREE.MeshPhysicalMaterial {
-  const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.4, clearcoat: o.coat ?? 0.6, clearcoatRoughness: 0.16, envMapIntensity: 0.55 })
+  const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.4, clearcoat: o.coat ?? 0.6, clearcoatRoughness: 0.16, envMapIntensity: o.kind === 'lane' ? 0.22 : 0.55 })
   const kind = o.kind ?? 'plain'
   if (kind === 'mouth' || o.transparent) { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2 }
   m.defines = { ...m.defines, ...(kind === 'eye' ? { EYE: 1 } : kind === 'mouth' ? { MOUTH: 1 } : kind === 'lane' ? { LANE: 1 } : {}) }
@@ -294,8 +294,8 @@ export function studio(r: THREE.WebGLRenderer): THREE.Texture {
 
 /** The key, warm from the front left, and the shade, violet from below. The one shadow is the key's. */
 export function lights(scene: THREE.Scene, map = 2048, reach = 7) {
-  const sun = new THREE.DirectionalLight('#fff1d6', 3.0); sun.castShadow = true; sun.shadow.mapSize.set(map, map); sun.shadow.radius = 4; sun.shadow.normalBias = 0.03; sun.shadow.bias = -0.0004
-  const hemi = new THREE.HemisphereLight('#8fd0ff', '#8a2cff', 0.62)
+  const sun = new THREE.DirectionalLight('#ffefcc', 3.5); sun.castShadow = true; sun.shadow.mapSize.set(map, map); sun.shadow.radius = 4; sun.shadow.normalBias = 0.03; sun.shadow.bias = -0.0004
+  const hemi = new THREE.HemisphereLight('#a5dcff', '#b43cff', 0.55)
   Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 70 })
   scene.add(sun, sun.target, hemi)
   return sun

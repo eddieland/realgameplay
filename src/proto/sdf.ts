@@ -245,7 +245,7 @@ export class Sculpt {
   }
 }
 /** One still form, no bones. */
-export const form = (res: number, make: (s: Sculpt) => void) => { const s = new Sculpt(); s.res = res; s.slack = res * 0.06; make(s); return s.build() }
+export const form = (res: number, make: (s: Sculpt) => void, thin = 1) => { const s = new Sculpt(); s.res = res; s.slack = res * 0.06 * thin; make(s); return s.build() }
 
 export const mix = (a: string, b: string, t: number) => new THREE.Color(a).lerp(new THREE.Color(b), Math.min(1, Math.max(0, t)))
 export const sstep = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }

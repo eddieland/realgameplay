@@ -134,8 +134,8 @@ export function shaker() {
 // ---------------------------------------------------------------- Bits
 export const coinGeo = () => form(0.032, (s) => {
   const R = Math.PI / 2
-  s.layer('#ffb700', [lathe([0, 0, 0], [0.31, 0.31, 0.08], (r, y) => { const w = puck(0.3, 0.065, 0.045)(r, y); return Math.max(w, -(Math.max(r - 0.235, 0.04 - Math.abs(y)) * 0.9)) }, { rot: [R, 0, 0] })], { metal: 0.45, rough: 0.16, ao: 0.5 })
-  s.layer('#fff06a', [raw([0, 0, 0], [0.18, 0.18, 0.08], (x, y, z) => { const a = Math.atan2(x, y), r = Math.hypot(x, y); const f = 0.13 + 0.05 * Math.cos(a * 5); return Math.max(r - f, Math.abs(z) - 0.058) * 0.7 - 0.008 })], { metal: 0.1, rough: 0.2, ao: 0, res: 0.025 })
+  s.layer('#ffbe00', [lathe([0, 0, 0], [0.31, 0.31, 0.08], (r, y) => { return Math.min(puck(0.25, 0.035, 0.02)(r, y), Math.hypot(r - 0.265, y) - 0.066) }, { rot: [R, 0, 0] })], { metal: 0.25, rough: 0.16, ao: 0.5 })
+  s.layer('#fff48a', [raw([0, 0, 0], [0.18, 0.18, 0.08], (x, y, z) => { const a = Math.atan2(x, y), r = Math.hypot(x, y); const f = 0.13 + 0.05 * Math.cos(a * 5); return Math.max(r - f, Math.abs(z) - 0.046) * 0.7 - 0.008 })], { metal: 0.1, rough: 0.2, ao: 0, res: 0.025 })
 })
 export const dropGeo = () => form(0.13, (s) => { s.layer('#ffffff', [ball([0, 0, 0], 0.5, { k: 0.3 }), limb([0, 0, 0], [0, 0, -1.1], 0.42, 0.05, { k: 0.2 })], { rough: 0.08, ao: 0 }) })
 export const puffGeo = () => form(0.16, (s) => { s.layer('#ffffff', [ball([0, 0, 0], 0.62, { k: 0.12 }), ...Array.from({ length: 9 }, (_, i) => { const y = 1 - (2 * (i + 0.5)) / 9, a = i * 2.4, r = Math.sqrt(1 - y * y); return ball([Math.cos(a) * r * 0.55, y * 0.55, Math.sin(a) * r * 0.55], 0.42, { k: 0.1 }) })], { rough: 0.7, ao: 0.6 }) })
@@ -167,11 +167,11 @@ export const broccoliGeo = (seed: number) => form(0.2, (s) => {
   for (let i = 0; i < N; i++) { const y = 1 - (1.35 * (i + 0.5)) / N, a = i * 2.4 + seed, r = Math.sqrt(1 - y * y); p.push(ball([Math.cos(a) * r * 1.12, 2.35 + y * 0.95, Math.sin(a) * r * 1.12], 0.5 + 0.09 * Math.sin(i * 3.1 + seed), { k: 0.07 })) }
   s.layer((_x, y) => mix('#007a3d', '#4bea2c', sstep(1.5, 3.5, y)), [ball([0, 2.35, 0], 0.98, { k: 0.07 }), ...p], { rough: 0.45, disp: (x, y, z) => 0.03 * Math.sin(x * 11) * Math.sin(y * 11) * Math.sin(z * 11) })
   s.layer((_x, y) => mix('#a9e34a', '#d9ff7a', sstep(0, 1.6, y)), [limb([0, -0.2, 0], [0, 1.0, 0], 0.42, 0.34, { k: 0.2 }), ...[0, 1, 2, 3].map((i) => limb([0, 0.9, 0], [Math.cos(i * 1.57 + seed) * 0.85, 1.85, Math.sin(i * 1.57 + seed) * 0.85], 0.24, 0.24, { k: 0.18 }))], { rough: 0.4 })
-})
+}, 2.6)
 export const carrotGeo = () => form(0.13, (s) => {
   s.layer((_x, y) => mix('#ff4d00', '#ff9a1f', sstep(0, 1.6, y)), [lathe([0, 0.7, 0], [0.75, 1.05, 0.75], (r, y) => { const R = 0.62 + (y + 0.2) * 0.12 - Math.max(0, y - 0.55) ** 2 * 1.1; return Math.max(r - R + 0.035 * Math.max(0, Math.sin(y * 13)), y - 0.95) * 0.75 - 0.05 })], { rough: 0.25 })
   s.layer((_x, y) => mix('#009a4e', '#7dff3a', sstep(1.6, 3, y)), [0, 1, 2, 3, 4, 5, 6].map((i) => { const a = i * 0.9, r = i ? 0.75 : 0.1; return tube([[Math.cos(a) * 0.1, 1.5, Math.sin(a) * 0.1, 0.12], [Math.cos(a) * r * 0.55, 2.2, Math.sin(a) * r * 0.55, 0.19], [Math.cos(a) * r, 2.75 - (i ? 0.2 : -0.2), Math.sin(a) * r, 0.05]], { k: 0.05 }) }), { rough: 0.35 })
-})
+}, 2.4)
 export const cloudGeo = () => form(0.42, (s) => {
   s.layer((_x, y) => mix('#ffb3dc', '#ffffff', sstep(-0.9, 0.7, y)), [[-2.3, -0.3, 0.8], [-1.2, 0.25, 1.15], [0.2, 0.55, 1.45], [1.6, 0.1, 1.1], [2.6, -0.35, 0.7]].map(([x, y, r]) => ball([x!, y!, 0], [r!, r! * 0.95, r! * 0.8], { k: 0.25 })).concat([box([0, -1.6, 0], [4, 0.75, 2], 0.1, { sub: true, k: 0.3 })]), { rough: 0.8, ao: 0.5 })
 })

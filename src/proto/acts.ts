@@ -8,7 +8,7 @@ export const M = {
   panic: E({ up: [0, 0], eye: [1.2, 1.12], pupil: 0.1, iris: 0.27, brow: [1.0, 1.15], tilt: [0.5, 0.55], mouth: [0.8, 1.02, -0.22, 0.03], teeth: [0.17, 0.11], tongue: 0.95, jaw: 1.25, wob: 0.8, square: 0.35 }),
   grit: E({ up: [0.3, 0.26], low: 0.22, slant: 0.8, pupil: 0.24, brow: [-0.35, -0.3], tilt: [-0.42, -0.42], mouth: [0.74, 0.42, 0.22, 0.12], teeth: [0.21, 0.2], square: 0.7, teethN: 5 }),
   smug: E({ up: [0.5, 0.36], pupil: 0.3, look: [0.3, 0.05], brow: [-0.15, 0.75], tilt: [-0.12, 0.15], mouth: [0.5, 0.14, 0.24, 0.3], teeth: [0.11, 0] }),
-  joy: E({ up: [0.02, 0.02], low: 0.42, pupil: 0.36, iris: 0.66, brow: [0.65, 0.75], tilt: [0.12, 0.12], mouth: [0.82, 0.8, 0.62, 0], teeth: [0.19, 0], tongue: 1, jaw: 0.65 }),
+  joy: E({ up: [0.02, 0.02], low: 0.42, pupil: 0.36, iris: 0.66, brow: [0.65, 0.75], tilt: [0.12, 0.12], mouth: [0.76, 0.86, 0.36, 0.02], teeth: [0.15, 0], tongue: 1.1, jaw: 0.75, square: 0.1 }),
   heartbreak: E({ up: [0.2, 0.2], low: 0.1, slant: -0.85, pupil: 0.44, iris: 0.72, look: [0, 0.2], wet: 1, brow: [0.45, 0.45], tilt: [0.62, 0.62], mouth: [0.46, 0.17, -0.62, 0], teeth: [0, 0.07], wob: 1, jaw: 0.2 }),
   dead: E({ up: [0.55, 0.42], pupil: 0.2, iris: 0.5, look: [0.1, 0.3], brow: [0.1, 0.3], tilt: [0.4, 0.2], mouth: [0.36, 0.0, -0.4, 0.1] }),
 }

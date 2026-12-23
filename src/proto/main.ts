@@ -9,7 +9,7 @@ const stage = document.getElementById('stage')!
 const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
 const W = stage.clientWidth, H = stage.clientHeight
 r.setPixelRatio(Math.min(2, devicePixelRatio)); r.setSize(W, H)
-r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.05
+r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.12
 r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap
 shared.uRes.value.set(W, H)
 stage.appendChild(r.domElement)

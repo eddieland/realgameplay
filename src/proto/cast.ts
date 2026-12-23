@@ -4,7 +4,7 @@ import { type Prim, Sculpt, ball, both, box, form, lathe, limb, mix, puck, raw, 
 import { Rig } from './rig.ts'
 import { crowdDepth, ink, toy } from './toon.ts'
 
-const C = { skin: '#ffbe95', blush: '#ff6a63', hair: '#ff1f7d', hairTip: '#ff7ac0', coat: '#ffd800', coatLo: '#ffb000', white: '#fff8ea', teal: '#00c2c7', blue: '#1668ff', boot: '#ff3b30' }
+const C = { skin: '#ffbe95', blush: '#ff6a63', hair: '#ff1f7d', hairTip: '#ff7ac0', coat: '#ffe100', coatLo: '#ffc000', white: '#fff8ea', teal: '#00c2c7', blue: '#1668ff', boot: '#ff3b30' }
 
 // ---------------------------------------------------------------- Midge Mustard
 export function midge(): Rig {
@@ -213,7 +213,7 @@ export function brenda(): Rig {
 // ---------------------------------------------------------------- The Skillets
 export const GOON = { uShoulder: { value: new THREE.Vector3(0.3, 0.46, 0) }, uHip: { value: new THREE.Vector3(0.14, 0.2, 0) } }
 function goonSculpt(mood: 'mean' | 'scared', lod: number) {
-  const s = new Sculpt(); s.res = 0.036; s.lod = lod; s.slack = 0.0035
+  const s = new Sculpt(); s.res = 0.036; s.lod = lod; s.slack = 0.0065
   s.bone('armL', 'root', [0.3, 0.46, 0]).bone('armR', 'root', [-0.3, 0.46, 0]).bone('legL', 'root', [0.14, 0.2, 0]).bone('legR', 'root', [-0.14, 0.2, 0]).bone('pan', 'root', [0, 0.8, 0])
   const mean = mood === 'mean'
   s.layer((_x, y) => mix('#d4103f', '#ff4a35', sstep(0.15, 0.7, y)), [
@@ -239,8 +239,7 @@ function goonSculpt(mood: 'mean' | 'scared', lod: number) {
     s.layer('#fff4d6', [box([-0.05, 0.565, 0.32], [0.032, 0.035, 0.02], 0.014)], { res: 0.012, ao: 0 })
   }
   // The saucepan helmet, handle and all.
-  s.layer('#9fc4ff', [lathe([0, 0.92, -0.02], [0.36, 0.17, 0.36], (r, y) => { const R = 0.315 - y * 0.12; return puck(R, 0.15, 0.05)(r, y) }, { bone: 'pan', rot: [-0.12, 0, 0.1] }), limb([-0.3, 0.92, -0.1], [-0.4, 0.95, -0.16], 0.03, 0.03, { bone: 'pan', k: 0.02 })], { metal: 0.65, rough: 0.2, res: 0.034 })
-  s.layer('#cfe2ff', [ring([0, 0.795, -0.03], 0.335, 0.028, { bone: 'pan', rot: [-0.12, 0, 0.1] })], { metal: 0.6, rough: 0.2, res: 0.026 })
+  s.layer('#9fc4ff', [lathe([0, 0.92, -0.02], [0.36, 0.17, 0.36], (r, y) => { const R = 0.315 - y * 0.12; return puck(R, 0.15, 0.05)(r, y) }, { bone: 'pan', rot: [-0.12, 0, 0.1] }), ring([0, 0.795, -0.03], 0.325, 0.03, { bone: 'pan', k: 0.03, rot: [-0.12, 0, 0.1] }), limb([-0.3, 0.92, -0.1], [-0.4, 0.95, -0.16], 0.03, 0.03, { bone: 'pan', k: 0.02 })], { metal: 0.65, rough: 0.2, res: 0.034 })
   s.layer('#ffb800', [limb([-0.42, 0.955, -0.17], [-0.72, 1.03, -0.33], 0.05, 0.062, { bone: 'pan' })], { rough: 0.2 })
   // Neckerchief, and a wooden spoon in one fist.
   s.layer('#1f6bff', [ring([0, 0.33, 0.02], 0.27, 0.05, { rz: 0.24 }), limb([0.0, 0.31, 0.28], [0.07, 0.2, 0.31], 0.035, 0.055, { k: 0.02 })], { rough: 0.4 })
