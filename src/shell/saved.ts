@@ -36,6 +36,16 @@ export function savedProgress(slug: string): { level: number; best: number } {
   return { level: whole(read<unknown>(`${slug}:level`, 1), 1), best: whole(read<unknown>(`${slug}:best`, 0), 0) }
 }
 
+/** When the newest change was made that the visitor has been shown (`src/changelog/door.ts`); '' before a first visit. */
+export const news = {
+  get seen(): string {
+    return String(read<unknown>('news', ''))
+  },
+  set seen(value: string) {
+    write('news', value)
+  },
+}
+
 /** Sound is one switch for every game, kept between visits. */
 export const sound = {
   get muted(): boolean {

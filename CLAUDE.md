@@ -35,6 +35,12 @@ name every dependency with an install script, allowed or not. Node 26 (`.nvmrc`)
   page without a reload. `vercel.json` sends every path to `index.html`.
 - **src/router.ts** - Paths to pages, and the slugs a game may not take.
 - **src/launcher/** - The launcher (`home.ts`): the hero and one card per game; the missing page.
+- **src/changelog/** - What changed for a player, in the ad voice: a starburst in the launcher's top bar
+  (`door.ts`) opens "WE ACTUALLY UPDATED IT" (`updates.ts`, loaded when pressed). `plugin.ts` makes the words
+  when the site is built, from the titles of merged pull requests (the rest of a shallow clone is
+  fetched, as this repo is public; no git, no starburst). `overrides.json`, by pull request number, says
+  it better where a title does not speak to a player, or leaves it out with `null`; an entry can be
+  written before its pull request merges. The dot is what is newer than `realgameplay:news`.
 - **src/shell/** - Everything around a game. `types.ts` is the contract (`GameInfo`, `GameModule`,
   `MountGame`, `GameContext`); `play.ts` a game's page (header, stage, help sheet, restart, sound, pausing);
   `header.ts` the common header; `endcard.ts` the end card (`ctx.end`); `placeholder.ts` the page
@@ -68,6 +74,8 @@ name every dependency with an install script, allowed or not. Node 26 (`.nvmrc`)
 - **`types.ts` changes additively.** Every game depends on it.
 - **The launcher stays small.** A game's code and its dependencies load only from its `load`
   (`() => import('./game.ts')`), never from `info.ts`.
+- **Title a pull request in words a player can read**: it goes on the site as it is. Start one a player never
+  sees with `chore:`, `ci:`, `docs:`, `test:`, `refactor:` or `build:`. No commit hash on the site.
 - **Look:** `docs/look.md`. The launcher speaks in the ad voice; the header stays quiet; a game looks
   like the ad, and is held to the checklist there from phone captures.
 - **The kit's budget:** 300k triangles and 100 draw calls in a busy scene, shadows included
