@@ -214,7 +214,8 @@ function net(part: Part, field: Field, occ: Field, aoR: number, out: Raw): void 
 }
 
 /** Mesh parts into one geometry. `occluders` are more parts that darken these without being drawn. */
-export function sculpt(parts: Part[], o: { ao?: number; occluders?: Part[] } = {}): THREE.BufferGeometry {
+export function sculpt(parts: Part[], o: { ao?: number; occluders?: Part[]; lod?: number } = {}): THREE.BufferGeometry {
+  if (o.lod) parts = parts.map((p) => ({ ...p, cell: p.cell * o.lod! }))
   const raw: Raw = { pos: [], nor: [], col: [], mat: [], si: [], sw: [], idx: [] }
   const all = [...parts, ...(o.occluders ?? [])].map((p) => {
     const f = fieldOf(p)

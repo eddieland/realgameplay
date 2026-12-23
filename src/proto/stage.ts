@@ -26,7 +26,7 @@ export function makeStage(host: HTMLElement): Stage {
   const scene = new THREE.Scene()
   scene.environment = studio(renderer)
   scene.environmentIntensity = 0.62
-  scene.fog = new THREE.Fog(0xffc9a0, 26, 95)
+  scene.fog = new THREE.Fog(0xffc48a, 38, 190)
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 260)
   scene.add(camera)
   const sun = new THREE.DirectionalLight(0xfff0d8, 2.7)

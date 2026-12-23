@@ -48,3 +48,5 @@ export function castShot(st: Stage, q: URLSearchParams): void {
     st.draw()
   })
 }
+
+export function lineup(_st: Stage, _host: HTMLElement): void {}

@@ -20,6 +20,8 @@ export type Pose = {
   hand: [V, V]; handR: [V, V]; elbow: [V, V]; curl: [number, number]; handS: [number, number]
   foot: [V, V]; footR: [number, number]; knee: [V, V]
   extra: Record<string, V>
+  /** Where the fingers point, if not along the forearm. */
+  point?: [V | null, V | null]
 }
 
 export const BONES = ['hips', 'chest', 'head', 'jaw', 'cheekL', 'cheekR', 'armL', 'foreL', 'handL', 'fingL', 'armR', 'foreR', 'handR', 'fingR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR'] as const
@@ -129,6 +131,8 @@ export class Biped {
       const rel = (fore.userData.q as THREE.Quaternion).clone().invert().multiply(h.userData.q as THREE.Quaternion)
       const hr = p.handR[i]!
       h.quaternion.copy(fore.quaternion).multiply(rel).multiply(quat([hr[0], hr[1] * f, hr[2] * f]))
+      const pt = p.point?.[i]
+      if (pt) h.quaternion.setFromUnitVectors(v3(m(j.knuckle)).sub(v3(m(j.wrist))).normalize(), v3(pt).normalize()).multiply(h.userData.q as THREE.Quaternion).multiply(quat([hr[0], hr[1] * f, hr[2] * f]))
       h.scale.setScalar(p.handS[i]!)
       by[`fing${side}`]!.rotation.set(0, 0, -f * p.curl[i]!)
       const so = H.clone().add(off(j.hips, m(j.socket), hq))

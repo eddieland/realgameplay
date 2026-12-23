@@ -30,7 +30,7 @@ function leaf(b: number, at: V, len: number, w: number, tilt: number, turn: numb
   const p = new THREE.Vector3()
   const col = (k: number) => (u: number, v: number) => mixc(c[0], c[1], (0.15 + v * 0.75) * k + (Math.abs(u) < 0.2 ? 0.35 : 0) - 0.12 * Math.abs(u)).clone()
   return sheet({
-    bone: b, nu: 10, nv: 16, thick: w * 0.16, rough: 0.38, sss: 0.6, clear: 0.6, out: col(1), in: col(0.7),
+    bone: b, nu: len < 0.7 ? 4 : 10, nv: len < 0.7 ? 8 : 16, thick: w * 0.16, rough: 0.38, sss: 0.6, clear: 0.6, out: col(1), in: col(0.7),
     at: (u, v) => {
       const W = w * (v < 0.22 ? 0.16 + 0.1 * v : 0.18 + 0.82 * Math.sin(Math.PI * Math.min(1, (v - 0.22) / 0.78) ** 0.62) ** 0.75) * (v > 0.995 ? 0.05 : 1)
       const a = bow * v * 1.6, y = (len * Math.sin(a || 1e-4)) / (bow * 1.6 || 1e-4), z = (len * (1 - Math.cos(a))) / (bow * 1.6 || 1e-4)
@@ -99,7 +99,7 @@ export function makeClem(): Actor {
   const hairC = (x: number, y: number, z: number) => mixc(0xf2480a, 0xffa42c, ss(1.35, 2.2, y + 0.25 * z) * 0.75 + 0.09 * Math.sin(x * 30 + y * 7) + ss(-0.6, -1.15, z) * 0.5)
   const st = { k: 0.03 }
   const hair: Part = {
-    k: 0.05, cell: 0.027, color: hairC, rough: 0.38, clear: 0.6, sss: 0.35,
+    k: 0.05, cell: 0.034, color: hairC, rough: 0.38, clear: 0.6, sss: 0.35,
     prims: [
       ell(H, [0, 1.65, -0.07], [0.505, 0.46, 0.47]), ell(H, [0, 1.42, 0.5], [0.45, 0.47, 0.42], undefined, { sub: true, k: 0.05 }),
       // the big sweep over the forehead, in fat locks that fan out from the parting
@@ -123,7 +123,7 @@ export function makeClem(): Actor {
   // puffer jacket: fat rings round the body and down the sleeves
   const ring = (t: number) => -0.02 * Math.sqrt(Math.abs(Math.sin(t)))
   const jacket: Part = {
-    k: 0.06, cell: 0.026, color: (x, y) => mixc(0x0089b8, 0x16d6d2, ss(0.55, 1.05, y + Math.abs(x) * 0.2)), rough: 0.36, clear: 0.8,
+    k: 0.06, cell: 0.03, color: (x, y) => mixc(0x0089b8, 0x16d6d2, ss(0.55, 1.05, y + Math.abs(x) * 0.2)), rough: 0.36, clear: 0.8,
     disp: (x, y) => (Math.abs(x) > 0.27 && y > 0.6 ? ring(((Math.abs(x) - 0.27) * 0.72 - (y - 0.93) * 0.7) * 27) : ring((y - 0.56) * 25)),
     prims: [
       ell(bi('chest'), [0, 0.86, 0], [0.255, 0.22, 0.2]), ell(bi('hips'), [0, 0.68, 0.01], [0.27, 0.17, 0.22]),
@@ -138,25 +138,25 @@ export function makeClem(): Actor {
     })
   }
   const cream: Part = {
-    k: 0.04, cell: 0.026, color: 0xfff0d2, rough: 0.75, sss: 0.5,
+    k: 0.04, cell: 0.032, color: 0xfff0d2, rough: 0.75, sss: 0.5,
     prims: [...wool(bi('chest'), [0, 1.02, -0.01], 0.185, 0.078, 11, [0.38, 0, 0]), ...both((s) => wool(bi(s > 0 ? 'foreL' : 'foreR'), [0.515 * s, 0.675, 0], 0.095, 0.06, 9, [0, 0, 0.785 * s]))],
   }
   const skin: Part = {
     k: 0.04, cell: 0.024, color: SKIN, rough: 0.48, sss: 1, clear: 0.22,
     prims: [cap(bi('chest'), [0, 0.98, -0.02], [0, 1.18, -0.06], 0.11, 0.12), ...both((s) => [...hand(s, j.wrist, j.knuckle, 0.098), cap(bi(s > 0 ? 'thighL' : 'thighR'), [0.13 * s, 0.5, 0], [0.14 * s, 0.31, 0], 0.085, 0.075)])],
   }
-  const shorts: Part = { k: 0.05, cell: 0.028, color: 0x5a2bb8, rough: 0.6, clear: 0.2, prims: [ell(bi('hips'), [0, 0.53, 0], [0.235, 0.12, 0.2]), ...both((s) => [cap(bi(s > 0 ? 'thighL' : 'thighR'), [0.13 * s, 0.5, 0], [0.14 * s, 0.4, 0], 0.12, 0.125)])] }
-  const socks: Part = { k: 0.02, cell: 0.024, color: 0xffffff, metal: -3, rough: 0.7, prims: both((s) => [cap(bi(s > 0 ? 'shinL' : 'shinR'), [0.14 * s, 0.3, 0], [0.15 * s, 0.16, 0], 0.082, 0.085)]) }
-  const boots: Part = { k: 0.06, cell: 0.026, color: (_x, y) => mixc(0xe01e3c, 0xff5a4a, ss(0.05, 0.25, y)), rough: 0.28, clear: 1, prims: both((s) => { const b = bi(s > 0 ? 'footL' : 'footR'); return [ell(b, [0.155 * s, 0.13, 0.12], [0.125, 0.105, 0.17]), ell(b, [0.15 * s, 0.14, -0.02], [0.11, 0.11, 0.12]), torus(b, [0.15 * s, 0.215, -0.01], 0.085, 0.035, undefined, { k: 0.02 })] }) }
-  const soles: Part = { k: 0.01, cell: 0.026, color: 0xfff4e2, rough: 0.5, clear: 0.4, prims: both((s) => { const b = bi(s > 0 ? 'footL' : 'footR'); return [box(b, [0.155 * s, 0.05, 0.06], [0.135, 0.055, 0.225], 0.054), ell(b, [0.155 * s, 0.05, 0.13], [0.15, 0.055, 0.19])] }) }
+  const shorts: Part = { k: 0.05, cell: 0.036, color: 0x5a2bb8, rough: 0.6, clear: 0.2, prims: [ell(bi('hips'), [0, 0.53, 0], [0.235, 0.12, 0.2]), ...both((s) => [cap(bi(s > 0 ? 'thighL' : 'thighR'), [0.13 * s, 0.5, 0], [0.14 * s, 0.4, 0], 0.12, 0.125)])] }
+  const socks: Part = { k: 0.02, cell: 0.034, color: 0xffffff, metal: -3, rough: 0.7, prims: both((s) => [cap(bi(s > 0 ? 'shinL' : 'shinR'), [0.14 * s, 0.3, 0], [0.15 * s, 0.16, 0], 0.082, 0.085)]) }
+  const boots: Part = { k: 0.06, cell: 0.034, color: (_x, y) => mixc(0xe01e3c, 0xff5a4a, ss(0.05, 0.25, y)), rough: 0.28, clear: 1, prims: both((s) => { const b = bi(s > 0 ? 'footL' : 'footR'); return [ell(b, [0.155 * s, 0.13, 0.12], [0.125, 0.105, 0.17]), ell(b, [0.15 * s, 0.14, -0.02], [0.11, 0.11, 0.12]), torus(b, [0.15 * s, 0.215, -0.01], 0.085, 0.035, undefined, { k: 0.02 })] }) }
+  const soles: Part = { k: 0.01, cell: 0.034, color: 0xfff4e2, rough: 0.5, clear: 0.4, prims: both((s) => { const b = bi(s > 0 ? 'footL' : 'footR'); return [box(b, [0.155 * s, 0.05, 0.06], [0.135, 0.055, 0.225], 0.054), ell(b, [0.155 * s, 0.05, 0.13], [0.15, 0.055, 0.19])] }) }
   const pk = B('pack')
-  const pack: Part = { k: 0.05, cell: 0.028, color: (_x, y) => mixc(0xff9d00, 0xffd52e, ss(0.6, 1.05, y)), rough: 0.36, clear: 0.8, prims: [box(pk, [0, 0.8, -0.33], [0.24, 0.23, 0.14], 0.11), ell(pk, [0, 0.68, -0.47], [0.17, 0.1, 0.07])] }
+  const pack: Part = { k: 0.05, cell: 0.036, color: (_x, y) => mixc(0xff9d00, 0xffd52e, ss(0.6, 1.05, y)), rough: 0.36, clear: 0.8, prims: [box(pk, [0, 0.8, -0.33], [0.24, 0.23, 0.14], 0.11), ell(pk, [0, 0.68, -0.47], [0.17, 0.1, 0.07])] }
   const flap: Part = { k: 0.03, cell: 0.026, color: 0xff4f5e, rough: 0.36, clear: 0.8, prims: [box(pk, [0, 1.0, -0.34], [0.25, 0.075, 0.165], 0.07), ...both((s) => [cap(pk, [0.15 * s, 1.0, -0.47], [0.15 * s, 0.86, -0.49], 0.03, 0.03, { k: 0.02 }), ...curl(bi('chest'), [[0.15 * s, 0.7, -0.18, 0.03], [0.17 * s, 0.98, 0.02, 0.032], [0.16 * s, 0.86, 0.2, 0.032], [0.17 * s, 0.66, 0.16, 0.03]], 8, { k: 0.01 })])] }
   const paw: Part = { k: 0.01, cell: 0.017, color: 0xfff4e2, rough: 0.35, clear: 0.8, prims: [ell(pk, [0, 0.78, -0.49], [0.062, 0.05, 0.03]), ...[[-0.075, 0.835], [-0.03, 0.868], [0.03, 0.868], [0.075, 0.835]].map(([x, y]) => ell(pk, [x!, y!, -0.485], [0.024, 0.03, 0.025]))] }
   const zip: Part = { k: 0.01, cell: 0.02, color: 0xffd21f, rough: 0.3, clear: 1, prims: [...chain([bi('chest'), bi('hips')], [[0, 0.98, 0.2, 0.012], [0, 0.82, 0.235, 0.012], [0, 0.62, 0.245, 0.012]]), ell(bi('chest'), [0, 0.9, 0.235], [0.024, 0.036, 0.02])] }
 
   const headGeo = sculpt([head], { occluders: [hair], ao: 0.22 })
-  const bodyGeo = sculpt([hair, tie, jacket, cream, skin, shorts, socks, boots, soles, pack, flap, paw, zip], { occluders: [head], ao: 0.2 })
+  const bodyGeo = sculpt([hair, tie, jacket, cream, skin, shorts, socks, boots, soles, pack, flap, paw, zip], { occluders: [head], ao: 0.2, lod: 1.15 })
   const hf = fieldOf(head)
   const f = a.addFace({
     unit: U, zAt: heightmap(hf, -0.45, 0.45, 0.98, 1.95, 0.7), front: 0.2, mouth: [0, my], jaw: { at: j.jaw, drop: 0.115 }, weights,
@@ -294,28 +294,28 @@ function beetGeo(shock: boolean): THREE.BufferGeometry {
   // Bones 0-4 here are body, left arm, right arm, left leg, right leg: they become `aLimb`.
   const [mr, mc]: [V, V] = shock ? [[0.11, 0.13, 0.12], [0, 0.52, 0.34]] : [[0.2, 0.085, 0.12], [0, 0.545, 0.345]]
   const body: Part = {
-    k: 0.12, cell: 0.036, rough: 0.34, sss: 0.7, clear: 0.7, color: (_x, y) => mixc(0xc0104e, 0xff3a72, ss(0.4, 0.85, y)),
+    k: 0.12, cell: 0.066, rough: 0.34, sss: 0.7, clear: 0.7, color: (_x, y) => mixc(0xc8108a, 0xff48a6, ss(0.4, 0.88, y)),
     prims: [ell(0, [0, 0.55, 0], [0.37, 0.34, 0.33]), ell(0, [0, 0.82, -0.01], [0.28, 0.23, 0.25]), ell(0, [0, 0.67, 0.34], [0.075, 0.06, 0.08], undefined, { k: 0.04 }), ell(0, mc, mr, undefined, { sub: true, k: 0.03 })],
   }
-  const throat: Part = { k: 0.01, cell: 0.03, color: 0x4a0424, rough: 0.6, prims: [ell(0, [0, mc[1], 0.2], [mr[0] * 1.12, mr[1] * 1.15, 0.1])] }
-  const tongue: Part = { k: 0.02, cell: 0.026, color: 0xff7a9c, rough: 0.4, sss: 1, prims: [ell(0, [0.02, mc[1] - mr[1] * 0.72, 0.27], [mr[0] * 0.55, mr[1] * 0.4, 0.07])] }
+  const throat: Part = { k: 0.01, cell: 0.055, color: 0x4a0a3a, rough: 0.6, prims: [ell(0, [0, mc[1], 0.2], [mr[0] * 1.12, mr[1] * 1.15, 0.1])] }
+  const tongue: Part = { k: 0.02, cell: 0.05, color: 0xff7a9c, rough: 0.4, sss: 1, prims: [ell(0, [0.02, mc[1] - mr[1] * 0.72, 0.27], [mr[0] * 0.55, mr[1] * 0.4, 0.07])] }
   // Beatniks wear stripes.
-  const jersey: Part = { k: 0.05, cell: 0.03, color: 0xffffff, metal: -1, rough: 0.6, clear: 0.15, prims: [ell(0, [0, 0.42, -0.005], [0.375, 0.245, 0.345]), ell(0, [0, 0.76, 0.1], [0.55, 0.265, 0.55], [-0.12, 0, 0], { sub: true, k: 0.02 })] }
-  const sleeves: Part = { k: 0.03, cell: 0.03, color: 0xffffff, metal: -2, rough: 0.6, clear: 0.15, prims: both((s) => chain(s > 0 ? 1 : 2, [[0.3 * s, 0.5, 0, 0.09], [0.42 * s, 0.42, 0.03, 0.078]])) }
-  const limbs: Part = { k: 0.04, cell: 0.036, color: (_x, y) => mixc(0x9c0a4e, 0xf0286a, ss(0.1, 0.6, y)), rough: 0.36, sss: 0.7, clear: 0.6, soft: 0.01, prims: [...both((s) => [...chain(s > 0 ? 1 : 2, [[0.42 * s, 0.42, 0.03, 0.06], [0.5 * s, 0.36, 0.06, 0.09]]), cap(s > 0 ? 1 : 2, [0.5 * s, 0.38, 0.09], [0.46 * s, 0.36, 0.17], 0.045, 0.04), cap(s > 0 ? 3 : 4, [0.15 * s, 0.26, 0], [0.16 * s, 0.1, 0], 0.075, 0.07)])] }
-  const shoes: Part = { k: 0.04, cell: 0.036, color: 0x2b1266, rough: 0.25, clear: 1, prims: both((s) => [ell(s > 0 ? 3 : 4, [0.165 * s, 0.065, 0.05], [0.1, 0.07, 0.15])]) }
-  const goatee: Part = { k: 0.02, cell: 0.026, color: 0x5a0838, rough: 0.5, clear: 0.3, prims: curl(0, [[0, 0.41, 0.33, 0.035], [0, 0.34, 0.39, 0.026], [0.03, 0.29, 0.42, 0.006]], 4) }
-  const eyes: Part = { k: 0.01, cell: 0.027, color: 0xfffbe6, rough: 0.15, clear: 1, prims: both((s) => [ell(0, [0.13 * s, 0.77, 0.225], shock ? [0.135, 0.165, 0.09] : [0.125, 0.125, 0.09])]) }
-  const pupils: Part = { k: 0.005, cell: 0.02, color: 0x16061f, rough: 0.1, clear: 1, prims: both((s) => (shock ? [ell(0, [0.125 * s, 0.77, 0.305], [0.03, 0.035, 0.018])] : [ell(0, [0.105 * s, 0.75, 0.302], [0.05, 0.055, 0.02])])) }
+  const jersey: Part = { k: 0.05, cell: 0.056, color: 0xffffff, metal: -1, rough: 0.6, clear: 0.15, prims: [ell(0, [0, 0.42, -0.005], [0.375, 0.245, 0.345]), ell(0, [0, 0.76, 0.1], [0.55, 0.265, 0.55], [-0.12, 0, 0], { sub: true, k: 0.02 })] }
+  const sleeves: Part = { k: 0.03, cell: 0.05, color: 0xffffff, metal: -2, rough: 0.6, clear: 0.15, prims: both((s) => chain(s > 0 ? 1 : 2, [[0.3 * s, 0.5, 0, 0.09], [0.42 * s, 0.42, 0.03, 0.078]])) }
+  const limbs: Part = { k: 0.04, cell: 0.056, color: (_x, y) => mixc(0xa00a78, 0xff2f98, ss(0.1, 0.6, y)), rough: 0.36, sss: 0.7, clear: 0.6, soft: 0.01, prims: [...both((s) => [...chain(s > 0 ? 1 : 2, [[0.42 * s, 0.42, 0.03, 0.06], [0.5 * s, 0.36, 0.06, 0.09]]), cap(s > 0 ? 1 : 2, [0.5 * s, 0.38, 0.09], [0.46 * s, 0.36, 0.17], 0.045, 0.04), cap(s > 0 ? 3 : 4, [0.15 * s, 0.26, 0], [0.16 * s, 0.1, 0], 0.075, 0.07)])] }
+  const shoes: Part = { k: 0.04, cell: 0.06, color: 0x2b1266, rough: 0.25, clear: 1, prims: both((s) => [ell(s > 0 ? 3 : 4, [0.165 * s, 0.065, 0.05], [0.1, 0.07, 0.15])]) }
+  const goatee: Part = { k: 0.02, cell: 0.036, color: 0x6a0a58, rough: 0.5, clear: 0.3, prims: curl(0, [[0, 0.41, 0.33, 0.035], [0, 0.34, 0.39, 0.026], [0.03, 0.29, 0.42, 0.006]], 4) }
+  const eyes: Part = { k: 0.01, cell: 0.046, color: 0xfffbe6, rough: 0.15, clear: 1, prims: both((s) => [ell(0, [0.13 * s, 0.77, 0.225], shock ? [0.135, 0.165, 0.09] : [0.125, 0.125, 0.09])]) }
+  const pupils: Part = { k: 0.005, cell: 0.03, color: 0x16061f, rough: 0.1, clear: 1, prims: both((s) => (shock ? [ell(0, [0.125 * s, 0.77, 0.305], [0.03, 0.035, 0.018])] : [ell(0, [0.105 * s, 0.75, 0.302], [0.05, 0.055, 0.02])])) }
   const teeth: Part = {
-    k: 0.004, cell: 0.02, color: 0xfff6d8, rough: 0.2, clear: 1,
+    k: 0.004, cell: 0.03, color: 0xfff6d8, rough: 0.2, clear: 1,
     prims: shock ? [box(0, [0.035, 0.625, 0.315], [0.045, 0.045, 0.026], 0.018)] : [[0.13, 0.036, 0.03], [0.048, 0.044, 0.04], [-0.04, 0.036, 0.028], [-0.12, 0.038, 0.046]].map(([x, w, h]) => box(0, [x!, 0.6 - h! * 0.6, 0.325 - x! * x! * 1.2], [w!, h!, 0.024], 0.018)),
   }
-  const lids: Part = { k: 0.02, cell: 0.028, color: 0x5a0838, rough: 0.35, clear: 0.6, prims: both((s) => (shock ? [cap(0, [0.05 * s, 1.0, 0.2], [0.2 * s, 0.96, 0.18], 0.03, 0.022)] : [cap(0, [0.03 * s, 0.83, 0.31], [0.24 * s, 0.94, 0.2], 0.052, 0.038)])) }
-  const beret: Part = { k: 0.05, cell: 0.036, color: (_x, y) => mixc(0x170a4a, 0x3f22b0, ss(0.95, 1.12, y)), rough: 0.5, clear: 0.35, prims: [ell(0, [0.06, 1.05, -0.03], [0.33, 0.085, 0.3], [0.1, 0, -0.22]), torus(0, [0.0, 0.985, 0], 0.2, 0.045, [0.1, 0, -0.16]), cap(0, [0.08, 1.1, -0.03], [0.1, 1.19, -0.03], 0.025, 0.03)] }
+  const lids: Part = { k: 0.02, cell: 0.042, color: 0x5a0a4e, rough: 0.35, clear: 0.6, prims: both((s) => (shock ? [cap(0, [0.05 * s, 1.0, 0.2], [0.2 * s, 0.96, 0.18], 0.03, 0.022)] : [cap(0, [0.03 * s, 0.83, 0.31], [0.24 * s, 0.94, 0.2], 0.052, 0.038)])) }
+  const beret: Part = { k: 0.05, cell: 0.062, color: (_x, y) => mixc(0x170a4a, 0x3f22b0, ss(0.95, 1.12, y)), rough: 0.5, clear: 0.35, prims: [ell(0, [0.06, 1.05, -0.03], [0.33, 0.085, 0.3], [0.1, 0, -0.22]), torus(0, [0.0, 0.985, 0], 0.2, 0.045, [0.1, 0, -0.16]), cap(0, [0.08, 1.1, -0.03], [0.1, 1.19, -0.03], 0.025, 0.03)] }
   const L: [number, number] = [0x118a3c, 0xa4f03c]
   const leaves = [leaf(0, [-0.08, 1.02, -0.08], 0.55, 0.12, 0.2, -1.2, 0.6, L), leaf(0, [-0.02, 1.02, -0.1], 0.45, 0.11, 0.4, 2.8, 0.7, L)]
-  const g = merge(sculpt([body, throat, tongue, jersey, sleeves, limbs, shoes, goatee, eyes, pupils, teeth, lids, beret], { ao: 0.16 }), ...leaves)
+  const g = merge(sculpt([body, throat, tongue, jersey, sleeves, limbs, shoes, goatee, eyes, pupils, teeth, lids, beret], { ao: 0.16, lod: 1.25 }), ...leaves)
   const si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight')
   const out = new Float32Array(si.count * 4)
   for (let i = 0; i < si.count; i++) for (let q = 0; q < 4; q++) { const b = si.getComponent(i, q); if (b > 0) out[i * 4 + b - 1]! += sw.getComponent(i, q) }
