@@ -73,7 +73,7 @@ function star3(r: number, t: number, paint: Paint, mat: Mat): THREE.BufferGeomet
 }
 
 const coin = (): THREE.BufferGeometry => merge(
-  put(turn([[0, -0.03], [0.17, -0.03], [0.185, -0.05], [0.22, -0.045], [0.235, 0], [0.22, 0.045], [0.185, 0.05], [0.17, 0.03], [0, 0.03]], '#ffb800', GOLD, 18, 1), { r: [PI / 2, 0, 0] }),
+  put(turn([[0, -0.03], [0.17, -0.03], [0.185, -0.05], [0.22, -0.045], [0.235, 0], [0.22, 0.045], [0.185, 0.05], [0.17, 0.03], [0, 0.03]], '#ffb800', GOLD, 24, 1), { r: [PI / 2, 0, 0] }),
   put(star3(0.1, 0.035, '#ffe23d', GOLD), { p: [0, 0, 0.035] }), put(star3(0.1, 0.035, '#ffe23d', GOLD), { p: [0, 0, -0.035], r: [0, PI, 0] }),
 )
 
@@ -152,7 +152,7 @@ export function props(): Bundle {
       blockRed: thin(crate('#ffb14a', '#ff3a4e', '#ffffff', '#ffe0d0'), 1500, 0.02),
       blockGold: thin(crate('#fff27a', '#ff9d00', '#ff2f78', '#ff8ab8'), 1500, 0.02),
       plinth: thin(plinth(), 900, 0.01),
-      coin: thin(coin(), 240, 0.02),
+      coin: thin(coin(), 420, 0.006),
       star: thin(star3(1, 0.5, '#ffffff', GLOW), 120, 0.03),
       splatA: thin(splat(5), 900, 0.02),
       splatB: thin(splat(21), 900, 0.02),

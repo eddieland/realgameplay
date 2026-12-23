@@ -52,7 +52,7 @@ A unit is about a metre: Milo is a unit and a half tall, the lane is seven wide,
   Worn over the act's own face until the next `play`.
 - `look(object | point | null)`, `bump(k)` (squash), `headAt()`.
 - People: `arm(gun)`, `shoot()` (recoil; returns the muzzle), `hold(what)` (carried on a raised hand:
-  `duke.hold(pup.object)`).
+  `duke.hold(pup.object)`), `show(on)` (the gun up beside the head, clear of the face).
 - `actor.object` is a plain three.js object: move, turn and scale it.
 
 ## The mob
@@ -66,7 +66,7 @@ faces; the rest are cheap.
 
 - `kit.gun('popgun' | 'fizzer' | 'gobstopper')`, from sad to glorious; `kit.pedestal(stage, gun, x, z)`
   is one to want.
-- `kit.block(stage, 50, x, z, 'blue')`: `set(n)`, `hit()`, `smash(stage.fx)` and then `stage.remove(block)`.
+- `kit.block(stage, 50, x, z, 'blue')`: `set(n)`, `paint('red')`, `hit()`, `smash(stage.fx)` and then `stage.remove(block)`.
 - `kit.word(stage, '+60', { size, color })`: `set(text)` bounces; `face(camera)`. Digits and `+-×÷=%!?.,$KMBXHP`.
 - `kit.cursor(stage)`: `to(x, y)` in -1..1 of the stage, `press(on)`, `hide()`.
 
@@ -76,7 +76,7 @@ faces; the rest are cheap.
   `script([[0, …], [0.8, …]])` for beats in story time.
 - `stage.rig`: `cut(shot)`, `move(shot, seconds)` for a push-in, `orbit(rate)`, `shake(k)`, `punch()`.
   A shot is measured from `rig.anchor`; `SHOTS` has run, face, hero, floor and boss.
-- `stage.fx`: `burst`, `chunks`, `coins(at, n, to?)`, `rain`, `tears`, `splat`, `ring`, `muzzle`,
+- `stage.fx`: `burst`, `chunks`, `wreck` (planks and panels), `coins(at, n, to?)`, `rain`, `tears`, `splat`, `ring`, `muzzle`,
   `impact`; and, called each frame, `ball`, `star`, `glow`, `shade`.
 - `dt` is story time, already slowed. The camera runs in real time.
 
@@ -89,7 +89,7 @@ Nothing baked is committed. The three characters, mob, guns, props, letters and 
 
 A busy scene must stay under 300k triangles and 100 draws, shadows included: `stage.cost` says, and
 `pnpm capture kit` checks. Milo costs about 40k with his shadow, the Duke 45k, the town up to 60k, a
-Napper 1.9k near and 0.3k far. When frames run slow the stage lowers its resolution and shadows by
+Napper 2.5k near and 0.3k far. When frames run slow the stage lowers its resolution and shadows by
 itself, and the next run starts from there. It raises them again only where lowering them made nothing
 quicker, as when a phone saving power draws 30 frames a second. `?quality=0` in the address holds it at
 its best.

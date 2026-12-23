@@ -6,7 +6,7 @@ import * as THREE from 'three'
 import { rng } from '../../games/rng.ts'
 import type { Bundle } from '../format.ts'
 import { STRETCH } from '../world.ts'
-import { merge, put, rbox, skin, sweep, turn, type Place } from './geo.ts'
+import { bands, merge, put, rbox, skin, sweep, turn, type Place } from './geo.ts'
 import { ball, blend, both, CANDY, fade, GOLD, LACQUER, MATTE, sculpt, VINYL, type Sdf, type V3 } from './sdf.ts'
 import { thin } from './thin.ts'
 
@@ -14,9 +14,7 @@ const { PI, sin, cos, max } = Math
 
 function nightcap(r: number, h: number, lean: number, a: string, b: string): THREE.BufferGeometry {
   const curve: V3[] = [[0, 0, 0], [lean * 0.05, h * 0.45, 0], [lean * 0.4, h * 0.85, 0], [lean * 0.95, h * 0.82, 0.05], [lean * 1.2, h * 0.5, 0.1]]
-  const g = sweep(curve, (u) => r * (1 - 0.88 * u ** 0.75), 0, VINYL, 24, 12)
-  const C = g.getAttribute('color'), ca = new THREE.Color(a), cb = new THREE.Color(b)
-  for (let i = 0; i < C.count; i++) { const c = Math.floor(Math.floor(i / 13) / 3.2) % 2 ? cb : ca; C.setXYZ(i, c.r, c.g, c.b) }
+  const g = bands(sweep(curve, (u) => r * (1 - 0.88 * u ** 0.75), 0, VINYL, 24, 12), 12, 4, a, b)
   return merge(g, skin(new THREE.TorusGeometry(r * 0.97, r * 0.17, 8, 26).rotateX(PI / 2), '#fff7ff', VINYL), skin(new THREE.SphereGeometry(r * 0.24, 14, 10).translate(...curve.at(-1)!), '#fff7ff', VINYL))
 }
 
@@ -102,8 +100,10 @@ function blocks(): THREE.BufferGeometry {
 }
 
 /** One stretch: z from 0 to -STRETCH, the lane's top at y = 0. */
-function stretch(): THREE.BufferGeometry {
+function stretch(): { street: THREE.BufferGeometry; treats: THREE.BufferGeometry } {
   const parts: THREE.BufferGeometry[] = []
+  // Small round things: thinned with the rest they come out as shards.
+  const treats: THREE.BufferGeometry[] = []
   const add = (g: THREE.BufferGeometry, o: Place): void => void parts.push(put(g, o))
   const tile = (a: string, b: string): THREE.BufferGeometry => rbox(7.1, 0.5, 2.32, 0.12, (p, _n, o) => void o.set(a).lerp(tmp.set(b), 0.5 + 0.5 * cos(p.x * 0.7)), [0.24, 0, 0.6, 0], 1)
   const tiles = [tile('#b78cff', '#e3b8ff'), tile('#8a66ff', '#c08cff')]
@@ -118,10 +118,10 @@ function stretch(): THREE.BufferGeometry {
     add(tiles[i % 2]!, { p: [0, -0.25, z] })
     for (const s of [1, -1]) {
       add(kerbs[(i + (s > 0 ? 1 : 0)) % 2]!, { p: [s * 3.95, 0.02, z] })
-      add(stud, { p: [s * 3.2, 0, z + 0.85] })
+      treats.push(put(stud, { p: [s * 3.2, 0, z + 0.85] }))
     }
     if (i % 3 === 1) add(chev, { p: [0, 0, z] })
-    else if (i % 3 === 2) for (const s of [1, -1]) add(dot, { p: [s * 1.9, -0.005, z], s: i % 2 ? 1 : 0.7 })
+    else if (i % 3 === 2) for (const s of [1, -1]) treats.push(put(dot, { p: [s * 1.9, -0.005, z], s: i % 2 ? 1 : 0.7 }))
   }
   // The lawn, striped like mown grass, and the shade under whatever stands on it.
   const lawn = new THREE.PlaneGeometry(170, STRETCH, 2, 30).rotateX(-PI / 2).translate(0, -0.42, -STRETCH / 2)
@@ -133,7 +133,7 @@ function stretch(): THREE.BufferGeometry {
   const trees = [tree(3, '#8cf06a', '#0f9f7c'), tree(8, '#5fe8b0', '#0a86a0'), tree(11, '#ffd05a', '#ff6a5a')].map((g) => thin(g, 420, 0.08))
   const bushes = [bush('#7bea6e', '#0a9a78'), bush('#ff9ad0', '#d42a8c')].map((g) => thin(g, 150, 0.06))
   const lamps = [lamp(1), lamp(-1)].map((g) => thin(g, 420, 0.03))
-  const sweets = [lolly('#ff2f78', '#ffffff'), lolly('#25c8ff', '#fff27a')].map((g) => thin(g, 260, 0.02))
+  const sweets = [lolly('#ff2f78', '#ffffff'), lolly('#25c8ff', '#fff27a')].map((g) => thin(g, 420, 0.004))
   const flowers = [daisy('#ffffff'), daisy('#ff9ad0'), daisy('#8ad8ff')].map((g) => thin(g, 130, 0.02))
   const toys = thin(blocks(), 420, 0.02)
   const r = rng(7)
@@ -149,22 +149,23 @@ function stretch(): THREE.BufferGeometry {
     for (let q = 0; q < 3; q++) add(bushes[(i + q) % 4 === 0 ? 1 : 0]!, { p: [s * (5.5 + (q % 2) * 0.35), -0.42, z - q * 2.9 + 1.4], r: [0, q * 2 + i, 0], s: 0.85 + 0.2 * (q % 2) })
     if (i % 2 === 0) add(lamps[s > 0 ? 0 : 1]!, { p: [s * 4.75, -0.3, z - 6.6] })
     else add(toys, { p: [s * 4.9, -0.4, z - 6.3], r: [0, i + s, 0], s: 0.95 })
-    for (let q = 0; q < 2; q++) add(sweets[(i + q + k) % 2]!, { p: [s * (4.62 + 0.1 * q), -0.4, z - 1.2 - q * 3.6], r: [0, s * -0.35, 0.1 * (q ? 1 : -1)], s: 0.9 + r() * 0.35 })
+    for (let q = 0; q < 2; q++) treats.push(put(sweets[(i + q + k) % 2]!, { p: [s * (4.62 + 0.1 * q), -0.4, z - 1.2 - q * 3.6], r: [0, s * -0.35, 0.1 * (q ? 1 : -1)], s: 0.9 + r() * 0.35 }))
     for (let q = 0; q < 7; q++) add(flowers[Math.floor(r() * 3)]!, { p: [s * (4.55 + r() * 1.4), -0.4, z - r() * step], r: [0, r() * 6, 0], s: 0.8 + r() * 0.7 })
   }
   // Bunting over the lane.
   for (const z of [-9, -9 - STRETCH / 2]) {
-    const sag = (u: number): V3 => [(u - 0.5) * 12, 6.6 - 1.3 * sin(u * PI), z]
+    // High enough that it never hangs across a face at the end of the lane.
+    const sag = (u: number): V3 => [(u - 0.5) * 13, 8.9 - 0.9 * sin(u * PI), z]
     parts.push(sweep([0, 0.25, 0.5, 0.75, 1].map(sag), () => 0.045, '#fff', VINYL, 12, 5))
     for (let i = 1; i < 12; i++) parts.push(put(turn([[0, -0.62], [0.1, -0.4], [0.27, -0.08], [0.24, 0], [0, 0.01]], CANDY[i % 4]!, LACQUER, 8, 1), { p: sag(i / 12), s: [1, 1, 0.35] }))
   }
-  return merge(...parts)
+  return { street: merge(...parts), treats: thin(merge(...treats), 5200, 0.02) }
 }
 
 /** Sprinkles: the lane is a cake, and an empty foreground is a dull one. Too small to be thinned. */
 function sprinkles(): THREE.BufferGeometry {
   const r = rng(12)
-  return merge(...Array.from({ length: 120 }, (_, i) => put(skin(new THREE.CapsuleGeometry(0.04, 0.13, 1, 6), CANDY[i % 6]!, LACQUER), { p: [(r() - 0.5) * 6.6, 0.03, -r() * STRETCH], r: [PI / 2, 0, r() * PI], s: 0.8 + r() * 0.6 })))
+  return merge(...Array.from({ length: 60 }, (_, i) => put(skin(new THREE.CapsuleGeometry(0.04, 0.13, 1, 6), CANDY[i % 6]!, LACQUER), { p: [(r() - 0.5) * 6.6, 0.03, -r() * STRETCH], r: [PI / 2, 0, r() * PI], s: 0.8 + r() * 0.6 })))
 }
 
 /** What the lane runs to, laid out around a camera at the origin looking along -z. */
@@ -180,6 +181,6 @@ function backdrop(): THREE.BufferGeometry {
 }
 
 export function town(): Bundle {
-  const near = stretch()
-  return { nodes: { near: thin(merge(thin(near, 15000, 0.14), sprinkles())), far: thin(near, 5000, 0.9), back: thin(backdrop(), 7000, 0.9) }, grids: {} }
+  const { street, treats } = stretch()
+  return { nodes: { near: thin(merge(thin(street, 14000, 0.14), treats, sprinkles())), far: thin(merge(street, treats), 5000, 0.9), back: thin(backdrop(), 7000, 0.9) }, grids: {} }
 }
