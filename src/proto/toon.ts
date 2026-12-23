@@ -137,7 +137,7 @@ const MOUTH = /* glsl */ `
 const LANE = /* glsl */ `
   { vec2 t = vec2(vW.x, vW.z - uScroll) / 1.25; vec2 id = floor(t), f = fract(t) - .5;
     float ck = mod(id.x + id.y, 2.);
-    vec3 a = vec3(.085,.015,.55), b = vec3(.17,.035,.86);
+    vec3 a = vec3(.06,.008,.42), b = vec3(.125,.02,.66);
     vec3 c = mix(a, b, ck);
     float ed = max(abs(f.x), abs(f.y)), w = fwidth(ed) + .002;
     float bev = smoothstep(.43 - w, .43 + w, ed) * (1. - smoothstep(.475, .475 + w, ed));
@@ -294,7 +294,7 @@ export function studio(r: THREE.WebGLRenderer): THREE.Texture {
 
 /** The key, warm from the front left, and the shade, violet from below. The one shadow is the key's. */
 export function lights(scene: THREE.Scene, map = 2048, reach = 7) {
-  const sun = new THREE.DirectionalLight('#ffefcc', 3.5); sun.castShadow = true; sun.shadow.mapSize.set(map, map); sun.shadow.radius = 4; sun.shadow.normalBias = 0.03; sun.shadow.bias = -0.0004
+  const sun = new THREE.DirectionalLight('#ffefd2', 2.9); sun.castShadow = true; sun.shadow.mapSize.set(map, map); sun.shadow.radius = 4; sun.shadow.normalBias = 0.03; sun.shadow.bias = -0.0004
   const hemi = new THREE.HemisphereLight('#a5dcff', '#b43cff', 0.55)
   Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 70 })
   scene.add(sun, sun.target, hemi)

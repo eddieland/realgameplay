@@ -25,7 +25,7 @@ function glyph(ch: string) {
     return (D[j * w + i]! * (1 - f) + D[j * w + i + 1]! * f) * (1 - k) + (D[(j + 1) * w + i]! * (1 - f) + D[(j + 1) * w + i + 1]! * f) * k
   }
   const R = 0.07, W = adv / S
-  const s = new Sculpt(); s.res = 0.042
+  const s = new Sculpt(); s.res = 0.027; s.slack = 0.0022
   s.layer('#ffffff', [raw([W / 2, 0.36, 0], [W / 2 + 0.03, 0.42, 0.15], (X, Y, Z) => {
     const d = at(X + W / 2, Y + 0.36) - 0.012, q = Math.max(d + R, 0), z = Math.max(Math.abs(Z) - 0.13 + R, 0)
     return Math.hypot(q, z) + Math.min(Math.max(d + R, Math.abs(Z) - 0.13 + R), 0) - R
@@ -132,11 +132,13 @@ export function shaker() {
 }
 
 // ---------------------------------------------------------------- Bits
-export const coinGeo = () => form(0.032, (s) => {
-  const R = Math.PI / 2
-  s.layer('#ffbe00', [lathe([0, 0, 0], [0.31, 0.31, 0.08], (r, y) => { return Math.min(puck(0.25, 0.035, 0.02)(r, y), Math.hypot(r - 0.265, y) - 0.066) }, { rot: [R, 0, 0] })], { metal: 0.25, rough: 0.16, ao: 0.5 })
-  s.layer('#fff48a', [raw([0, 0, 0], [0.18, 0.18, 0.08], (x, y, z) => { const a = Math.atan2(x, y), r = Math.hypot(x, y); const f = 0.13 + 0.05 * Math.cos(a * 5); return Math.max(r - f, Math.abs(z) - 0.046) * 0.7 - 0.008 })], { metal: 0.1, rough: 0.2, ao: 0, res: 0.025 })
-})
+export const coinGeo = () => form(0.022, (s) => {
+  const star = (x: number, y: number) => Math.hypot(x, y) - (0.125 + 0.055 * Math.cos(Math.atan2(x, y) * 5))
+  s.layer((x, y, z) => mix('#ff9d00', '#ffe23a', Math.max(sstep(0.004, -0.012, star(x, y)) * (Math.abs(z) > 0.03 ? 1 : 0), sstep(0.2, 0.225, Math.hypot(x, y)))), [raw([0, 0, 0], [0.33, 0.33, 0.08], (x, y, z) => {
+    const r = Math.hypot(x, y), a = Math.abs(z), disc = Math.max(r - 0.27, a - 0.03), rim = Math.hypot(Math.max(Math.abs(r - 0.265) - 0.02, 0), Math.max(a - 0.03, 0)) - 0.034
+    return Math.min(disc, rim, Math.max(star(x, y) * 0.7, a - 0.058))
+  })], { metal: 0.2, rough: 0.18, ao: 0 })
+}, 1.6)
 export const dropGeo = () => form(0.13, (s) => { s.layer('#ffffff', [ball([0, 0, 0], 0.5, { k: 0.3 }), limb([0, 0, 0], [0, 0, -1.1], 0.42, 0.05, { k: 0.2 })], { rough: 0.08, ao: 0 }) })
 export const puffGeo = () => form(0.16, (s) => { s.layer('#ffffff', [ball([0, 0, 0], 0.62, { k: 0.12 }), ...Array.from({ length: 9 }, (_, i) => { const y = 1 - (2 * (i + 0.5)) / 9, a = i * 2.4, r = Math.sqrt(1 - y * y); return ball([Math.cos(a) * r * 0.55, y * 0.55, Math.sin(a) * r * 0.55], 0.42, { k: 0.1 }) })], { rough: 0.7, ao: 0.6 }) })
 export const splatGeo = () => form(0.075, (s) => {

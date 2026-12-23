@@ -52,7 +52,7 @@ export function floppy(r: Rig, p: number, k = 1) {
 export const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 /** Both hands on the cannon. `gun` sits in Midge's own space. */
 export function hold(r: Rig, gun: THREE.Object3D, kick = 0) {
-  gun.position.set(-0.17, 0.56 + kick * 0.03, 0.34 - kick * 0.16); gun.rotation.set(-kick * 0.12 - 0.05, 0.03, 0); gun.updateMatrix()
+  gun.position.set(-0.2, 0.44 + kick * 0.03, 0.34 - kick * 0.16); gun.rotation.set(-kick * 0.12 - 0.05, 0.03, 0); gun.updateMatrix()
   const at = (x: number, y: number, z: number) => v3(x, y, z).multiply(gun.scale).applyMatrix4(new THREE.Matrix4().compose(gun.position, gun.quaternion, v3(1, 1, 1)))
   r.reach('armR', 'foreR', 'handR', at(-0.05, -0.17, -0.2), v3(-1, -0.4, -0.6), new THREE.Euler(0, 0.6, 0.9)); r.reach('armL', 'foreL', 'handL', at(0.06, -0.12, 0.38), v3(1, -0.6, 0), new THREE.Euler(0.2, -1.5, -0.4))
 }

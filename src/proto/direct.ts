@@ -180,22 +180,22 @@ export function director(r: THREE.WebGLRenderer, env: THREE.Texture, stage: HTML
     const u = t - 5.7, k = out(u / 1.6)
     say(`<span style="color:#ffe100">PEPPER</span><br>THIS!!`, t, 5.75)
     shot(v3(0.5 - 0.3 * k, 1.05, 5.2 - 0.5 * k), v3(0.16, 2.3, -3.5), 54, 0.05, t, -0.07)
-    mi.root.position.set(-0.46 - 0.05 * Math.sin(t * 70), 0, 0.6); mi.root.rotation.y = 1.86; mi.b.hips!.rotation.x = -0.14; mi.b.chest!.rotation.x = -0.06; const kick = 0.5 + 0.5 * Math.sin(t * 70)
-    mi.b.legL!.rotation.set(-0.55, 0, 0.18); mi.b.legR!.rotation.set(0.5, 0, -0.18); mi.b.head!.rotation.set(-0.02, -0.95, 0.06); mi.b.hips!.position.y -= 0.02; mi.b.hips!.scale.y = 1 - 0.05 * kick; floppy(mi, t * 30, 1.2)
-    gun.visible = true; gun.scale.setScalar(0.95); hold(mi, gun, kick); mi.root.updateMatrixWorld(true); gun.applyMatrix4(mi.root.matrixWorld)
+    mi.root.position.set(-0.34 - 0.04 * Math.sin(t * 70), 0, 0.5); mi.root.rotation.y = 1.86; mi.b.hips!.rotation.x = -0.14; mi.b.chest!.rotation.x = -0.06; const kick = 0.5 + 0.5 * Math.sin(t * 70)
+    mi.b.legL!.rotation.set(-0.55, 0, 0.18); mi.b.legR!.rotation.set(0.5, 0, -0.18); mi.b.head!.rotation.set(-0.06, -1.3, 0.1); mi.b.hips!.position.y -= 0.02; mi.b.hips!.scale.y = 1 - 0.05 * kick; floppy(mi, t * 30, 1.2)
+    gun.visible = true; gun.scale.setScalar(0.86); hold(mi, gun, kick); mi.root.updateMatrixWorld(true); gun.applyMatrix4(mi.root.matrixWorld)
     mi.express(M.grit)
     const muz = v3(0, 0.12, 1.42).applyMatrix4(gun.matrixWorld.compose(gun.position, gun.quaternion, gun.scale)), aim = v3(0, 0, 1).applyQuaternion(gun.quaternion)
     flash.visible = true; flash.position.copy(muz); face(flash, 0); flash.rotateZ(Math.floor(t * 30) * 1.7); flash.scale.setScalar(0.62 + 0.22 * kick)
     for (let i = 0; i < 26; i++) { const q = (t * 3.1 + i / 26) % 1, sp = v3((rnd(i, 1) - 0.5) * 0.9, (rnd(i, 2) - 0.25) * 0.65, 0), p = muz.clone().addScaledVector(aim, q * 15).addScaledVector(sp, q * 3); D.corns.push({ x: p.x, y: p.y, z: p.z, s: [0.1, 0.1, 0.2], q: gun.quaternion.clone() }) }
     // Bodies: each is hit at its own moment and flies its own way.
-    for (let i = 0; i < 24; i++) {
-      const col = (i % 5) - 2, row = Math.floor(i / 5), at = row * 0.26 + rnd(i, 7) * 0.22 - 0.25, x0 = 1.0 + col * 0.62 + row * 0.1 + (rnd(i, 1) - 0.5) * 0.4, z0 = -2.6 - row * 1.0 + (rnd(i, 2) - 0.5) * 0.4, q = u - at
+    for (let i = 0; i < 18; i++) {
+      const col = (i % 4) - 1.5, row = Math.floor(i / 4), at = row * 0.26 + rnd(i, 7) * 0.22 - 0.25, x0 = 1.0 + col * 0.62 + row * 0.1 + (rnd(i, 1) - 0.5) * 0.4, z0 = -2.6 - row * 1.0 + (rnd(i, 2) - 0.5) * 0.4, q = u - at
       if (q < 0) { D.scared.push({ x: x0, y: Math.abs(Math.sin(t * 9 + i)) * 0.1, z: z0, ry: rnd(i, 3) * 0.6 - 0.3, s: 1.1, phase: t * 14 + i, stride: 0.7, up: 1 }); continue }
-      const vx = (rnd(i, 8) - 0.55) * 3.4, vy = 6.2 + rnd(i, 9) * 3.6, vz = (rnd(i, 10) - 0.7) * 4.5, y = vy * q - 6.2 * q * q
+      const vx = (i % 2 ? 1 : -1) * (0.7 + rnd(i, 8) * 1.7), vy = 5.4 + rnd(i, 9) * 5, vz = (rnd(i, 10) - 0.7) * 3.5, y = vy * q - 6.2 * q * q
       if (y > -0.2) D.scared.push({ x: x0 + vx * q, y: Math.max(0, y), z: z0 + vz * q, ry: rnd(i, 11) * 6 + q * 4, rx: q * (4 + rnd(i, 12) * 4), rz: q * 3, s: 1.12, phase: q * 30, stride: 1.4, up: 1, sq: 1 + 0.35 * Math.exp(-q * 5) })
       if (i % 3 === 0) D.splats.push({ x: x0 * 1.1, y: 0.0, z: z0, s: [0.8 * back(q * 5), 0.7, 0.8 * back(q * 5)], r: [0, i, 0], c: '#ff2a1f' })
       spray(v3(x0, 0.7, z0), 7, q, i + 40, '#ff3322', 5.2, 0.24)
-      for (let c = 0; c < 2; c++) { const X = x0 + (rnd(i, 20 + c) - 0.5) * 5 * q, Y = 0.6 + (6 + rnd(i, 22 + c) * 4) * q - 6 * q * q; if (Y > 0) D.coins.push({ x: X, y: Y, z: z0 + (rnd(i, 24 + c) - 0.2) * 4 * q, s: 0.75, r: [q * 5, q * 9 + i, 0] }) }
+      for (let c = 0; c < 1; c++) { const X = x0 + (rnd(i, 20 + c) - 0.5) * 5 * q, Y = 0.6 + (6 + rnd(i, 22 + c) * 4) * q - 6 * q * q; if (Y > 0) D.coins.push({ x: X, y: Y, z: z0 + (rnd(i, 24 + c) - 0.2) * 4 * q, s: 0.75, r: [q * 5, q * 9 + i, 0] }) }
     }
     boss(0.2, -13.5, 4.1, 0.0, t, v3(1.2, 1.7, 0.5), new THREE.Euler(-0.2, 0, -0.5), v3(-1.0, 1.65, 0.6)); br.express(B.shock); setPot('hen', t); he.root.visible = true; he.root.scale.setScalar(3.4); he.express(H.panic); flap(t, 1); br.b.belly!.scale.set(1.08 + 0.06 * Math.sin(t * 50), 0.95, 1.1)
     num(pop1, -0.55, 3.35 + 0.3 * out(u * 2), -1.6, 0.85 * back(u * 4)); pop1.set('×99', '#5dff3a')
@@ -226,9 +226,9 @@ export function director(r: THREE.WebGLRenderer, env: THREE.Texture, stage: HTML
     mi.root.position.set(-0.05, hop, 0); mi.root.rotation.y = 0.12 + 0.1 * Math.sin(t * 4); mi.b.hips!.scale.set(1 - hop * 0.5 + land, 1 + hop * 0.6 - land, 1 - hop * 0.5 + land); mi.b.head!.rotation.set(-0.04, 0, 0.1 * Math.sin(t * 8)); floppy(mi, t * 8, 1); mi.b.legL!.rotation.z = 0.12; mi.b.legR!.rotation.z = -0.12
     mi.reach('armL', 'foreL', 'handL', v3(0.62, 1.62, 0.1), v3(1, -0.3, 0), new THREE.Euler(0, 0, 1.5)); mi.express(M.joy)
     // The cannon across her hip; Brenda has taken the seat she feels she is owed.
-    gun.visible = true; gun.scale.setScalar(0.72); gun.position.set(-0.32, 0.5, 0.46); gun.rotation.set(-0.42, 1.25, 0, 'YXZ'); mi.reach('armR', 'foreR', 'handR', v3(-0.36, 0.42, 0.5), v3(-1, -0.2, -0.3), new THREE.Euler(0, 0.5, 0.9)); mi.root.updateMatrixWorld(true); gun.applyMatrix4(mi.root.matrixWorld)
-    he.root.visible = true; he.root.scale.setScalar(0.72); he.root.position.copy(v3(0.02, 1.56, 0.02).applyMatrix4(mi.root.matrixWorld)); he.root.position.y += (1 - back((u + 0.05) / 0.3)) * 1.6; he.root.rotation.set(0, -0.1, 0.06 * Math.sin(t * 8)); flap(t * 0.5, 0.5); he.express(H.proud)
+    gun.visible = true; gun.scale.setScalar(0.66); gun.position.set(-0.36, 0.33, 0.44); gun.rotation.set(-0.22, 1.2, 0, 'YXZ'); mi.reach('armR', 'foreR', 'handR', v3(-0.42, 0.3, 0.5), v3(-1, -0.2, -0.3), new THREE.Euler(0, 0.5, 0.9)); mi.root.updateMatrixWorld(true); gun.applyMatrix4(mi.root.matrixWorld)
     boss(1.95, -7.5, 2.1, -0.35, t * 0.4, v3(1.2, 0.3, 0.6), new THREE.Euler(1.4, 0, 0.6), v3(-1.2, 0.25, 0.6)); br.root.position.y = -0.3; br.root.rotation.set(-0.25, -0.3, -0.16); br.b.head!.rotation.set(0.15, 0, 0.3 * Math.sin(t * 3)); br.express(B.out); scoop.visible = false; setPot('hen', t); potHome.rotateZ(-0.3); potHome.translateY(-0.12)
+    he.root.visible = true; he.root.scale.setScalar(0.72); he.root.position.copy(v3(0.02, 1.56, 0.02).applyMatrix4(mi.root.matrixWorld)); he.root.position.y += (1 - back((u + 0.05) / 0.3)) * 1.6; he.root.rotation.set(0, -0.1, 0.06 * Math.sin(t * 8)); flap(t * 0.5, 0.5); he.express(H.proud)
     for (let i = 0; i < 80; i++) { const s = (t * (0.45 + rnd(i, 4) * 0.3) + rnd(i, 5)) % 1, X = (rnd(i, 1) - 0.5) * 6, Z = -3.6 + rnd(i, 3) * 4.6; if (Z > 0.2 && Math.abs(X) < 0.9) continue; D.coins.push({ x: X, y: 4.6 - s * 4.8, z: Z, s: 0.72, r: [t * 5 + i, t * 6 + i * 2, 0] }) }
     for (let i = 0; i < 10; i++) D.coins.push({ x: (rnd(i, 31) - 0.5) * 4.4, y: 0.06, z: -0.4 - rnd(i, 32) * 2.4, s: 0.8, r: [Math.PI / 2, 0, i] })
     D.scared.push(...crowdAt(6, (i, col) => ({ x: col * 1.0 - 0.4, z: -7.5 - (i % 2), ry: Math.PI + col * 0.4, phase: t * 16 + i, stride: 1.2, up: 1, y: Math.abs(Math.sin(t * 13 + i)) * 0.2 }), 6))
@@ -241,16 +241,16 @@ export function director(r: THREE.WebGLRenderer, env: THREE.Texture, stage: HTML
     say('<span style="color:#ff5a7a">OH.</span>', t, 5.7)
     shot(v3(0.7, 0.95, 4.1), v3(0, 1.1, 0), 50, 0.14 * Math.exp(-u * 5), t, -0.05)
     mi.root.position.set(0, 0, 0); mi.root.scale.set(1 + 0.55 * k, 1 - 0.58 * k + 0.1 * bounce(u, 0.15), 1 + 0.4 * k); mi.b.legL!.rotation.z = 0.7; mi.b.legR!.rotation.z = -0.7; mi.b.armL!.rotation.z = 0.5; mi.b.armR!.rotation.z = -0.5; mi.b.head!.rotation.z = 0.12; mi.express({ ...M.dead, look: [0.5 * Math.sin(u * 9), 0.4], up: [0.1, 0.35], eye: [1.25, 0.95] })
-    scoop.visible = true; scoop.scale.setScalar(3.1); scoop.rotation.set(0.25, 0, Math.PI - 0.2); scoop.position.set(0.1, 5.55 + 1.6 * (1 - k), -1.35); bang.visible = true; bang.position.set(0, 1.35, -0.9); bang.scale.setScalar(2.1 * back(u * 6)); bang.rotation.z = 0.3
-    for (let i = 0; i < 6; i++) { const a = t * 4 + i * 1.05; D.coins.push({ x: Math.cos(a) * 0.75, y: 1.22, z: Math.sin(a) * 0.5 + 0.1, s: 0.3, r: [0, a * 2, 0] }) }
-    D.mean.push(...crowdAt(12, (i, col, row) => ({ x: col * 1.0 + (col > 0 ? 0.6 : -0.6), z: -1.7 - row * 1.1, y: Math.abs(Math.sin(t * 10 + i)) * 0.3, phase: t * 10 + i, stride: 0.5, up: 1 }), 6)); for (let i = 0; i < 8; i++) { const a = i * 0.8; D.puffs.push({ x: Math.cos(a) * (0.9 + k * 0.6), y: 0.15, z: Math.sin(a) * 0.8 + 0.1, s: 0.34 * (1 - 0.4 * clamp(u)) }) }
+    scoop.visible = true; scoop.scale.setScalar(2.3); scoop.rotation.set(0.62, 0, Math.PI - 0.22, 'XYZ'); scoop.position.set(0.55, 4.0 + 1.6 * (1 - k), -2.6); bang.visible = true; bang.position.set(0, 1.5, -1.9); bang.scale.setScalar(1.7 * back(u * 6)); bang.rotation.z = 0.3
+    for (let i = 0; i < 6; i++) { const a = t * 4 + i * 1.05; D.coins.push({ x: Math.cos(a) * 0.75, y: 1.5, z: Math.sin(a) * 0.5 + 0.1, s: 0.42, r: [0, a * 2, 0] }) }
+    D.mean.push(...crowdAt(12, (i, col, row) => ({ x: col * 1.0 + (col > 0 ? 0.6 : -0.6), z: -1.7 - row * 1.1, y: Math.abs(Math.sin(t * 10 + i)) * 0.3, phase: t * 10 + i, stride: 0.5, up: 1 }), 6)); for (let i = 0; i < 8; i++) { const a = 3.3 + i * 0.4; D.puffs.push({ x: Math.cos(a) * (0.9 + k * 0.6), y: 0.15, z: Math.sin(a) * 0.8 + 0.1, s: 0.34 * (1 - 0.4 * clamp(u)) }) }
     pop2.set('-1', '#ff5a7a'); num(pop2, 0.95, 1.95 + 0.3 * k, 0.4, 0.6 * back(u * 4)); L.u.uFlash.value = 0.9 * (1 - clamp(u * 9)); L.u.uLines.value = 0.5; key(0, 1, -1, 6)
   }
   function soup(t: number, u: number) {
     // Two heads in a pot. One of them blames the other.
     const k = sstep(0, 2.6, u)
     say(u < 1.2 ? 'ONE JOB,<br>MIDGE.' : 'NOW IT’S SOUP<br><span style="color:#ff5a7a">FOR TWO</span>', t, u < 1.2 ? 6.8 : 7.95)
-    shot(v3(0.15, 9.75 - 0.25 * k, 6.4 - 0.7 * k), v3(0, 8.15, -1), 47, 0.006, t, -0.03 + 0.03 * k)
+    shot(v3(0.35, 12.3 - 0.4 * k, 10.6 - 1.2 * k), v3(0.03, 8.75, -1), 47, 0.006, t, -0.03 + 0.03 * k)
     boss(0, -1.5, 4.2, 0.03, t, v3(1.35, 1.3, 0.4), new THREE.Euler(0, 0, -0.4), v3(-1.35, 1.75, 0.55)); br.express(blend(B.laugh, B.smug, sstep(0.9, 1.3, u))); br.b.head!.rotation.set(-0.08, 0, 0.03 * Math.sin(t * 6))
     setPot('both', t); const bob = 0.05 * Math.sin(t * 5)
     he.root.visible = true; he.root.scale.setScalar(1.75); he.root.position.add(v3(0.02, -0.18 - bob, 0.35)); he.root.rotation.set(0, -0.35, -0.08); he.express(H.glare); he.b.wingL!.rotation.z = -0.4; he.b.wingR!.rotation.z = 0.4
