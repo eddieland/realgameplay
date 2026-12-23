@@ -3,12 +3,22 @@
 import { GAMES } from '../games/registry.ts'
 import { href } from '../router.ts'
 import { esc, gameColors, html } from '../shell/dom.ts'
+import { savedProgress } from '../shell/saved.ts'
 import type { GameInfo } from '../shell/types.ts'
 
 const REPO = 'https://github.com/eddieland/realgameplay'
 
+/** What you have done in a game, for its card: nothing until you have played it. */
+export function record(saved: { level: number; best: number }): string {
+  const parts: string[] = []
+  if (saved.best > 0) parts.push(`Best ${saved.best.toLocaleString('en-US')}`)
+  if (saved.level > 1) parts.push(`Level ${saved.level}`)
+  return parts.join(' · ')
+}
+
 function card(g: GameInfo): string {
   const ready = Boolean(g.load)
+  const mine = ready ? record(savedProgress(g.slug)) : ''
   return `
     <li>
       <a class="card" href="${href(g.slug)}" style="${gameColors(g.colors)}" data-ready="${ready}">
@@ -20,6 +30,7 @@ function card(g: GameInfo): string {
         <div class="card-meta">
           <h2>${esc(g.title)}</h2>
           <p>${esc(g.pitch)}</p>
+          ${mine ? `<p class="card-best">${esc(mine)}</p>` : ''}
           <span class="play-btn">${ready ? 'Play' : 'Peek'}</span>
         </div>
       </a>

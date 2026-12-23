@@ -3,6 +3,7 @@
 // go through here, so a game only has to implement `MountGame`.
 
 import { esc, gameColors, html, must } from './dom.ts'
+import { makeEndCard } from './endcard.ts'
 import { makeHeader } from './header.ts'
 import { comingSoon } from './placeholder.ts'
 import { gameStore, sound } from './saved.ts'
@@ -51,6 +52,9 @@ export function openGame(root: HTMLElement, info: GameInfo, exit: () => void): (
   must(el, '.column').prepend(header.el)
   const stage = must(el, '.stage')
   const sheet = must(el, '.sheet')
+  // Over the stage and under the help sheet.
+  const end = makeEndCard()
+  sheet.before(end.el)
 
   document.title = `${info.title} · realgameplay`
   document.body.dataset.page = 'game'
@@ -103,12 +107,14 @@ export function openGame(root: HTMLElement, info: GameInfo, exit: () => void): (
       store: gameStore(info.slug),
       signal: run.signal,
       exit,
+      end,
     }
     running = mount(ctx)
     if (pauses.size > 0) running.pause?.()
   }
 
   function stop() {
+    end.hide()
     running?.destroy?.()
     running = null
     run?.abort()
@@ -118,6 +124,7 @@ export function openGame(root: HTMLElement, info: GameInfo, exit: () => void): (
 
   function restart() {
     if (running?.restart) {
+      end.hide()
       header.reset()
       running.restart()
     } else {

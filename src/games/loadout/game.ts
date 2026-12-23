@@ -1,5 +1,5 @@
-// Loadout Lane in the stage: the loop, the input, the overlays (ready, a new gun, the end card),
-// the header readouts and saving the level reached.
+// Loadout Lane in the stage: the loop, the input, the overlays (ready, a new gun), the shell's end
+// card, the header readouts and saving the level reached.
 
 import './loadout.css'
 
@@ -32,22 +32,11 @@ const mount: MountGame = (ctx) => {
       <div class="lo-hint" aria-hidden="true"><span class="lo-track"><span class="lo-finger"></span></span></div>
       <p class="lo-word lo-tip">Drag to start</p>
     </div>
-    <p class="lo-word lo-toast" hidden></p>
-    <div class="lo-end" hidden>
-      <div class="lo-card" role="dialog" aria-live="polite">
-        <p class="lo-word lo-title"></p>
-        <p class="lo-sum"><span data-score></span> <span class="lo-x" data-mult></span></p>
-        <p class="lo-total" data-total></p>
-        <p class="lo-note" data-note></p>
-        <button class="lo-btn" data-go></button>
-      </div>
-    </div>`
+    <p class="lo-word lo-toast" hidden></p>`
   stage.append(canvas, ui)
 
   const ready = must(ui, '.lo-ready')
   const toast = must(ui, '.lo-toast')
-  const end = must(ui, '.lo-end')
-  const go = must<HTMLButtonElement>(ui, '[data-go]')
 
   const view = makeView(canvas)
   const sfx = synth(ctx.sound, signal)
@@ -65,7 +54,7 @@ const mount: MountGame = (ctx) => {
     targetX = 0
     must(ready, '.lo-level').textContent = `Level ${level}`
     ready.hidden = false
-    end.hidden = true
+    ctx.end.hide()
     toast.hidden = true
     ctx.header.level(level)
     ctx.header.score(0)
@@ -90,33 +79,29 @@ const mount: MountGame = (ctx) => {
 
   function finish(won: boolean, total: number): void {
     stage.dataset.phase = run.phase
-    const title = must(end, '.lo-title')
-    title.textContent = won ? `Level ${level} clear!` : 'So close!'
-    title.classList.toggle('lost', !won)
-    must(end, '[data-score]').textContent = fmt(run.score)
-    must(end, '[data-mult]').textContent = `×${run.mult}`
-    must(end, '.lo-sum').hidden = !won
-    must(end, '[data-total]').textContent = won ? fmt(total) : `${weapon(run.tier).name} wasn’t enough`
-    must(end, '[data-total]').classList.toggle('small', !won)
-    let note = `Best ${fmt(best)}`
+    const cleared = level
+    let record = best > 0 ? `Best ${fmt(best)}` : undefined
     if (won) {
       if (total > best) {
         best = total
         ctx.store.set('best', best)
-        note = 'New best!'
+        record = 'New best!'
       }
       level += 1
       ctx.store.set('level', level)
-    } else {
-      note = 'Shoot the guns before you grab them: every hit makes them stronger.'
     }
-    must(end, '[data-note]').textContent = note
-    go.textContent = won ? 'Next level' : 'Try again'
-    window.setTimeout(() => {
-      if (signal.aborted || run.phase === 'ready') return
-      end.hidden = false
-      go.focus({ preventScroll: true })
-    }, won ? 700 : 900)
+    ctx.end.show({
+      won,
+      title: won ? `Level ${cleared} clear!` : 'So close!',
+      score: won ? total : undefined,
+      best: record,
+      note: won
+        ? `${fmt(run.score)} × ${run.mult}`
+        : `${weapon(run.tier).name} wasn’t enough. Shoot the guns before you grab them: every hit makes them stronger.`,
+      action: won ? 'Next level' : 'Try again',
+      delay: won ? 700 : 900,
+      onAction: reset,
+    })
   }
 
   function handle(events: RunEvent[]): void {
@@ -206,7 +191,6 @@ const mount: MountGame = (ctx) => {
     },
     { signal },
   )
-  go.addEventListener('click', () => reset(), { signal })
 
   // Size and loop.
   const fit = () => view.resize(stage.clientWidth, stage.clientHeight)

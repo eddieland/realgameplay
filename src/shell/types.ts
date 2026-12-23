@@ -49,6 +49,35 @@ export interface GameContext {
   signal: AbortSignal
   /** Back to the launcher. */
   exit(): void
+  /** The card every ad ends on: "Level complete" or "Try again", over the stage. */
+  end: EndCard
+}
+
+/** What the end card says. The shell draws it; the game decides what happens next. */
+export interface EndResult {
+  won: boolean
+  /** The big line: "Level 3 clear!", "So close!". */
+  title: string
+  /** What the level ended on. Counted up on the card. */
+  score?: number
+  /** Under the score: "Best 1,200", "New best!". */
+  best?: string
+  /** Out of three. Leave out for a game without stars. */
+  stars?: 0 | 1 | 2 | 3
+  /** One more line: the tip after a loss, the joke after a win. */
+  note?: string
+  /** The button: "Next level", "Try again". */
+  action: string
+  onAction(): void
+  /** Milliseconds before the card appears, so the last hit can land. Default 700. */
+  delay?: number
+}
+
+export interface EndCard {
+  /** Show the card (after `delay`). Showing another replaces it. */
+  show(result: EndResult): void
+  /** Take it away. The shell also does this on restart and on leaving. */
+  hide(): void
 }
 
 /** The readouts in the common header. `null` hides one. */

@@ -13,7 +13,7 @@ import { openGame } from './shell/play.ts'
 declare global {
   interface Window {
     /** For scripts/capture.ts and the console. */
-    realgameplay?: { route: () => Route; games: () => string[] }
+    realgameplay?: { route: () => Route; games: () => string[]; catalog: () => { slug: string; ready: boolean }[] }
   }
 }
 
@@ -57,6 +57,10 @@ document.addEventListener('click', (e) => {
 
 window.addEventListener('popstate', render)
 
-window.realgameplay = { route: () => route, games: () => GAMES.map((g) => g.slug) }
+window.realgameplay = {
+  route: () => route,
+  games: () => GAMES.map((g) => g.slug),
+  catalog: () => GAMES.map((g) => ({ slug: g.slug, ready: Boolean(g.load) })),
+}
 
 render()
