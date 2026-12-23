@@ -177,3 +177,16 @@ test('a softer picture that is no quicker is taken back', () => {
   run(capped, [66, 50, 50, 40], 2000)
   assert.equal(capped.step, STEPS.length - 1)
 })
+
+test('a busier scene does not send a slow phone back to the best picture', () => {
+  // It settled at the softest step in a quiet scene. What the others took then says nothing now.
+  const phone = new Governor()
+  const quiet = [30, 26, 23, 20]
+  run(phone, quiet, 2000)
+  assert.equal(phone.step, STEPS.length - 1)
+  const busy = quiet.map((ms) => ms * 1.6)
+  for (let i = 0; i < 2000; i++) {
+    phone.frame(busy[phone.step]!)
+    assert.equal(phone.step, STEPS.length - 1)
+  }
+})

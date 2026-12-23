@@ -47,7 +47,11 @@ export class Governor {
     if (this.seen.length < 50) return false
     const middle = this.seen.sort((a, b) => a - b)[25]!
     this.seen = []
-    if (middle < this.limit) return false
+    if (middle < this.limit) {
+      // Quick enough. What the other steps took belongs to a scene that is over: do not compare with it.
+      this.took.length = 0
+      return false
+    }
     const was = this.step
     this.took[was] = middle
     if (was < STEPS.length - 1) this.step += middle > 40 && was < STEPS.length - 2 ? 2 : 1
