@@ -11,11 +11,11 @@ import type { PetSpec, ToySpec } from './cast.ts'
 import { Face, FEEL, headMaterial, mixExpr, type Expr, type Feeling } from './face.ts'
 import type { Bundle, Model } from './format.ts'
 import type { Gun } from './guns.ts'
-import { toyMaterial } from './material.ts'
+import { keep, toyMaterial } from './material.ts'
 import { mixPose, stand, type HandShape, type Pose } from './pose.ts'
 import { shade, step, type V3 } from './surface.ts'
 
-const TOY = toyMaterial()
+const TOY = keep(toyMaterial())
 const part = (g: THREE.BufferGeometry, cast: boolean, m: THREE.Material = TOY): THREE.Mesh => {
   const o = new THREE.Mesh(g, m)
   o.castShadow = cast

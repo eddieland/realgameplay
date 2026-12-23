@@ -4,7 +4,7 @@
 
 import * as THREE from 'three'
 
-import { clock, toyMaterial } from './material.ts'
+import { clock, keep, toyMaterial } from './material.ts'
 import { step, type Mat } from './surface.ts'
 
 export interface Expr {
@@ -435,7 +435,7 @@ export class Face {
 }
 
 let shared: THREE.MeshPhysicalMaterial | undefined
-const faceMat = (): THREE.MeshPhysicalMaterial => (shared ??= toyMaterial({ side: THREE.DoubleSide, clearcoat: 0.8 }, { key: 'face' }))
+const faceMat = (): THREE.MeshPhysicalMaterial => (shared ??= keep(toyMaterial({ side: THREE.DoubleSide, clearcoat: 0.8 }, { key: 'face' })))
 
 /** Skin for a head with a Face: cuts the mouth and moves jaw and cheeks. */
 export function headMaterial(face: Face): THREE.MeshPhysicalMaterial {

@@ -4,11 +4,11 @@
 import '@fontsource/lilita-one/400.css'
 
 import { loadKit, type Stage } from '../index.ts'
-import { SCENES, type SceneName } from './scenes.ts'
+import { SCENES, type Scene, type SceneName } from './scenes.ts'
 
 const asked = new URLSearchParams(location.search)
 const name = (asked.get('scene') ?? 'run') as SceneName
-const scene = SCENES[name] ?? SCENES.run
+const scene: Scene = SCENES[name] ?? SCENES.run
 const el = document.querySelector<HTMLElement>('#stage')!
 const from = performance.now()
 
@@ -32,7 +32,9 @@ declare global {
       scenes: string[]
       sheet: boolean
       /** Play the scene to `t` seconds (its own moment, if not said), draw it, and say what it cost. */
-      moment(t?: number): { triangles: number; calls: number; quality: string | undefined }
+      moment(t?: number): { triangles: number; calls: number; quality: string | undefined; wrong: string[] }
+      /** Take the WebGL context away and give it back, as a phone does to a hidden tab. */
+      blink(): Promise<void>
       loaded: number
       opened: number
       close(): number
@@ -70,10 +72,23 @@ window.kit = {
     const n = Math.ceil(t * 60)
     for (let i = 0; i < n; i++) stage.step(1 / 60)
     stage.draw()
-    return { ...stage.cost, quality: el.querySelector<HTMLElement>('.kit')?.dataset.quality }
+    return { ...stage.cost, quality: el.querySelector<HTMLElement>('.kit')?.dataset.quality, wrong: scene.check?.(stage) ?? [] }
+  },
+  async blink() {
+    const gl = stage.renderer.getContext().getExtension('WEBGL_lose_context')!
+    const told = (what: string) => new Promise((done) => stage.canvas.addEventListener(what, done, { once: true }))
+    const lost = told('webglcontextlost'), back = told('webglcontextrestored')
+    gl.loseContext()
+    await lost
+    // The browser takes a restore only once the loss has been dealt with.
+    await new Promise((done) => setTimeout(done))
+    gl.restoreContext()
+    await back
   },
   close() {
     over.abort()
+    // Opened too late, as by a game that waited for something while the player left: it goes at once.
+    kit.stage({ stage: el, signal: over.signal }).play(() => {})
     return el.childElementCount
   },
 }

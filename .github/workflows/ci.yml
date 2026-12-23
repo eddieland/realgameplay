@@ -15,7 +15,8 @@ concurrency:
 
 jobs:
   # Types, tests, the build, and screenshots of the launcher and the game pages in headless
-  # Chromium that fail on a console error, an exception, or a page that drew the wrong thing.
+  # Chromium that fail on a console error, an exception, or a page that drew the wrong thing. Then
+  # the same for the art kit's gallery, which also fails over the kit's budget.
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -37,6 +38,7 @@ jobs:
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm capture
+      - run: pnpm capture kit
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:

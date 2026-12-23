@@ -8,10 +8,13 @@ brings the rules. See it with `pnpm dev` at `/kit.html`; copy from `src/kit/gall
 
 ```ts
 import type { MountGame } from '../../shell/types.ts'
-import { loadKit, SHOTS } from '../../kit/index.ts'
+import { loadKit, SHOTS, type Kit } from '../../kit/index.ts'
 
-// At the top of game.ts, so the shell shows Loading (or its error) meanwhile.
-const kit = await loadKit({ cast: ['milo', 'grumbo', 'dumpling'], crowd: true, worlds: ['nod'] })
+// The shell shows Loading meanwhile. If a download fails, its "Try again" calls `ready` again.
+let kit: Kit
+export const ready = async () => {
+  kit = await loadKit({ cast: ['milo', 'grumbo', 'dumpling'], crowd: true, worlds: ['nod'] })
+}
 
 const mount: MountGame = (ctx) => {
   const stage = kit.stage(ctx) // fills ctx.stage, resizes with it, gone with ctx.signal
@@ -26,6 +29,10 @@ const mount: MountGame = (ctx) => {
 }
 export default mount
 ```
+
+Not `const kit = await loadKit(…)` at the top of the module: a browser never runs a module again once
+it has failed, so one dropped download would break the game until the page is reloaded. The example
+runs at `/kit.html?game`, in the site's shell.
 
 A unit is about a metre: Milo is a unit and a half tall, the lane is seven wide, its top is y = 0.
 
@@ -82,8 +89,10 @@ Nothing baked is committed. The three characters, mob, guns, props, letters and 
 
 A busy scene must stay under 300k triangles and 100 draws, shadows included: `stage.cost` says, and
 `pnpm capture kit` checks. Milo costs about 40k with his shadow, the Duke 45k, the town up to 60k, a
-Napper 1.9k near and 0.3k far. When frames run slow the stage lowers its resolution and shadows by itself,
-and never raises them again; `?quality=0` in the address holds it at its best.
+Napper 1.9k near and 0.3k far. When frames run slow the stage lowers its resolution and shadows by
+itself, and the next run starts from there. It raises them again only where lowering them made nothing
+quicker, as when a phone saving power draws 30 frames a second. `?quality=0` in the address holds it at
+its best.
 
 ## Adding to it
 

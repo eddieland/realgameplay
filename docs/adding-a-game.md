@@ -46,6 +46,11 @@ const mount: MountGame = (ctx) => {
 export default mount
 ```
 
+A game that must fetch something first also exports `ready`, a function that fetches it. The shell
+shows Loading until it is done, and calls it again when the player presses "Try again"; a top-level
+`await` in `game.ts` could never be tried again. A game that cannot run in this browser throws a
+`CannotPlay` (`src/shell/cannot.ts`) with a line for the player; the kit does so without WebGL.
+
 What the shell gives a game (`GameContext`):
 
 - `stage`: the element to draw in. Portrait: 9:16 on a wide screen, the whole screen under the

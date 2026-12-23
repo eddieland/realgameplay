@@ -1,5 +1,5 @@
-// The art kit's front door. A game asks for what it needs at the top of its module, so the shell's
-// "Loading" covers it, and then opens a stage for each run. docs/art-kit.md shows how.
+// The art kit's front door. A game asks for what it needs in its `ready`, so the shell's "Loading"
+// covers it, and then opens a stage for each run. docs/art-kit.md shows how.
 
 import type * as THREE from 'three'
 import urls from 'virtual:kit'
@@ -37,7 +37,7 @@ const get = (name: AssetName): Promise<Bundle> => {
   let p = opened.get(name)
   if (!p) {
     opened.set(name, (p = open(name)))
-    // A failed download may be tried again.
+    // A failed download may be tried again, by calling `loadKit` again.
     p.catch(() => opened.delete(name))
   }
   return p

@@ -3,15 +3,15 @@
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { test } from 'node:test'
 import { inflateRawSync } from 'node:zlib'
 
-import type { BufferGeometry, Mesh } from 'three'
+import { Mesh, type BufferGeometry } from 'three'
 
 import { ACTS, actOf, type ActName } from './acts.ts'
 import { Pet, Toy } from './actor.ts'
-import { ASSETS, bake } from './bake/bake.ts'
+import { ASSETS, bake, sources } from './bake/bake.ts'
 import { hands } from './bake/hands.ts'
 import { make } from './bake/recipes.ts'
 import { CAST } from './cast.ts'
@@ -19,6 +19,7 @@ import { FEEL } from './face.ts'
 import { pack, unpack, type Bundle } from './format.ts'
 import { mixPose, stand } from './pose.ts'
 import { Governor, STEPS } from './quality.ts'
+import { Word } from './words.ts'
 
 const root = join(import.meta.dirname, '..', '..')
 const dir = await bake(root)
@@ -91,7 +92,22 @@ test('packing keeps a model', () => {
 })
 
 test('a bake is the same bytes every time', () => {
-  for (const name of ['hands', 'guns'] as const) assert.ok(Buffer.from(make(name)).equals(readFileSync(join(dir, `${name}.bin`))), name)
+  for (const name of ['hands', 'guns', 'props'] as const) assert.ok(Buffer.from(make(name)).equals(readFileSync(join(dir, `${name}.bin`))), name)
+})
+
+test('a bake is known by everything it was made with, inside the kit or not', () => {
+  const src = join(root, 'src'), used = sources(join(src, 'kit')).map((f) => relative(src, f).replaceAll('\\', '/'))
+  for (const f of ['games/rng.ts', 'kit/cast.ts', 'kit/surface.ts', 'kit/world.ts', 'kit/bake/geo.ts', 'kit/bake/glyph.ts', 'kit/bake/recipes.ts']) assert.ok(used.includes(f), f)
+})
+
+test('a number says all its digits, however long it grows', () => {
+  const glyphs = open('words'), word = new Word(glyphs, '+60', { max: 3 })
+  const drawn = (): number => (word.object.children[0] as Mesh).geometry.drawRange.count
+  const whole = (s: string): number => [...s].reduce((n, ch) => n + glyphs.nodes[ch]!.index!.count, 0)
+  for (const s of ['+1500000', '+7', '+123456789']) {
+    word.set(s)
+    assert.equal(drawn(), whole(s), s)
+  }
 })
 
 /** Edges that do not have a triangle on both sides, after joining vertices that share a place. */
@@ -125,20 +141,52 @@ test('the models are sane: closed where they are sculpted, and within their tria
   for (const [name, node] of [['milo', 'head'], ['grumbo', 'head'], ['dumpling', 'head'], ['hands', 'open'], ['hands', 'fist']] as const) assert.equal(openEdges(open(name).nodes[node]!), 0, `${name}/${node} has a hole`)
 })
 
-test('quality steps down when frames are slow, never up, and forgives a stall', () => {
-  const run = (g: Governor, ms: number, n: number): void => {
-    for (let i = 0; i < n; i++) g.frame(ms)
-  }
+/** A device: what a frame takes at each step of the quality. */
+const run = (g: Governor, ms: number | readonly number[], n: number): void => {
+  for (let i = 0; i < n; i++) g.frame(typeof ms === 'number' ? ms : ms[g.step]!)
+}
+
+test('quality steps down when frames are slow, not up when they are quick again, and forgives a stall', () => {
   const good = new Governor()
   run(good, 16.7, 1000)
   assert.equal(good.step, 0)
   for (let i = 0; i < 20; i++) good.frame(900)
   assert.equal(good.step, 0)
   const slow = new Governor()
-  run(slow, 26, 100)
+  run(slow, [40, 34, 30, 26], 100)
   assert.equal(slow.step, 1)
-  run(slow, 26, 2000)
+  run(slow, [40, 34, 30, 26], 2000)
   assert.equal(slow.step, STEPS.length - 1)
   run(slow, 8, 2000)
   assert.equal(slow.step, STEPS.length - 1)
+})
+
+test('a softer picture that is no quicker is taken back', () => {
+  // A browser that draws 30 frames a second, whatever is in them.
+  const capped = new Governor()
+  run(capped, 33.4, 2000)
+  assert.equal(capped.step, 0)
+  let changed = false
+  for (let i = 0; i < 5000; i++) changed = capped.frame(33.4) || changed
+  assert.equal(changed, false, 'it settles')
+  // The same browser on a slow phone: the first step helps, the others do not.
+  const both = new Governor()
+  run(both, [39, 33.4, 33.4, 33.4], 2000)
+  assert.equal(both.step, 1)
+  // It still steps down if things get worse later.
+  run(capped, [66, 50, 50, 40], 2000)
+  assert.equal(capped.step, STEPS.length - 1)
+})
+
+test('a busier scene does not send a slow phone back to the best picture', () => {
+  // It settled at the softest step in a quiet scene. What the others took then says nothing now.
+  const phone = new Governor()
+  const quiet = [30, 26, 23, 20]
+  run(phone, quiet, 2000)
+  assert.equal(phone.step, STEPS.length - 1)
+  const busy = quiet.map((ms) => ms * 1.6)
+  for (let i = 0; i < 2000; i++) {
+    phone.frame(busy[phone.step]!)
+    assert.equal(phone.step, STEPS.length - 1)
+  }
 })

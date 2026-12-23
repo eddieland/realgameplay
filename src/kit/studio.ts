@@ -43,13 +43,14 @@ export function studio(renderer: THREE.WebGLRenderer): THREE.Texture {
   return t
 }
 
-/** Pink at the horizon, deep blue above, broad rays from behind whatever is at the end of the lane. */
+/** Pink at the horizon, deep blue above, broad rays from behind whatever is at the end of the lane.
+ *  It turns with the camera but is never any nearer, however far down the lane that is. */
 export function sky(): THREE.Mesh {
   const m = new THREE.Mesh(
     new THREE.SphereGeometry(180, 32, 24),
     new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
-      vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); }',
       fragmentShader: `varying vec3 d;
         void main(){
           float y = d.y;
