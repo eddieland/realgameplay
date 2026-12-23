@@ -1,5 +1,5 @@
-// What Gate Rush adds to the kit's toy box, in the kit's vinyl: Milo's Errands (the helpers, in
-// courier caps), the last donut, gates with eyes that watch who is coming, and a rolling pin.
+// What Gate Rush adds to the kit's toy box, in the kit's vinyl: the Errands (the set's runners, in
+// caps, who help Milo), gates with eyes that watch who is coming, and somebody's carpet, rolling.
 
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -9,7 +9,7 @@ import { Crowd } from '../../kit/crowd.ts'
 import type { Body, Kit, Stage, Word } from '../../kit/index.ts'
 import type { Fx } from '../../kit/fx.ts'
 import { keep, toyMaterial } from '../../kit/material.ts'
-import { CANDY, GLOW, GOLD, INK, LACQUER, type Mat, VINYL, type V3 } from '../../kit/surface.ts'
+import { GLOW, GOLD, INK, LACQUER, type Mat, VINYL, type V3 } from '../../kit/surface.ts'
 import { clamp, damp, spring } from '../juice.ts'
 import { hang, scale, TALL, UP } from './signs.ts'
 import { GATE, type Gate, good, type Hazard } from './sim.ts'
@@ -100,34 +100,6 @@ export function errands(st: Stage, max: number): Crowd {
   return st.addCrowd(new Errands(Object.fromEntries(helpers), max, 7))
 }
 
-/** The last one. Pink, dripping, with everything on it. `left` is how much of it there is. */
-export function donut(left = 1): THREE.Group {
-  const R = 0.62, r = 0.32, arc = PI * 2 * left, list: THREE.BufferGeometry[] = []
-  const dough = fade('#ffae4d', '#ffd98a', -1, 1), drip = (a: number) => 0.52 + 0.17 * Math.sin(a * 5) + 0.12 * Math.sin(a * 8 + 1)
-  list.push(part(new THREE.TorusGeometry(R, r, 12, 36, arc), dough, [0, 0, 0], 1, [0, 0, 0], VINYL))
-  // The icing is the front of a slightly fatter donut, cut along the drips.
-  const ice = new THREE.TorusGeometry(R, r + 0.035, 12, 52, arc), P = ice.getAttribute('position')
-  for (let i = 0; i < P.count; i++) {
-    p.fromBufferAttribute(P, i)
-    const a = Math.atan2(p.y, p.x), cx = Math.cos(a) * R, cy = Math.sin(a) * R, out = Math.hypot(p.x, p.y) - R
-    const over = p.z / (r + 0.035) - (1 - drip(a) * 1.7) * (out > 0 ? 1 : 0.6)
-    const k = over > 0 ? 1 + 0.03 * Math.min(1, over * 4) : 0.8
-    P.setXYZ(i, cx + (p.x - cx) * k, cy + (p.y - cy) * k, p.z * k)
-  }
-  ice.computeVertexNormals()
-  list.push(part(ice, fade('#ff2f9a', '#ff8fd0', -0.9, 0.9)))
-  for (let i = 0; i < 46 * left; i++) {
-    const a = i * 2.39996 % (PI * 2), b = ((i * 7) % 11) / 10 - 0.5
-    if (a > arc - 0.12) continue
-    const q = b * 1.7, d = R + Math.sin(q) * (r + 0.05)
-    list.push(part(new THREE.CapsuleGeometry(0.022, 0.075, 2, 5), CANDY[(i * 5) % 6]!, [Math.cos(a) * d, Math.sin(a) * d, Math.cos(q) * (r + 0.05)], 1, [0, 0, i * 1.9]))
-  }
-  if (left < 1) for (const a of [0, arc]) for (const [dx, dy, s] of [[0, 0, 0.27], [0.12, 0.1, 0.17], [-0.13, 0.05, 0.16], [0.02, -0.12, 0.16]] as const) list.push(part(ball(), '#fff0c2', [Math.cos(a) * (R + dx), Math.sin(a) * (R + dx) + dy * 0.3, dy], s, [0, 0, 0], VINYL))
-  const g = new THREE.Group()
-  g.add(mesh(join(list)))
-  return g
-}
-
 // The gates.
 
 const COLORS = {
@@ -205,7 +177,7 @@ export class GateToy {
     this.body.scale.setScalar(0.01)
     st.add(this)
   }
-  /** A gumball went in. */
+  /** A snowball went in. */
   fed(turned: boolean): void {
     this.squish.kick(turned ? 9 : 2.6)
     this.glow = turned ? 1 : Math.max(this.glow, 0.35)
@@ -215,7 +187,7 @@ export class GateToy {
     ;[this.post.geometry, this.pane.geometry] = frame('good')
     const o = this.object.position
     this.st.fx.ring([o.x, 1.1, o.z + 0.5], 2.6, '#8ff0ff', false, 0.45)
-    this.st.fx.chunks([o.x, 1.4, o.z + 0.4], { count: 14, speed: 6, size: 0.1 })
+    this.st.fx.chunks([o.x, 1.4, o.z + 0.4], { color: ['#ffffff', '#8ff0ff', '#1f7bff'], count: 14, speed: 6, size: 0.1 })
   }
   /** The crowd has gone by, perhaps through it: out of the picture. */
   used(through: boolean): void {
@@ -272,8 +244,10 @@ export class GateToy {
   }
 }
 
-let pin: THREE.BufferGeometry | undefined
-/** Somebody has left a rolling pin running. */
+/** Bands of a carpet nobody would miss, from one end to the other. */
+const RUG = ['#ff2f78', '#ffe9f4', '#ff2f78', '#ffc21f', '#6a2ae0', '#25c8ff', '#6a2ae0', '#ffc21f', '#ff2f78', '#ffe9f4', '#ff2f78'].map((x) => new THREE.Color(x))
+let carpet: THREE.BufferGeometry | undefined
+/** Milo is not the only one who was evicted: a rolled-up carpet, off down the street by itself. */
 export class Roller {
   readonly object = new THREE.Group()
   readonly rule: Hazard
@@ -286,16 +260,27 @@ export class Roller {
     this.rule = rule
     this.z = z
     this.st = st
-    if (!pin) {
-      const a = new THREE.Color('#ff2f78'), b = new THREE.Color('#ffe9f4'), list = [part(new THREE.CapsuleGeometry(0.62, rule.w * 2 - 1.3, 8, 28, 24), (q, out) => void out.copy(((Math.atan2(q.z, q.x) / PI + q.y * 0.9 + 20) % 1) * 2 < 1 ? a : b), [0, 0, 0], 1, [0, 0, PI / 2])]
-      for (let i = 0; i < 24; i++) {
-        const ang = i * 2.4, x = ((i % 6) / 5 - 0.5) * (rule.w * 2 - 0.9)
-        list.push(part(new THREE.ConeGeometry(0.13, 0.3, 10), '#ffc21f', [x, Math.cos(ang) * 0.72, Math.sin(ang) * 0.72], 1, [ang, 0, 0], GOLD))
+    if (!carpet) {
+      const half = rule.w - 0.05, R = 0.66, list = [
+        // Bands with a zigzag edge, right round it.
+        part(new THREE.CylinderGeometry(R, R, half * 2, 30, 44, true), (q, out) => {
+          const zig = Math.abs(((Math.atan2(q.z, q.x) / PI + 2) * 5) % 1 - 0.5) * 0.09
+          out.copy(RUG[Math.min(RUG.length - 1, Math.floor(clamp((q.y + zig) / (half * 2) + 0.5, 0, 0.999) * RUG.length))]!)
+        }, [0, 0, 0], 1, [0, 0, PI / 2], VINYL),
+        // The edge it was rolled up from, so that it is seen to turn.
+        part(new RoundedBoxGeometry(half * 2, 0.12, 0.3, 2, 0.05), '#ffe9f4', [0, R + 0.02, 0.1], 1, [0.12, 0, 0], VINYL),
+      ]
+      for (const s of [1, -1]) {
+        list.push(part(new THREE.CircleGeometry(R, 40), '#a3125c', [s * half, 0, 0], 1, [0, (s * PI) / 2, 0], VINYL))
+        // The roll, from its end.
+        const roll = new THREE.CatmullRomCurve3(Array.from({ length: 34 }, (_, i) => new THREE.Vector3(s * (half + 0.01), Math.cos(i * 0.55) * (0.08 + i * 0.0165), Math.sin(i * 0.55) * (0.08 + i * 0.0165))))
+        list.push(part(new THREE.TubeGeometry(roll, 80, 0.032, 5), '#ffe9f4', [0, 0, 0], 1, [0, 0, 0], VINYL))
+        // And a fringe.
+        for (let i = 0; i < 18; i++) list.push(part(new THREE.CapsuleGeometry(0.035, 0.16, 2, 5), '#ffc21f', [s * (half + 0.07), Math.cos(i * 0.349) * (R - 0.02), Math.sin(i * 0.349) * (R - 0.02)], 1, [0, 0, PI / 2], VINYL))
       }
-      for (const s of [1, -1]) list.push(part(new THREE.CapsuleGeometry(0.17, 0.3, 5, 12), '#7a2cf0', [s * (rule.w + 0.12), 0, 0], 1, [0, 0, PI / 2]))
-      pin = join(list)
+      carpet = join(list)
     }
-    this.drum = mesh(pin)
+    this.drum = mesh(carpet)
     this.object.add(this.drum)
     this.object.position.set(rule.x, this.y, z)
     st.add(this)

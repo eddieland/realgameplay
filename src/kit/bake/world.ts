@@ -223,7 +223,7 @@ function snow(): Theme {
   return {
     tiles: [['#a78cff', '#d9c8ff'], ['#8478f0', '#b6a8ff']],
     kerbs: [['#f8fbff', '#b9ccff'], ['#ff5f7e', '#e0125e']],
-    marks: ['#e6f2ff', '#e2ecff'],
+    marks: ['#e6f2ff', '#b9afff'],
     lawn: ['#c3d5ff', '#f6faff'], shade: '#8fa8ea',
     homes: [chalet('#ff9d5a', '#e8443a', '#5b22e0', 3.1), chalet('#5fd0ff', '#1f6cf0', '#ff2f78', 3.8), chalet('#ff8ac0', '#d42a8c', '#1f7bff', 3.1), chalet('#ffd86a', '#ff8a1f', '#0f9f7c', 3.8)].map((g) => thin(g, 900, 0.06)),
     trees: [fir('#2fd08a', '#0a6a70'), fir('#25b8a0', '#0a4a80'), fir('#5fe08a', '#0f8a6c')].map((g) => thin(g, 360, 0.05)),
@@ -233,7 +233,7 @@ function snow(): Theme {
     treats: [snowball(0.3), snowball(0.2)].map((g) => thin(g, 90, 0.01)),
     tufts: [thin(snowball(0.13), 40, 0.02)],
     hung: (i) => merge(turn([[0.09, 0.02], [0.09, -0.1]], '#14307a', LACQUER, 6, 1), skin(new THREE.SphereGeometry(0.2, 8, 7).scale(0.85, 1.2, 0.85).translate(0, -0.3, 0), CANDY[i % 5]!, [0.2, 0, 0.6, 0.7])),
-    litter: (_i, r) => put(snowball(0.09), { p: [0, -0.03, 0], s: [1 + r(), 0.6, 1 + r()] }),
+    litter: (_i, r) => put(snowball(0.07), { p: [0, 0, 0], s: 0.8 + r() * 0.5 }),
     back: () => [put(block(), { p: [0, -0.5, -98], s: 1.35 }), ...hills(['#ffffff', '#a9c0ff'], ['#f4f8ff', '#9ab4ff'], ['#dfe6ff', '#8a9af0'], ['#e8e0ff', '#9a88ea']), ...clouds('#d8a6f0', '#ffffff')],
   }
 }

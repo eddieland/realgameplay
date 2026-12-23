@@ -21,6 +21,7 @@ same everywhere: he can see the right move, the Hand makes the wrong one.
 
 - **The ad shouts**: fat outlined capitals. It is always selling: `EVICTED!`, `99% FAIL!`
 - **Milo mutters**: a small white speech bubble, lower case, to you. `not the red one.`
+  Capitals only when he can't help it: `other way. OTHER WAY`
 
 An ad on screen wears its badge, `AD`, with a countdown that never gets to zero.
 
@@ -43,11 +44,15 @@ The kit has all of it (docs/art-kit.md); docs/roadmap.md says which games tell i
 | **Gate Rush** | Evicted | It is snowing, and the Duke walks off with his house. Grow a crowd and get it back. | Feeds a gate until it’s good, then picks the other one. |
 | **Pin Panic** | Hungry | Dinner is behind one pin and lava behind the next. | Pulls the lava. Always the lava. |
 | **Power Climb** | Dumped | By text. His things are on the top floor, with bigger and bigger flatmates in between. | Drops a 12 on a 250. |
-| **Pick One** | Locked out | In his underpants. Two things to choose from, one of them any use. | Picks the banana. |
+| **Pick One** | Locked out | In his underpants. Two things to choose from, one of them any use. | Picks the rubber duck. |
 | **Merge Army** | Fired | He starts his own firm: two temps make one who can do the job. | Never merges. Sends one temp. |
 | **Line Guard** | Freezing | One campfire, one line to draw, and here comes the rain. | Draws a smiley face. |
-| **Flow Fix** | Smelly | A date in ten minutes and no water in the bath. | Turns the one pipe that was right. |
+| **Flow Fix** | Soapy | The water goes off in the middle of his bath, with a date in ten minutes. | Turns the one pipe that was right. |
 | **Bigger Fish** | The new kid | First day at a school of fish, and everyone is bigger. | Swims him into the biggest mouth. |
+
+The Duke has a part in every one. In the seven to come, unless a better idea turns up: the cook; the 250 on
+the top floor; the neighbour, watching; the old boss; the rain, up a ladder with a watering can; the
+landlord, who turned the water off; the biggest fish.
 
 ## The test for anything new
 

@@ -28,7 +28,7 @@ test('a crowd takes the sum of the gates it stands in', () => {
   assert.ok(radius(100) > radius(10) && radius(9999) < 2.5 && GATE > 1)
 })
 
-test('gumballs turn a bad gate into a good one', () => {
+test('snowballs turn a bad gate into a good one', () => {
   const run = newAd()
   run.rows[0]!.gates[1]!.value = -4
   start(run)
@@ -104,7 +104,7 @@ test('a red gate is worth feeding in a fair share of rows, if you are early', ()
           const a = stand(() => bad.x), b = stand(() => -bad.x)
           if (a > b * 1.1) {
             red++
-            // The last half second only: too few gumballs to turn it.
+            // The last half second only: too few snowballs to turn it.
             if (stand((r) => (row.z - r.z > 3.4 ? -bad.x : bad.x)) < b) late++
           } else if (b > a * 1.1) blue++
         } else if (Math.min(...ends) > Math.max(...ends) * 0.7) close++

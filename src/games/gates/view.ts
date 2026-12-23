@@ -1,5 +1,5 @@
-// Gate Rush on the art kit: Duke Grumbo has the last donut, Milo has a crowd of Errands to carry him
-// after it. The rules (sim.ts) say what happened; this acts it out. Milo rides backwards, facing us,
+// Gate Rush on the art kit: Milo is evicted, the Duke walks off with his house, and a crowd of Errands
+// carries Milo after it. First the Hand plays him, badly; then you do. The rules (sim.ts) say what happened; this acts it out. Milo rides backwards, facing us,
 // so his face tells what is coming. Beats are in story time, so slow motion and a pause keep them whole.
 
 import * as THREE from 'three'
@@ -8,7 +8,7 @@ import { type Body, type Kit, type Shot, type Stage, type V3, type Word, type Wo
 import { calm, clamp, damp, ease, lerp } from '../juice.ts'
 import { BACK, clear, EYE } from './signs.ts'
 import { hurt, lesson as hands, radius, type Run, type RunEvent, through } from './sim.ts'
-import { donut, errands, GateToy, Roller, short } from './toys.ts'
+import { errands, GateToy, Roller, short } from './toys.ts'
 
 const PI = Math.PI
 /** How far ahead of the crowd the Duke marches, which is as far as the road is built. */
@@ -34,18 +34,20 @@ export interface View {
   frame(run: Run, dt: number): void
   /** While nobody looks (a screenshot running up to its moment) the faces need not move: they are most of the work. */
   blank(on: boolean): void
-  /** Where the fake cursor drags the crowd in the ad, in metres, `t` seconds into a take. */
+  /** Where the Hand drags Milo and the crowd in the ad, in metres, `t` seconds into a take. */
   lesson(t: number): number
 }
 
+/** What the Errands throw. */
+const SNOW = ['#ffffff', '#d8f4ff', '#bfe6ff']
 const spot = new THREE.Color('#ffffff'), spots = [spot, new THREE.Color('#f2fbff'), new THREE.Color('#fff4fb')]
 
 export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void): View {
   const { fx, rig } = st
   const milo = kit.actor(st, 'milo'), duke = kit.actor(st, 'grumbo')
   const blue = errands(st, 220), red = kit.crowd(st, 150)
-  const hand = kit.cursor(st)
-  const whole = donut(), bitten = donut(0.66)
+  const hand = kit.hand(st).hide()
+  const whole = kit.house(), bitten = kit.house(true)
   st.span = 8.5
   const mine = kit.word(st, '10', { size: 0.58, max: 6 }), theirs = kit.word(st, '20', { size: 1.15, max: 6, color: 'red' })
   const words: { word: Word; age: number; life: number; at: THREE.Vector3; size: number }[] = []
@@ -53,11 +55,15 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
   let pack: Body[] = [], foes: Body[] = []
   let gates = new Map<number, GateToy>(), rollers = new Map<number, Roller>(), mobs = new Map<number, { bodies: Body[]; word: Word; z: number }>()
   let beat: Beat = 'hook'
-  let t = 0, hush = 0, cx = 0, ride = 0, dukeZ = -LEAD, dukeX = 0, puff = 0, sulk = 0, drop = 0
+  let t = 0, hush = 0, quiet = 0, cx = 0, ride = 0, dukeZ = -LEAD, dukeX = 0, puff = 0, sulk = 0, drop = 0
   let mood: 'fear' | 'joy' | 'calm' | '' = ''
   let hold = 0, count = 0, downed = 0
   let clash0 = 1, pack0 = 1, foe0 = 1
   let asked = false
+  /** The Hand has its finger in his cheek. */
+  let held = false
+  /** You have played him before. */
+  let met = false
   /** How far the road moved this frame, and where it was. */
   let lastStep = 0, lastZ = 0
   let flight: { from: THREE.Vector3; t: number } | null = null
@@ -70,6 +76,11 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
   const shout = (html: string, seconds: number, tilt = -3): void => {
     st.caption(html, tilt)
     hush = seconds
+  }
+  /** Milo, to us. In a run only at the start of it: the road needs the picture. */
+  const mutter = (text: string, seconds: number): void => {
+    st.say(text, milo)
+    quiet = seconds
   }
   const slow = (pace: number, seconds: number): void => {
     if (!calm()) st.slow(pace, seconds)
@@ -156,13 +167,15 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
   function grab(what = whole): void {
     whole.removeFromParent()
     bitten.removeFromParent()
-    what.rotation.set(0, 0, what === bitten ? -1.75 : 0)
-    what.scale.setScalar(0.62)
-    duke.hold(what, 'left', [0, 0.5, 0])
+    what.rotation.set(0, -0.35, 0)
+    // The bite is on the side we see.
+    what.scale.set(what === bitten ? -0.5 : 0.5, 0.5, 0.5)
+    duke.hold(what, 'left', [-0.08, 0.02, 0])
     flight = null
   }
 
   function reset(ad: Run, real: Run, again: boolean): void {
+    met = again || real.level > 1
     st.script([])
     fx.clear()
     st.slow(1, 0)
@@ -172,31 +185,35 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       a.object.rotation.set(0, 0, 0)
       a.look(null)
     }
-    hand.hide()
+    held = true
+    hand.stand().press(true)
+    st.badge(5)
+    st.hint('')
     grab()
     set(ad)
     if (again) {
       take(ad)
       rig.cut(RUN)
-      st.caption('AGAIN! <b>BUT GOOD!</b>')
+      st.caption('SAME AD <b class="bad">AGAIN!</b>')
       return
     }
-    // The last donut in the world, a courier with a mouth open for it, and the Duke.
+    // The Duke with a house, whose house it is, and the Hand.
     go('hook')
     st.vignette(0.6)
     mine.object.visible = theirs.object.visible = false
     milo.object.scale.setScalar(1)
-    milo.object.position.set(0.35, 0, 0)
+    milo.object.position.set(-0.15, 0, 0)
     milo.play('flee', { fade: 0 }).feel('scream')
     duke.object.scale.setScalar(1.12)
-    duke.object.position.set(-0.75, 0, -3.7)
+    duke.object.position.set(-1.05, 0, -4.2)
     duke.play('laugh', { fade: 0 })
     for (const [i, b] of pack.entries()) {
       const s = i % 2 ? 1 : -1, row = Math.floor(i / 2)
-      Object.assign(b, { x: 0.3 + s * (0.85 + (row % 3) * 0.55), z: 0.55 - Math.floor(row / 3) * 0.95 - (row % 3) * 0.2, yaw: 0, mood: 'flee', scale: SIZE })
+      Object.assign(b, { x: s * (0.95 + (row % 3) * 0.55), z: (s > 0 ? -0.7 : 0.55) - Math.floor(row / 3) * 0.95 - (row % 3) * 0.2, yaw: 0, mood: 'flee', scale: SIZE })
     }
     for (const [i, b] of foes.entries()) Object.assign(b, { x: ((i % 9) - 4) * 0.85, z: -5.4 - Math.floor(i / 9) * 0.9, scale: 1 })
-    st.caption(real.level === 1 ? 'THE LAST <b>DONUT!</b>' : real.level % 2 ? 'HE TOOK IT <b class="bad">AGAIN!</b>' : 'NOT THE <b>SPRINKLES!</b>', -2)
+    st.caption(real.level === 1 ? '<b class="bad">EVICTED!</b>' : real.level % 2 ? 'EVICTED <b class="bad">AGAIN!</b>' : 'THE RENT <b class="bad">WENT UP!</b>', -2)
+    mutter(real.level === 1 ? 'not the hand! it always loses' : 'oh no. the hand again', 9)
     rig.anchor.set(0, 0, 0)
     rig.cut({ at: [0.35, 1.0, 5.1], to: [0.05, 1.95, 0], fov: 61, roll: 0.05 })
     if (!calm()) rig.move({ at: [0.3, 0.95, 4.4], to: [0.05, 2.0, 0], fov: 61, roll: -0.03 }, 1.6)
@@ -211,7 +228,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     ])
   }
 
-  /** The ad: the hand has a small red gate right in front of it, and wins it over. */
+  /** The ad: the Hand has a small red gate right in front of it, and wins it over. */
   function take(ad: Run): void {
     set(ad)
     go('demo')
@@ -222,28 +239,27 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     mine.object.visible = theirs.object.visible = true
     duke.play('run', { speed: 0.8 }).feel('evil')
     st.caption('FEED THE <b class="bad">RED ONE!</b>')
-    hush = 0
+    st.hint('Drag to take over')
+    st.say('')
+    hush = quiet = 0
   }
   function lesson(at: number): number {
     if (at > 3.7 && !asked) {
       asked = true
-      st.caption('YOU <b>DRAG IT!</b>', -4)
+      st.caption('CAN <b>YOU</b> DO BETTER?', -4)
     }
-    if (beat !== 'demo') {
-      hand.hide()
-      return 0
-    }
-    const to = hands(at), down = at > 0.2 && at < 3.4
-    hand.press(down)
-    hand.to(-0.1 + to * 0.24, -0.86 + (at > 2.25 && down ? 0.03 * Math.sin(at * 40) : 0) + (down ? 0 : 0.05))
-    return to
+    if (beat !== 'demo') return 0
+    st.badge(Math.min(5, 6 - at))
+    hand.press(at > 0.2 && at < 3.4)
+    return hands(at)
   }
 
   function begin(run: Run): void {
     st.script([])
     fx.clear()
-    hand.hide()
     st.caption('')
+    st.badge(null)
+    st.hint('')
     st.flash(0.5)
     st.vignette(0.3)
     milo.look(null)
@@ -251,12 +267,18 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     set(run)
     go('run')
     t = hush = 0
+    // Off him.
+    held = false
+    hand.stand().press(false).poke(milo).knock(8, 7, -3)
+    fx.impact([milo.object.position.x + 0.75, 1.35, milo.object.position.z + 0.4], 0.32)
+    rig.shake(0.5)
+    mutter(met ? 'oh good. it’s you' : 'wait. who’s this?', 1.3)
     lead(run, 0, true)
     mine.object.visible = theirs.object.visible = true
     duke.play('run').feel('evil')
     rig.move(RUN, calm() ? 0.01 : 0.35)
     shout(`BEAT HIS <b class="bad">${short(run.foes)}!</b>`, 1.2)
-    if (run.level === 1) st.script([[1.3, () => shout('SHOOT A GATE: <b class="good">IT CLIMBS!</b>', 1.5, 3)]])
+    if (run.level === 1) st.script([[1.3, () => shout('FEED A GATE: <b class="good">IT CLIMBS!</b>', 1.5, 3)]])
   }
 
   /** The road, as far as the Duke has got. */
@@ -314,7 +336,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
           if (puff <= 0) {
             puff = 0.05
             fx.muzzle([e.x, 1.05, -e.z + 0.35], 0.24)
-            fx.chunks([e.x, 1.05, -e.z + 0.3], { count: 2, speed: 3, size: 0.07 })
+            fx.chunks([e.x, 1.05, -e.z + 0.3], { color: SNOW, count: 2, speed: 3, size: 0.07 })
           }
           if (e.turned) {
             rig.punch(0.5)
@@ -410,7 +432,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       const big = e.after >= e.before * 1.9
       float(`+${short(d)}`, [beside(), 1.05, z], big ? 0.66 : 0.52, 'green', 0.9)
       fx.ring([cx, 0.06, z], 3, '#8ff0ff')
-      fx.chunks([cx, 1, z], { count: big ? 16 : 8, speed: 6, size: 0.09, push: [0, 2, -7] })
+      fx.chunks([cx, 1, z], { color: SNOW, count: big ? 16 : 8, speed: 6, size: 0.09, push: [0, 2, -7] })
       rig.punch(big ? 0.9 : 0.4)
       mine.bounce(big ? 0.5 : 0.2)
       if (big) {
@@ -436,7 +458,10 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       hold = 0.9
       duke.feel('joy')
       sulk = 1
-      if (beat === 'demo') st.caption('WHO <b class="bad">DOES THAT?!</b>', 3)
+      if (beat === 'demo') {
+        st.caption('<b class="bad">FAIL!</b>', 3)
+        mutter('every. single. time.', 2)
+      }
       else shout('<b class="bad">WHY?!</b>', 0.9, 3)
     }
   }
@@ -455,7 +480,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
   function win(run: Run, left: number): void {
     go('win')
     t = 0
-    st.caption('MINE! <b>MINE! MINE!</b>', -4)
+    st.caption('GIVE IT <b>BACK!</b>', -4)
     hush = 0
     slow(0.3, 1.1)
     st.flash(0.4)
@@ -466,7 +491,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     duke.hold(null)
     st.scene.add(whole)
     whole.position.copy(from)
-    whole.scale.setScalar(1.35)
+    whole.scale.setScalar(0.85)
     flight = { from, t: 0 }
     duke.play('hit').feel('scream', { cross: 0.8 }).bump(0.5)
     const o = duke.object.position
@@ -487,13 +512,16 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
         const z = -run.z
         rig.anchor.set(0, 0, z)
         mine.object.visible = false
-        // He wears it. The Errands have waited very patiently.
+        // He is not letting go of it again.
         milo.object.position.set(0, 0, z)
         milo.object.rotation.set(0, 0.08, 0)
         milo.object.scale.setScalar(1)
         milo.play('cheer', { fade: 0 }).feel('joy')
-        whole.rotation.set(-PI / 2 + 0.2, 0, 0)
-        whole.scale.set(0.95, 0.95, 0.85)
+        whole.scale.set(0.62, 0.42, 0.5)
+        // And the other one, flat on its back.
+        hand.stand().press(false).object.scale.setScalar(1.6)
+        hand.lie(0.1, z + 1.75, 1)
+        mutter('we beat it. WE BEAT IT', 9)
         // As many as can all be given a face.
         blue.clear()
         pack = []
@@ -501,14 +529,14 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
         for (const [i, b] of pack.entries()) {
           const s = i % 2 ? 1 : -1, row = Math.floor(i / 2)
           // Four in front, for a look at them; the rest round the back.
-          if (i < 4) Object.assign(b, { x: s * (row ? 0.78 : 0.3), z: z + 1.3 + row * 0.12, yaw: -s * 0.2 + (row ? -s * 0.2 : 0), mood: 'charge', scale: 0.5, y: 0 })
+          if (i < 4) Object.assign(b, { x: s * (row ? 0.78 : 0.3), z: z + 1.0 + row * 0.12, yaw: -s * 0.2 + (row ? -s * 0.2 : 0), mood: 'charge', scale: 0.5, y: 0 })
           else Object.assign(b, { x: s * (1.05 + (row % 3) * 0.6), z: z - 0.35 - Math.floor(row / 3) * 0.9, yaw: -s * 0.25, mood: 'charge', scale: 0.85, y: 0 })
         }
         duke.object.position.set(1.55, 0, z - 3.9)
         duke.object.rotation.set(0, -0.25, 0)
         duke.object.scale.setScalar(0.8)
         duke.play('cry', { fade: 0 })
-        st.caption('IT <b class="good">FITS!!</b>')
+        st.caption('HOME <b class="good">SWEET HOME!!</b>')
         st.vignette(0.3)
         rig.cut({ at: [0.3, 1.0, 5.0], to: [0.12, 1.6, 0], fov: 57, roll: 0.05 })
         if (!calm()) rig.move({ at: [0.25, 1.1, 4.3], to: [0.1, 1.5, 0], fov: 56, roll: -0.03 }, 2.2)
@@ -535,7 +563,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     const z = -run.z
     st.script([
       [1.1, () => {
-        // The Duke, the donut, and Milo made to watch.
+        // The Duke, the house, and Milo made to watch.
         go('floor')
         t = 0
         clearRoad()
@@ -552,12 +580,13 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
         milo.object.rotation.set(0, 0.12, 0)
         milo.object.scale.setScalar(1)
         milo.play('flee', { fade: 0 }).feel('heartbreak')
-        duke.object.position.set(-0.75, 0, z - 3.5)
+        duke.object.position.set(-1.1, 0, z - 3.9)
         duke.object.rotation.set(0, 0.12, 0)
         duke.object.scale.setScalar(1.05)
         duke.play('laugh', { fade: 0 }).feel('want')
         for (const dx of [-3.1, -2.3, 2, 2.9]) red.add(dx, z - 3.4 + Math.abs(dx) * 0.2)
-        st.caption('PLEASE <b>DON’T…</b>', -2)
+        st.caption('<b class="bad">UH OH…</b>', -2)
+        mutter('please. not the house', 9)
         st.vignette(0.75)
         rig.cut({ at: [0.2, 1.05, 5.1], to: [0.1, 1.9, 0], fov: 60 })
         if (!calm()) rig.move({ at: [0.15, 1.05, 4.5], to: [0.08, 1.95, 0], fov: 60, roll: 0.04 }, 1.2)
@@ -566,8 +595,8 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
         whole.getWorldPosition(v)
         grab(bitten)
         duke.play('laugh').feel('smug').bump(0.5)
-        fx.chunks([v.x, v.y, v.z + 0.3], { count: 16, color: ['#ff5fb4', '#ffd98a', '#ffcf1f', '#25c8ff'], speed: 4, size: 0.1 })
-        fx.impact([v.x, v.y, v.z + 0.5], 0.6, ['#ff5fb4', '#ffd98a'])
+        fx.chunks([v.x, v.y, v.z + 0.3], { count: 16, color: ['#2f7bff', '#ffc83d', '#ff4f7d', '#ffffff'], speed: 4, size: 0.1 })
+        fx.impact([v.x, v.y, v.z + 0.5], 0.6, ['#ffc83d', '#ffffff'])
         rig.shake(0.6)
         rig.punch(1)
         slow(0.4, 0.5)
@@ -576,9 +605,19 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       }],
       [2.9, () => {
         milo.play('cry')
-        st.caption('HE <b class="bad">ATE IT.</b>', -2)
+        st.caption('HE <b class="bad">ATE THE HOUSE.</b>', -2)
+        st.say('')
       }],
-      [4.2, over],
+      // The way ads go: back it comes.
+      [3.5, () => {
+        held = true
+        hand.stand().press(true)
+        st.badge(5)
+        rig.shake(0.4)
+        milo.feel('scream').bump(0.5)
+        mutter('oh no. it’s back', 9)
+      }],
+      [4.6, over],
     ])
   }
 
@@ -590,6 +629,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     hold -= dt
     sulk -= dt
     if (hush > 0 && (hush -= dt) <= 0) st.caption('')
+    if (quiet > 0 && (quiet -= dt) <= 0) st.say('')
     if (beat !== 'hook' && beat !== 'feast' && beat !== 'floor') {
       build(run, dt)
       cx = damp(cx, run.x, 22, dt)
@@ -627,9 +667,10 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     }
     if (beat === 'feast') {
       const o = milo.object.position, h = Math.abs(Math.sin(t * 6.4))
-      whole.position.set(o.x, 0.52 + 0.3 * h + 0.03 * Math.sin(t * 13), o.z)
-      whole.rotation.set(-PI / 2 + 0.2 + 0.1 * Math.sin(t * 6.4), 0, t * 1.6)
+      whole.position.set(o.x, 0.2 + 0.3 * h, o.z)
+      whole.rotation.set(0, 0.08 + 0.1 * Math.sin(t * 3.2), 0.06 * Math.sin(t * 6.4))
     }
+    if (held) hand.poke(milo, beat === 'demo' ? 1.9 : 2.3)
     if ((beat === 'floor' && t > 1.6) || beat === 'feast') if (puff <= 0) {
       puff = 0.13
       fx.tears(beat === 'floor' ? milo.headAt(v) : duke.headAt(v), beat === 'floor' ? 1 : 1.6, beat === 'floor' ? 0.12 : -0.25)
@@ -752,12 +793,11 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     if (next === 'fear') milo.play('flee').feel('scream').bump(0.2)
     else if (next === 'joy') milo.play('cheer').feel('want')
     else milo.play('thumbs').feel('smug')
-    if (next === 'fear' && beat === 'demo') st.caption('NO. <b class="bad">NO! NO!!</b>', 3)
+    if (next === 'fear' && beat === 'demo') mutter('not that one. NOT THAT ONE', 2)
   }
 
   function shots(run: Run): void {
-    const colors = ['#ffcf1f', '#ff3b6b', '#35e07a', '#ffffff']
-    for (const [i, b] of run.balls.entries()) fx.ball(b.x, 0.62 + 0.3 * clamp((b.z - b.from) / 4, 0, 1), -b.z, 0.15, colors[(Math.floor(b.from * 5) + i) % 4]!)
+    for (const [i, b] of run.balls.entries()) fx.ball(b.x, 0.62 + 0.3 * clamp((b.z - b.from) / 4, 0, 1), -b.z, 0.15, SNOW[(Math.floor(b.from * 5) + i) % 3]!)
   }
 
   return {

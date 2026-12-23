@@ -1,13 +1,10 @@
-import { INK, label, O, outline, road, svg } from '../art.ts'
+import { duke, hand, INK, label, milo, O, outline, road, snow, svg } from '../art.ts'
 import type { GameInfo } from '../../shell/types.ts'
 
 const thin = outline(2)
-/** The last donut, and what is left of the sky around it. */
-const sprinkles = [[-19, -9, 30], [-9, -20, 80], [6, -21, 10], [19, -12, 120], [22, 3, 60], [14, 17, 20], [-2, 22, 95], [-17, 15, 140], [-23, 3, 70]] as const
-const candy = ['#ffcf1f', '#25c8ff', '#35e07a', '#ff8a1f', '#ffffff']
-const donut =
-  `<g transform="translate(80 78)"><circle r="33" fill="#ffc06a" ${O}/><path d="M-30 0 Q-30 -30 0 -30 Q30 -30 30 0 Q29 14 22 15 Q17 27 9 23 Q1 32 -7 24 Q-16 27 -20 16 Q-30 14 -30 0 Z" fill="#ff5fb4" ${thin}/><circle r="10" fill="#8fd3ff" ${O}/>` +
-  sprinkles.map(([x, y, a], i) => `<path d="M-2.5 0 H2.5" transform="translate(${x} ${y}) rotate(${a})" stroke="${candy[i % 5]}" stroke-width="3.4" stroke-linecap="round"/>`).join('') + `</g>`
+/** Milo's house, on its way out of his life. */
+const house =
+  `<g transform="translate(121 74) rotate(9)"><rect x="-17" y="-13" width="34" height="27" rx="2" fill="#ffc83d" ${O}/><path d="M-23 -11 L0 -31 L23 -11 Z" fill="#2f7bff" ${O}/><path d="M-4 14 V0 H5 V14" fill="#ff4f7d" ${thin}/><rect x="-14" y="-8" width="8" height="8" fill="#8fe6ff" ${thin}/><rect x="8" y="-8" width="7" height="8" fill="#8fe6ff" ${thin}/></g>`
 const gate = (x: number, text: string, fill: string, bad: boolean) => {
   const eye = (dx: number, s: number) => `<circle cx="${x + dx}" cy="101" r="7" fill="#fff" ${thin}/><circle cx="${x + dx}" cy="103" r="${bad ? 2.4 : 3.6}" fill="${INK}"/><path d="M${x + dx - 6} ${bad ? 95 - s * 3 : 92 + s} L${x + dx + 6} ${bad ? 95 + s * 3 : 92 - s}" ${outline(3)}/>`
   return `<path d="M${x - 32} 108 H${x + 32} V150 H${x - 32} Z" fill="${fill}" fill-opacity="0.85" ${O}/><path d="M${x - 32} 104 V153 M${x + 32} 104 V153" ${outline(8)}/><path d="M${x - 32} 104 V153 M${x + 32} 104 V153" stroke="#fff" stroke-width="3.5" stroke-dasharray="5 4"/>${eye(-9, 1)}${eye(9, -1)}${label(x, 131, text, 24)}`
@@ -19,20 +16,20 @@ const errand = (x: number, y: number) =>
 export const info: GameInfo = {
   slug: 'gates',
   title: 'Gate Rush',
-  pitch: 'Duke Grumbo took the last donut. Steer your crowd through the right gates, make it enormous, and go and get it back.',
-  caption: 'WHY WOULD YOU PICK THAT GATE',
+  pitch: 'Milo is evicted, it’s snowing, and the Duke is walking off with his house. Grow a crowd through the right gates and go and get it back.',
+  caption: 'EVICTED! 99% PICK WRONG',
   howTo: [
     'Drag left and right to steer the crowd.',
-    'Your gumballs feed the gate you are lined up with. Red ones climb four times as fast.',
+    'Your snowballs feed the gate you are lined up with. Red ones climb four times as fast.',
     'A red number smaller than your crowd is a bargain if you line up early. A little bigger can be too, if you are there first. A lot bigger is a trap.',
     'At the end the two crowds cancel out, one for one. Have more than the red number.',
   ],
-  colors: { sky: '#8fd3ff', ground: '#8a5cf0', accent: '#ff5fb4' },
+  colors: { sky: '#8f8cf5', ground: '#8a5cf0', accent: '#ff5fb4' },
   load: () => import('./game.ts'),
   art: svg(
-    '#8fd3ff',
-    `<circle cx="80" cy="84" r="62" fill="#ff9ccf"/><rect y="112" width="160" height="88" fill="#5fd06a"/>${road(112, 40, '#8a5cf0')}${donut}` +
+    '#8f8cf5',
+    `<circle cx="80" cy="88" r="62" fill="#ffb3dc"/>${snow}<rect y="112" width="160" height="88" fill="#f2f4ff"/>${road(112, 40, '#a58cf5')}${house}${duke}` +
       gate(43, '×5', '#1f8bff', false) + gate(117, '−13', '#ff2f4e', true) +
-      [[62, 170], [98, 168], [80, 172], [48, 182], [112, 182], [70, 187], [92, 188]].map(([x, y]) => errand(x!, y!)).join(''),
+      [[40, 184], [58, 176], [28, 192], [50, 196]].map(([x, y]) => errand(x!, y!)).join('') + milo(92, 176, 0.62) + hand(108, 176, 0.72, -52),
   ),
 }

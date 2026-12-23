@@ -43,6 +43,10 @@ async function open(page: Page, level = 1): Promise<void> {
   await page.waitForSelector('.stage[data-film]')
 }
 
+/** What of the ad is still on screen: nothing, once a player has touched it. */
+const adOn = (page: Page): Promise<string[]> =>
+  page.evaluate(() => ['.kit-badge', '.kit-hint'].filter((s) => document.querySelector(s)?.textContent).map((s) => `${s} is still there after the first touch`))
+
 export const shots: Shot[] = [
   {
     // The first second, before anyone touches it.
@@ -55,13 +59,26 @@ export const shots: Shot[] = [
     },
   },
   {
-    // The hand has won a red gate over, and has other plans.
+    // The Hand has won a red gate over, and has other plans.
     name: 'gates-ad',
     path: '/',
     play: async (page) => {
       await open(page)
-      const problems = await film(page, { seconds: 4, until: 'demo' }, { seconds: 1.95 }), now = await phase(page)
+      const problems = await film(page, { seconds: 4, until: 'demo' }, { seconds: 2.12 }), now = await phase(page)
       return now === 'ready' ? problems : [...problems, `the run is ${now} before anyone touched it`]
+    },
+  },
+  {
+    // The first touch: off with the Hand.
+    name: 'gates-touch',
+    path: '/',
+    play: async (page) => {
+      await open(page)
+      const problems = await film(page, { seconds: 4, until: 'demo' }, { seconds: 1 })
+      await page.locator('.stage').click()
+      problems.push(...(await film(page, { seconds: 0.1 })))
+      problems.push(...(await adOn(page)))
+      return (await phase(page)) === 'running' ? problems : [...problems, 'a touch did not start it']
     },
   },
   {
@@ -92,7 +109,7 @@ export const shots: Shot[] = [
     },
   },
   {
-    // The bot plays the level through, to the donut.
+    // The bot plays the level through, to the house.
     name: 'gates-win',
     path: '/',
     play: async (page) => {
@@ -106,10 +123,10 @@ export const shots: Shot[] = [
     name: 'gates-loss',
     path: '/',
     play: async (page) => {
-      // Level 4 and nobody steering.
+      // Level 4 and nobody steering. The Duke has eaten, and the Hand is back.
       await open(page, 4)
       await page.keyboard.press('ArrowLeft')
-      return film(page, { seconds: 60, until: 'floor' }, { seconds: 2.6 })
+      return film(page, { seconds: 60, until: 'floor' }, { seconds: 3.1 })
     },
   },
   {

@@ -16,7 +16,7 @@ A first list, in launcher order. Each is a mechanic the ads share, made into its
 | Slug | Title | The mechanic | Status |
 | --- | --- | --- | --- |
 | `loadout` | Loadout Lane | A runner: shoot number blocks, pick up guns that upgrade as you shoot them, get the dog back. | Playable, on the art kit |
-| `gates` | Gate Rush | Steer a crowd through add, multiply and subtract gates; crowd against crowd at the end. | Playable, on the art kit |
+| `gates` | Gate Rush | Evicted in the snow: steer a crowd through add, multiply and subtract gates; crowd against crowd at the end; get the house back. | Playable, tells the premise |
 | `pins` | Pin Panic | Pull pins in order so gold reaches the hero and lava does not. | Soon |
 | `tower` | Power Climb | A hero with a number takes on rooms with smaller numbers and grows. | Soon |
 | `pick` | Pick One | Two choices, one saves the day. A scene a level. | Soon |

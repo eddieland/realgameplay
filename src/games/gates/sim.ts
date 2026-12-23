@@ -1,5 +1,5 @@
 // Gate Rush, the rules: no picture, no clock, no chance outside the seed. A blob of helpers runs down
-// a road (metres, z grows ahead), throwing gumballs as it goes. A gate that is hit climbs, and a red one
+// a road (metres, z grows ahead), throwing snowballs as it goes. A gate that is hit climbs, and a red one
 // climbs four times as fast: one that asks for less than the crowd is the best gate on the road for
 // whoever lines up early, and a disaster for whoever comes late. Whoever is in a gate when it passes gets its sum, so a
 // wide blob can take two at once, and a wide blob cannot step round everything.
@@ -86,7 +86,7 @@ export type RunEvent =
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 /** How wide a crowd this big stands: half of it. */
 export const radius = (n: number): number => Math.min(2.25, 0.28 + 0.2 * Math.sqrt(Math.max(0, n)))
-/** What one gumball from a crowd of `n` puts on a gate, or takes off a mob. */
+/** What one snowball from a crowd of `n` puts on a gate, or takes off a mob. */
 export const feed = (n: number, red = false): number => Math.max(1, Math.round((red ? 4 : 1) * (0.35 + n / 16)))
 export const good = (g: Gate): boolean => g.op === '×' || g.value > 0
 
@@ -134,7 +134,7 @@ function layRow(r: Rng, level: number, i: number, off: number, z: number, id: ()
     // Something in the way, on one side of the road.
     const roller = level >= 5 && r() < 0.5
     row.hazard = roller ? { id: id(), kind: 'roller', x: left * 1.85, home: left * 1.85, w: 1.35, k: 60 } : { id: id(), kind: 'mob', x: left * 1.75, home: left * 1.75, w: 1.2, k: some(0.6, 0.95) }
-    // Later on a rolling pin has somewhere to be.
+    // Later on a rolled-up carpet has somewhere to be.
     if (roller && level >= 12 && r() < 0.6) row.move = 'slide'
     return row
   }
@@ -212,7 +212,7 @@ export function newAd(): Run {
   run.foes = run.foes0 = 60
   return run
 }
-/** Where the hand in the ad drags the crowd, `t` seconds into a take. It has it. It has it! It does not have it. */
+/** Where the Hand in the ad drags the crowd, `t` seconds into a take. It has it. It has it! It does not have it. */
 export function lesson(t: number): number {
   const slide = (a: number, b: number, u: number) => a + (b - a) * u * u * (3 - 2 * u)
   if (t < 0.25) return 0
@@ -250,7 +250,7 @@ export function step(run: Run, dt: number, to: number): RunEvent[] {
     }
   }
 
-  // Gumballs: from anywhere in the front of the crowd, straight ahead.
+  // Snowballs: from anywhere in the front of the crowd, straight ahead.
   run.reload -= dt
   if (run.reload <= 0 && run.z < run.length - 2) {
     run.reload += 1 / RATE
@@ -335,13 +335,13 @@ function clash(run: Run, dt: number, out: RunEvent[]): RunEvent[] {
 }
 
 /** A good player, for the tests, for filming, and to measure the Duke against: for the next row, the
- *  place that leaves the most of us, counting what the gumballs will add on the way. */
+ *  place that leaves the most of us, counting what the snowballs will add on the way. */
 export function bot(run: Run): number {
   const row = run.rows.find((q) => !q.done && q.z > run.z)
   if (!row) return 0
   const eta = (row.z - run.z) / SPEED, late = row.move === 'swap'
   const at = (g: Gate | Hazard) => (row.move === 'slide' ? g.home * Math.cos((run.time + eta) * 1.7) : late ? -g.home : g.x)
-  /** Gumballs that will hit what is `there` from `x`: at once if they are on their way already, or
+  /** Snowballs that will hit what is `there` from `x`: at once if they are on their way already, or
    *  after getting across and the first one's flight. */
   const hits = (there: number, w: number, x: number): number => {
     const wait = Math.abs(there - run.x) < w ? 0 : Math.abs(x - run.x) / STRAFE + (row.z - run.z) / BALL
