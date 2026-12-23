@@ -22,9 +22,18 @@ const until = async (page: Page, beat: string, seconds: number): Promise<string[
   (await film(page, seconds, beat)) === beat ? [] : [`never got to "${beat}" in ${seconds} seconds of play`]
 
 async function open(page: Page, level = 1): Promise<void> {
+  // Take the clock on the game's first frame, from inside the page: a slow machine could be past the
+  // hook by the time a call from here arrives.
+  // (No named function in here: tsx would wrap it in a helper the page does not have.)
+  await page.addInitScript(() => {
+    const timer = setInterval(() => {
+      const stage = document.querySelector<HTMLElement>('.stage[data-beat]')
+      stage?.dispatchEvent(new CustomEvent('film', { detail: { seconds: 0 } }))
+      if (stage?.dataset.cost) clearInterval(timer)
+    }, 8)
+  })
   await atLevel(page, 'loadout', level)
-  await page.waitForSelector('.stage[data-beat]')
-  await film(page, 0)
+  await page.waitForSelector('.stage[data-cost]')
 }
 
 async function budget(page: Page): Promise<string[]> {
