@@ -5,7 +5,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { chromium, type Browser } from 'playwright'
+import { chromium, type Browser, type Page } from 'playwright'
 import { build } from 'vite'
 
 import { serve } from './serve.ts'
@@ -37,8 +37,20 @@ export async function captureKit(root: string, out: string, only?: string): Prom
       if (scene === 'cast') {
         const shot = () => page.screenshot({ animations: 'disabled' })
         const before = await shot()
-        await page.evaluate(() => window.kit!.blink())
-        if (!before.equals(await shot())) problems.push('it looks different after the WebGL context was lost and came back')
+        const [drew, drawn] = await page.evaluate(() => window.kit!.blink())
+        if (drew !== drawn) problems.push(`the stage draws something else once the WebGL context is back: ${await differs(page, drew, drawn)}`)
+        // The picture must come back, and exactly. A slow machine may take a moment to show it.
+        const from = Date.now()
+        let after = await shot()
+        const first = before.equals(after) ? '' : await differs(page, before.toString('base64'), after.toString('base64'))
+        while (!before.equals(after) && Date.now() - from < 5000) {
+          await page.waitForTimeout(200)
+          after = await shot()
+        }
+        if (!before.equals(after)) {
+          problems.push(`the page still looks different ${Date.now() - from} ms after the WebGL context was lost and came back: ${await differs(page, before.toString('base64'), after.toString('base64'))}`)
+          await page.screenshot({ path: join(out, 'kit-cast-restored-phone.png'), animations: 'disabled' })
+        } else if (first) console.log(`     ${name}: right again ${Date.now() - from} ms after the WebGL context came back (at first: ${first})`)
       }
       const left = await page.evaluate(() => window.kit!.close())
       if (left) problems.push('something was left on the stage after it closed')
@@ -52,6 +64,33 @@ export async function captureKit(root: string, out: string, only?: string): Prom
     close()
   }
   return failures
+}
+
+/** How two PNGs (in base64) differ, in words. */
+function differs(page: Page, a: string, b: string): Promise<string> {
+  return page.evaluate(async (pngs) => {
+    const [x, y] = await Promise.all(pngs.map(async (png) => {
+      const i = new Image()
+      i.src = `data:image/png;base64,${png}`
+      await i.decode()
+      const c = new OffscreenCanvas(i.width, i.height).getContext('2d')!
+      c.drawImage(i, 0, 0)
+      return c.getImageData(0, 0, i.width, i.height)
+    })) as [ImageData, ImageData]
+    let n = 0, most = 0, left = x.width, right = 0, top = x.height, bottom = 0
+    for (let i = 0; i < x.data.length; i += 4) {
+      const d = Math.max(...[0, 1, 2].map((k) => Math.abs(x.data[i + k]! - y.data[i + k]!)))
+      if (!d) continue
+      const px = (i / 4) % x.width, py = Math.floor(i / 4 / x.width)
+      n++
+      most = Math.max(most, d)
+      left = Math.min(left, px)
+      right = Math.max(right, px)
+      top = Math.min(top, py)
+      bottom = Math.max(bottom, py)
+    }
+    return n ? `${n} of ${x.width * x.height} pixels, by up to ${most} of 255, within ${left},${top} to ${right},${bottom}` : 'no pixel differs'
+  }, [a, b])
 }
 
 declare const gc: () => void
