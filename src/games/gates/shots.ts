@@ -4,6 +4,7 @@
 import type { Page } from 'playwright'
 
 import { atLevel, autoplay, endCard, phase, score, type Shot } from '../../../scripts/shots.ts'
+import { newRun, reader } from './sim.ts'
 
 /** The art kit's budget (docs/art-kit.md). */
 const TRIANGLES = 300_000, DRAWS = 100
@@ -34,6 +35,17 @@ async function open(page: Page, level = 1): Promise<void> {
 async function budget(page: Page): Promise<string[]> {
   const cost = JSON.parse((await page.locator('.stage').getAttribute('data-cost')) ?? '{}') as { triangles: number; calls: number }
   return cost.triangles <= TRIANGLES && cost.calls <= DRAWS ? [] : [`over the budget: ${cost.triangles} triangles, ${cost.calls} draws`]
+}
+
+/** The dearest picture of a stretch of play: one every so many seconds, up to a beat of the story. */
+async function dearest(page: Page, every: number, beat: string, most: number): Promise<string[]> {
+  const over = new Set<string>()
+  for (let s = 0; s < most; s += every) {
+    const at = await film(page, every, beat)
+    for (const p of await budget(page)) over.add(`${p}, at "${at}"`)
+    if (at === beat) return [...over]
+  }
+  return [...over, `never got to "${beat}" in ${most} seconds of play`]
 }
 
 export const shots: Shot[] = [
@@ -69,7 +81,8 @@ export const shots: Shot[] = [
       const box = (await page.locator('.stage').boundingBox())!, y = box.y + box.height * 0.75
       await page.mouse.move(box.x + box.width / 2, y)
       await page.mouse.down()
-      await page.mouse.move(box.x + box.width * 0.72, y, { steps: 5 })
+      // To the gate with the better sign.
+      await page.mouse.move(box.x + box.width * (0.5 + Math.sign(reader(newRun(1))) * 0.22), y, { steps: 5 })
       await film(page, 3)
       await page.mouse.up()
       const problems = (await phase(page)) === 'running' ? [] : [`the run is ${await phase(page)} after a few seconds`]
@@ -93,9 +106,10 @@ export const shots: Shot[] = [
     name: 'gates-win',
     path: '/gates',
     play: async (page) => {
-      await open(page)
+      // A late level, for the biggest crowds there are, and what they cost all the way.
+      await open(page, 20)
       await autoplay(page)
-      const problems = await until(page, 'feast', 60)
+      const problems = [...(await dearest(page, 2, 'clash', 40)), ...(await dearest(page, 0.4, 'feast', 12))]
       await film(page, 1)
       return [...problems, ...(await budget(page))]
     },

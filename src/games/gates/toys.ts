@@ -47,8 +47,9 @@ const mesh = (g: THREE.BufferGeometry, shadow = true): THREE.Mesh => {
   return m
 }
 
-/** One Errand, about a unit tall, facing +z. */
+/** One Errand, about a unit tall, facing +z. `k` is the detail: from afar it is about 300 triangles. */
 function errand(k: number, scared: boolean): THREE.BufferGeometry {
+  const box = (w: number, h: number, d: number, r: number) => (k < 1 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 1, r))
   const list = [
     part(ball(k * 0.9), fade('#0a4dff', '#35d8ff', -0.9, 0.7), [0, 0.5, 0], [0.38, 0.43, 0.34]),
     // The cap: a dome, a band, a peak and a button.
@@ -56,8 +57,8 @@ function errand(k: number, scared: boolean): THREE.BufferGeometry {
     part(ball(k * 0.45), '#ff2f78', [0, 1.04, -0.06], 0.07),
     part(new THREE.TorusGeometry(0.265, 0.04, 4, Math.round(14 * k)), '#ff2f78', [0, 0.8, -0.02], 1, [PI / 2 - 0.16, 0, 0]),
     // A parcel on the back.
-    part(new RoundedBoxGeometry(0.4, 0.32, 0.2, 1, 0.05), '#ffb55e', [0, 0.45, -0.38], 1, [0.1, 0, 0]),
-    part(new RoundedBoxGeometry(0.09, 0.335, 0.215, 1, 0.03), '#ff2f78', [0, 0.45, -0.38], 1, [0.1, 0, 0]),
+    part(box(0.4, 0.32, 0.2, 0.05), '#ffb55e', [0, 0.45, -0.38], 1, [0.1, 0, 0]),
+    part(box(0.09, 0.335, 0.215, 0.03), '#ff2f78', [0, 0.45, -0.38], 1, [0.1, 0, 0]),
   ]
   for (const s of [1, -1]) {
     list.push(
@@ -70,7 +71,7 @@ function errand(k: number, scared: boolean): THREE.BufferGeometry {
       part(ball(0.3), '#ffffff', [0.12 * s + 0.03, 0.64, 0.372], 0.022, [0, 0, 0], GLOW),
     )
   }
-  list.push(part(new THREE.TorusGeometry(0.17, 0.05, 4, 8, PI), '#ff9a00', [0, 0.83, 0.22], [1.2, 0.9, 1], [PI / 2 - 0.2, 0, 0]))
+  list.push(part(new THREE.TorusGeometry(0.17, 0.05, k < 1 ? 3 : 4, k < 1 ? 5 : 8, PI), '#ff9a00', [0, 0.83, 0.22], [1.2, 0.9, 1], [PI / 2 - 0.2, 0, 0]))
   if (k >= 1) list.push(
     part(ball(0.7), '#6d0838', [0, scared ? 0.33 : 0.38, 0.29], scared ? [0.12, 0.12, 0.05] : [0.13, 0.075, 0.05]),
     part(ball(0.6), '#ff7aa8', [0, scared ? 0.27 : 0.35, 0.325], [0.07, 0.035, 0.03]),
@@ -92,7 +93,7 @@ class Errands extends Crowd {
 const helpers = new Map<string, THREE.BufferGeometry>()
 export function errands(st: Stage, max: number): Crowd {
   if (!helpers.size) for (const [name, k, scared] of [['charge', 1, false], ['chargeFar', 0.48, false], ['flee', 1, true], ['fleeFar', 0.48, true]] as const) helpers.set(name, errand(k, scared))
-  return st.addCrowd(new Errands(Object.fromEntries(helpers), max, 18))
+  return st.addCrowd(new Errands(Object.fromEntries(helpers), max, 10))
 }
 
 /** The last one. Pink, dripping, with everything on it. `left` is how much of it there is. */
@@ -172,6 +173,7 @@ export class GateToy {
   private readonly grow = spring(0, 190, 13)
   private readonly st: Stage
   private glow = 0
+  private lift = 0
   private t: number
 
   constructor(kit: Kit, st: Stage, rule: Gate, z: number) {
@@ -228,8 +230,12 @@ export class GateToy {
     this.body.rotation.z = damp(this.body.rotation.z, clamp(-moved / Math.max(dt, 0.001) / 22, -0.25, 0.25), 12, dt)
     this.glow = Math.max(0, this.glow - dt * 2.4)
     if (this.glow > 0) this.st.fx.glow(o.position.x, 1.1, o.position.z + 0.3, 2.2, this.side === 'good' ? '#6fe9ff' : '#ff7a5a', 0.4 * this.glow)
-    this.word.object.scale.setScalar(Math.min(1, 3.3 / Math.max(1, this.word.text.length)))
-    const to = this.st.rig.anchor, dx = clamp((to.x - o.position.x) * 0.05, -0.1, 0.1), blink = this.t % 2.7 < 0.1 ? 0.12 : 1, mad = this.side === 'bad'
+    this.word.object.scale.setScalar(Math.min(1, 3.3 / Math.max(1, this.word.text.length)) * (1 - 0.18 * this.lift))
+    const to = this.st.rig.anchor, near = to.z - o.position.z
+    // Milo's hair would be in front of the number he is headed for: it climbs over the bar instead.
+    this.lift = damp(this.lift, near < 7 && near > 0 && Math.abs(to.x / 0.72 - o.position.x) < GATE ? 1 : 0, 10, dt)
+    this.word.object.position.set(0, 1.12 + 1.95 * this.lift, 0.2 + 0.25 * this.lift)
+    const dx = clamp((to.x - o.position.x) * 0.05, -0.1, 0.1), blink = this.t % 2.7 < 0.1 ? 0.12 : 1, mad = this.side === 'bad'
     for (const [i, e] of this.eyes.entries()) {
       const side = i ? 1 : -1, b = e.ball.position
       e.ball.scale.y = 0.3 * blink

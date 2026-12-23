@@ -1,6 +1,7 @@
 // Gate Rush, the rules: no picture, no clock, no chance outside the seed. A blob of helpers runs down
-// a road (metres, z grows ahead), throwing gumballs as it goes. A gate that is hit climbs, so a bad
-// gate is only one nobody has believed in yet. Whoever is in a gate when it passes gets its sum, so a
+// a road (metres, z grows ahead), throwing gumballs as it goes. A gate that is hit climbs, and a red one
+// climbs four times as fast: one that asks for less than the crowd is the best gate on the road for
+// whoever lines up early, and a disaster for whoever comes late. Whoever is in a gate when it passes gets its sum, so a
 // wide blob can take two at once, and a wide blob cannot step round everything.
 
 import { rng, type Rng } from '../rng.ts'
@@ -13,7 +14,7 @@ export const ROAD = 3.3
 export const GATE = 1.55, SIDE = 1.65
 const STRAFE = 11, RANGE = 13, BALL = 24, RATE = 7
 /** Hits that take a multiplier one up. */
-const CLIMB = 9, TOP = 5
+const CLIMB = 12, TOP = 5
 /** A pair trades places when the crowd is this near, and takes this long about it. */
 export const SWAP_AT = 7.5, SWAP_FOR = 0.42
 export const START = 10
@@ -28,6 +29,8 @@ export interface Gate {
   /** Where it stands before it moves. */
   home: number
   fed: number
+  /** It began below zero, so it climbs fast. */
+  red: boolean
 }
 export interface Hazard {
   id: number
@@ -81,6 +84,8 @@ export type RunEvent =
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 /** How wide a crowd this big stands: half of it. */
 export const radius = (n: number): number => Math.min(2.25, 0.28 + 0.2 * Math.sqrt(Math.max(0, n)))
+/** What one gumball from a crowd of `n` puts on a gate, or takes off a mob. */
+export const feed = (n: number, red = false): number => Math.max(1, Math.round((red ? 4 : 1) * (0.35 + n / 16)))
 export const good = (g: Gate): boolean => g.op === '×' || g.value > 0
 
 /** The share of a round crowd at `x` that stands between `a` and `b`. */
@@ -110,46 +115,94 @@ export function hurt(h: Hazard, n: number, x: number): number {
   return Math.min(n, Math.round(h.k * over))
 }
 
-function layRow(r: Rng, level: number, i: number, z: number, id: () => number, n: number, last: Row['move']): { row: Row; best: number } {
-  const plus = (lo: number, hi: number) => Math.max(3, Math.round(n * (lo + r() * (hi - lo))))
-  const left = r() < 0.5 ? -1 : 1
-  const gate = (op: Gate['op'], value: number, side: number): Gate => ({ id: id(), op, value, x: side * SIDE, home: side * SIDE, fed: 0 })
+/** What someone who lines up early gets into a gate. */
+const HITS = 9
+/** One row, for a crowd of `n`. `left` is the side the better gate is on. */
+function layRow(r: Rng, level: number, i: number, z: number, id: () => number, n: number, left: number, last: Row['move']): Row {
+  const some = (lo: number, hi: number) => Math.max(3, Math.round(n * (lo + r() * (hi - lo))))
+  const gate = (op: Gate['op'], value: number, side: number): Gate => ({ id: id(), op, value, x: side * SIDE, home: side * SIDE, fed: 0, red: value < 0 })
   const row: Row = { z, move: 'still', gates: [], hazard: null, swapping: -1, done: false }
-  // The first rows say it plainly: a good one and a bad one.
-  const roll = r()
-  if (i === 0) row.gates = [gate('+', plus(0.8, 1.3), left), gate('+', -plus(0.3, 0.5), -left)]
-  else if (level >= 3 && i % 3 === 2) {
+  // The first two levels say it plainly: a trap, a red one worth feeding, and a trap on the other side.
+  const plain = level < 3 && i < 3, roll = plain ? (i === 1 ? 0 : 1) : r()
+  if (level >= 3 && i % 3 === 2) {
     // Something in the way, on one side of the road.
     const roller = level >= 5 && r() < 0.5
-    row.hazard = roller ? { id: id(), kind: 'roller', x: left * 1.85, w: 1.35, k: 60 } : { id: id(), kind: 'mob', x: left * 1.75, w: 1.2, k: plus(0.35, 0.6) }
-    return { row, best: n }
-  } else if (level >= 2 && roll < 0.3) row.gates = [gate('×', 2, left), gate('+', plus(0.5, 0.9), -left)]
-  else if (roll < 0.55) row.gates = [gate('×', 2, left), gate('+', -plus(0.4, 0.9), -left)]
-  else if (roll < 0.8) row.gates = [gate('+', plus(0.45, 0.7), left), gate('+', plus(0.2, 0.35), -left)]
-  else row.gates = [gate('+', plus(0.4, 0.8), left), gate('+', -plus(0.5, 0.9), -left)]
+    row.hazard = roller ? { id: id(), kind: 'roller', x: left * 1.85, w: 1.35, k: 60 } : { id: id(), kind: 'mob', x: left * 1.75, w: 1.2, k: some(0.6, 0.95) }
+    return row
+  }
+  // It asks for less than we are: fed from far out it beats the safe one.
+  if (i > 0 && roll < 0.42) {
+    row.gates = [gate('+', -some(0.8, 0.96), left), gate('+', some(0.12, 0.3), -left)]
+    return row
+  }
+  // Two good ones, near enough to need the sum done.
+  if (i > 0 && roll < 0.64) {
+    const sum = Math.max(3, Math.round(n * (r() < 0.5 ? 0.62 + r() * 0.16 : 1.25 + r() * 0.2) - HITS * feed(n)))
+    const more = sum + HITS * feed(n) > n
+    row.gates = [gate('×', 2, more ? -left : left), gate('+', sum, more ? left : -left)]
+  } else {
+    // It asks for more than we are: nobody can feed it enough.
+    const deep = -Math.round((i ? HITS + 1 : HITS + 5) * feed(n, true) * (1 + r() * 0.3))
+    row.gates = [i > 0 && r() < 0.5 ? gate('×', 2, left) : gate('+', some(0.45, 0.8), left), gate('+', deep, -left)]
+  }
   if (level >= 4 && i > 1 && last === 'still' && r() < Math.min(0.75, 0.3 + level * 0.04)) {
     row.move = level >= 6 && r() < 0.55 ? 'swap' : 'slide'
-    if (row.move === 'slide') row.gates = [row.gates.find(good)!]
+    if (row.move === 'slide') row.gates = [row.gates[0]!]
   }
-  const best = Math.max(...row.gates.map((g) => (g.op === '×' ? n * g.value : n + g.value + 6)))
-  return { row, best: Math.min(best, 400) }
+  return row
 }
 
+/** Lay the road just ahead of a good player, so every number is about the size of the crowd that meets it. */
 function lay(level: number, seed: number): Run {
-  const r = rng(seed * 7919 + level * 31)
-  const count = Math.min(8, 3 + Math.ceil(level / 2)), rows: Row[] = []
-  let ids = 0, n = START, last: Row['move'] = 'still'
+  const r = rng(seed * 7919 + level * 31), count = Math.min(8, 3 + Math.ceil(level / 2)), rows: Row[] = []
+  const run: Run = { level, seed, rows: [], length: FIRST + count * GAP + 3, foes: 1, foes0: 1, n: START, x: 0, z: 0, time: 0, phase: 'ready', balls: [], reload: 0, shot: 0, owed: 0 }
+  const scout = structuredClone(run)
+  scout.phase = 'running'
+  let ids = 0, last: Row['move'] = 'still', side = r() < 0.5 ? -1 : 1
   for (let i = 0; i < count; i++) {
-    const { row, best } = layRow(r, level, i, FIRST + i * GAP, () => ids++, n, last)
-    rows.push(row)
-    n = Math.round(best)
+    const row = layRow(r, level, i, FIRST + i * GAP, () => ids++, scout.n, side, last)
+    rows.push(structuredClone(row))
+    scout.rows.push(row)
+    for (let k = 0, to = 0; !row.done && scout.phase === 'running'; k++) {
+      if (k % 10 === 0) to = bot(scout)
+      step(scout, STEP, to)
+    }
+    if (scout.phase !== 'running') scout.phase = 'running'
+    scout.n = Math.max(START, scout.n)
     last = row.move
+    // Nobody gets to stay where they are for long.
+    if (level < 3 && i < 2 ? i === 0 : r() < 0.75) side = -side
   }
-  return { level, seed, rows, length: FIRST + count * GAP + 3, foes: 1, foes0: 1, n: START, x: 0, z: 0, time: 0, phase: 'ready', balls: [], reload: 0, shot: 0, owed: 0 }
+  run.rows = rows
+  return run
 }
 
-/** How much of what a good player brings the Duke has: 1 would leave no room at all. */
-export const demand = (level: number): number => 0.3 + 0.52 * (1 - Math.exp(-(level - 1) / 7))
+/** The share of ordinary players who should beat the Duke. */
+export const mercy = (level: number): number => 0.52 + 0.4 * Math.exp(-(level - 1) / 9)
+
+/** An ordinary player: now and then on the wrong side for no reason, often going by the sign alone,
+ *  and sometimes thinking about it. */
+export function casual(seed: number): (run: Run) => number {
+  const r = rng(seed * 101 + 7), picks = new Map<number, (run: Run) => number>()
+  return (run) => {
+    const row = run.rows.find((q) => !q.done && q.z > run.z)
+    if (!row) return 0
+    let pick = picks.get(row.z)
+    if (!pick) {
+      const u = r(), wrong = r() < 0.5 ? -SIDE : SIDE
+      picks.set(row.z, (pick = u < 0.2 ? () => wrong : u < 0.5 ? reader : bot))
+    }
+    return pick(run)
+  }
+}
+/** Goes by the sign alone: the gate that says the most right now. */
+export function reader(run: Run): number {
+  const row = run.rows.find((q) => !q.done && q.z > run.z)
+  if (!row) return 0
+  if (row.hazard) return row.hazard.x > 0 ? -2.4 : 2.4
+  const says = (g: Gate) => (g.op === '×' ? run.n * (g.value - 1) : g.value)
+  return row.gates.reduce((a, b) => (says(b) > says(a) ? b : a)).x
+}
 
 /** Play a copy to the end of the road with somebody's hands on it. */
 export function arrive(run: Run, hands: (run: Run) => number): number {
@@ -163,30 +216,49 @@ export function arrive(run: Run, hands: (run: Run) => number): number {
   return c.n
 }
 
-/** A level: the Duke's crowd is measured against a good run at it, so every seed is fair, and standing
- *  still is never enough once the player knows the game. */
+/** A level. The Duke has what beats the right share of ordinary players, so levels get harder without
+ *  jumping about; a good player always has room, and parking on any side of the road never does. */
 export function newRun(level: number, seed = level): Run {
-  for (let k = 0; ; k++) {
-    const run = lay(level, seed + k * 1009)
-    const best = arrive(run, bot), lazy = arrive(run, () => 0)
-    run.foes = run.foes0 = Math.max(5, Math.round(best * demand(level)))
-    if (k > 30 || (best > START && (level < 3 || lazy < run.foes * 0.95))) return run
+  let kept: Run | null = null, room = -1
+  for (let k = 0; k < 24 && room < 1; k++) {
+    const run = lay(level, seed + k * 1009), best = arrive(run, bot)
+    const lazy = Math.max(...[-SIDE, 0, SIDE].map((x) => arrive(run, () => x))) * 1.1
+    if (kept && best * 0.85 < lazy) continue
+    const ends = Array.from({ length: 17 }, (_, i) => arrive(run, casual(i))).sort((a, b) => b - a)
+    const at = mercy(level) * (ends.length - 1), i = Math.floor(at)
+    const fair = ends[i]! + ((ends[i + 1] ?? ends[i]!) - ends[i]!) * (at - i)
+    run.foes = run.foes0 = Math.max(5, Math.round(clamp(fair, lazy, best * 0.85)))
+    // How near this road comes to being fair to all of them at once.
+    const here = Math.min(1, fair / Math.max(1, lazy), (best * 0.85) / Math.max(1, fair, lazy), fair / best / 0.25)
+    if (here <= room) continue
+    room = here
+    kept = run
   }
+  return kept!
 }
-/** The ad: fourteen helpers, one very good gate, one very bad one. */
+/** The ad: fourteen helpers, a red gate they win over, and one that they do not. */
 export function newAd(): Run {
   const run = lay(1, 1)
   run.n = 14
-  run.rows = [{ z: 15.5, move: 'still', swapping: -1, done: false, hazard: null, gates: [{ id: 0, op: '×', value: 5, x: -SIDE, home: -SIDE, fed: 0 }, { id: 1, op: '+', value: -13, x: SIDE, home: SIDE, fed: 0 }] }]
+  run.rows = [{ z: 18.5, move: 'still', swapping: -1, done: false, hazard: null, gates: [{ id: 0, op: '+', value: -12, x: -SIDE, home: -SIDE, fed: 0, red: true }, { id: 1, op: '+', value: -37, x: SIDE, home: SIDE, fed: 0, red: true }] }]
   run.length = 400
   run.foes = run.foes0 = 60
   return run
+}
+/** Where the hand in the ad drags the crowd, `t` seconds into a take. It has it. It has it! It does not have it. */
+export function lesson(t: number): number {
+  const slide = (a: number, b: number, u: number) => a + (b - a) * u * u * (3 - 2 * u)
+  if (t < 0.25) return 0
+  if (t < 0.65) return slide(0, -1.75, (t - 0.25) / 0.4)
+  if (t < 1.85) return -1.75
+  if (t < 2.25) return slide(-1.75, 1.8, (t - 1.85) / 0.4)
+  return 1.8
 }
 export const start = (run: Run): void => {
   if (run.phase === 'ready') run.phase = 'running'
 }
 
-export function step(run: Run, dt: number, to: number, feed = true): RunEvent[] {
+export function step(run: Run, dt: number, to: number): RunEvent[] {
   const out: RunEvent[] = []
   if (run.phase === 'clash') return clash(run, dt, out)
   if (run.phase !== 'running') return out
@@ -213,13 +285,13 @@ export function step(run: Run, dt: number, to: number, feed = true): RunEvent[] 
 
   // Gumballs: from anywhere in the front of the crowd, straight ahead.
   run.reload -= dt
-  if (feed && run.reload <= 0 && run.z < run.length - 2) {
+  if (run.reload <= 0 && run.z < run.length - 2) {
     run.reload += 1 / RATE
     const k = run.shot++
     run.balls.push({ x: run.x + Math.sin(k * 2.4) * radius(run.n) * 0.45, z: run.z + 0.6, from: run.z })
     out.push({ t: 'throw' })
   }
-  const worth = 1 + Math.floor(run.n / 22)
+  const worth = feed(run.n)
   run.balls = run.balls.filter((b) => {
     const from = b.z
     b.z += BALL * dt
@@ -230,7 +302,7 @@ export function step(run: Run, dt: number, to: number, feed = true): RunEvent[] 
         const bad = !good(g)
         let up = true
         g.fed++
-        if (g.op === '+') g.value += worth
+        if (g.op === '+') g.value += feed(run.n, g.red)
         else if ((up = g.fed % CLIMB === 0 && g.value < TOP)) g.value++
         out.push({ t: 'fed', id: g.id, x: b.x, z: row.z, turned: bad && good(g), up })
         return false
@@ -302,7 +374,7 @@ export function bot(run: Run): number {
   if (!row) return 0
   const eta = (row.z - run.z) / SPEED, late = row.move === 'swap'
   const at = (g: Gate) => (row.move === 'slide' ? g.home * Math.cos((run.time + eta) * 1.7) : late ? -g.home : g.x)
-  const worth = 1 + Math.floor(run.n / 22), hits = Math.max(0, Math.min(eta, RANGE / SPEED) - 0.4) * RATE * (row.move === 'still' ? 0.95 : 0.45)
+  const worth = feed(run.n), hits = Math.max(0, Math.min(eta, RANGE / SPEED) - 0.4) * RATE * (row.move === 'still' ? 0.95 : 0.45)
   let best = -1, to = 0
   for (let i = 0; i <= 24; i++) {
     const x = -2.7 + i * 0.225
@@ -312,7 +384,7 @@ export function bot(run: Run): number {
       n -= hurt(on ? { ...h, k: Math.max(0, h.k - worth * hits) } : h, n, x)
     } else n = through(row.gates.map((g) => {
       const fed = Math.abs(at(g) - x) < GATE ? hits : 0
-      return { ...g, x: at(g), value: g.op === '+' ? g.value + worth * fed : Math.min(TOP, g.value + Math.floor(((g.fed % CLIMB) + fed) / CLIMB)) }
+      return { ...g, x: at(g), value: g.op === '+' ? g.value + feed(run.n, g.red) * fed : Math.min(TOP, g.value + Math.floor(((g.fed % CLIMB) + fed) / CLIMB)) }
     }), n, x)
     const score = n - Math.abs(x - run.x) * 0.02
     if (score > best) {

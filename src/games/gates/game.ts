@@ -17,7 +17,7 @@ export const ready = async (): Promise<void> => {
 
 const fmt = (n: number) => n.toLocaleString('en-US')
 /** One take of the ad, in seconds. */
-const TAKE = 4.3
+const TAKE = 5
 
 const mount: MountGame = (ctx) => {
   const { stage: el, signal } = ctx
@@ -26,7 +26,7 @@ const mount: MountGame = (ctx) => {
   let run: Run = newRun(1), ad: Run | null = null
   let adTime = 0
   let targetX = 0, keys = 0, acc = 0, since = 0
-  let playing = false
+  let playing = false, paused = false
   /** The ending being acted out; the card comes after it, or at once if the player has seen enough. */
   let ending: (() => void) | null = null
 
@@ -101,8 +101,9 @@ const mount: MountGame = (ctx) => {
         case 'lost': {
           sfx.play('fail')
           buzz(60)
-          const note = e.early ? 'Nobody left to carry you. Even a red gate climbs if the gumballs hit it for long enough.' : `${fmt(e.short)} Nappers too many. Line up with a gate early: every gumball that hits it makes it better.`
-          ending = () => flow.lose({ note, delay: 0 })
+          const note = e.early ? 'Nobody left to carry you. If a red number is bigger than your crowd, stay out of it.' : `${fmt(e.short)} Nappers too many. A red number smaller than your crowd is a bargain: line up early and feed it.`
+          const title = e.early ? 'Flattened!' : e.short <= run.foes0 * 0.15 ? 'So close!' : 'Not even close!'
+          ending = () => flow.lose({ title, note, delay: 0 })
           break
         }
       }
@@ -136,7 +137,7 @@ const mount: MountGame = (ctx) => {
   on('pointerup', release)
   on('pointercancel', release)
   document.addEventListener('keydown', (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (paused || e.metaKey || e.ctrlKey || e.altKey) return
     if (e.key === 'ArrowLeft' || e.key === 'a') keys = -1
     else if (e.key === 'ArrowRight' || e.key === 'd') keys = 1
     else return
@@ -159,7 +160,7 @@ const mount: MountGame = (ctx) => {
     while (acc >= STEP) {
       acc -= STEP
       // It pulls up after the gate, to look at what it has done.
-      if (adTime < 3.1) view.events(ad, step(ad, STEP, to, false))
+      if (adTime < 3.7) view.events(ad, step(ad, STEP, to))
     }
   }
 
@@ -197,11 +198,15 @@ const mount: MountGame = (ctx) => {
 
   return {
     pause() {
+      paused = true
       running.pause()
       drag = null
       keys = 0
     },
-    resume: running.resume,
+    resume() {
+      paused = false
+      running.resume()
+    },
     restart() {
       over() // a level already won stays won
       flow.restart()
