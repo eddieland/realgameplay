@@ -11,6 +11,8 @@ export interface Progress {
   readonly best: number
   /** A level was won with this score: the next level is saved. True if the score is a new best. */
   won(score: number): boolean
+  /** A score without a win (a run that ended). True if it is a new best. */
+  scored(score: number): boolean
   /** Go to a level without winning one (a level select, a test). */
   setLevel(level: number): void
 }
@@ -20,6 +22,13 @@ const whole = (v: unknown, least: number): number => (typeof v === 'number' && N
 export function progress(store: GameStore): Progress {
   let level = whole(store.get<unknown>('level', 1), 1)
   let best = whole(store.get<unknown>('best', 0), 0)
+  const scored = (score: number): boolean => {
+    const points = whole(score, 0)
+    if (points <= best) return false
+    best = points
+    store.set('best', best)
+    return true
+  }
   return {
     get level() {
       return level
@@ -30,12 +39,9 @@ export function progress(store: GameStore): Progress {
     won(score) {
       level += 1
       store.set('level', level)
-      const points = whole(score, 0)
-      if (points <= best) return false
-      best = points
-      store.set('best', best)
-      return true
+      return scored(score)
     },
+    scored,
     setLevel(n) {
       level = whole(n, 1)
       store.set('level', level)

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { clamp, damp, ease, floaters, lerp, particles, shake, spring } from './juice.ts'
+import { clamp, damp, ease, floaters, lerp, loop, particles, shake, spring } from './juice.ts'
 import { rng } from './rng.ts'
 
 test('every easing starts at 0 and ends at 1', () => {
@@ -68,4 +68,37 @@ test('floaters go away on their own', () => {
   assert.equal(f.count, 1)
   f.update(0.2)
   assert.equal(f.count, 0)
+})
+
+test('a loop stopped from its own update runs nothing more: no update, no draw', (t) => {
+  let next: ((now: number) => void) | null = null
+  const g = globalThis as Record<string, unknown>
+  g.requestAnimationFrame = (f: (now: number) => void) => ((next = f), 1)
+  g.cancelAnimationFrame = () => (next = null)
+  t.after(() => {
+    delete g.requestAnimationFrame
+    delete g.cancelAnimationFrame
+  })
+  for (const how of ['stop', 'abort'] as const) {
+    const run = new AbortController()
+    let updates = 0
+    let draws = 0
+    const l = loop(
+      1 / 60,
+      () => {
+        updates++
+        if (how === 'stop') l.stop()
+        else run.abort()
+      },
+      () => draws++,
+      run.signal,
+    )
+    l.start()
+    next!(1000)
+    assert.equal(draws, 1, 'the first frame only draws')
+    next!(1100) // a slow frame: six steps are due
+    assert.equal(updates, 1, how)
+    assert.equal(draws, 1, how)
+    assert.equal(l.running, false)
+  }
 })

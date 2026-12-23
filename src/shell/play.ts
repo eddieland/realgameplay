@@ -23,6 +23,7 @@ export function openGame(root: HTMLElement, info: GameInfo, exit: () => void): (
     if (on) pauses.add(why)
     else pauses.delete(why)
     const after = pauses.size > 0
+    end.hold(after)
     if (after && !before) running?.pause?.()
     if (!after && before) running?.resume?.()
   }
@@ -92,6 +93,7 @@ export function openGame(root: HTMLElement, info: GameInfo, exit: () => void): (
   function start() {
     if (!mount) return
     run = new AbortController()
+    const { signal } = run
     muteListeners = []
     stage.replaceChildren()
     const ctx: GameContext = {
@@ -105,9 +107,13 @@ export function openGame(root: HTMLElement, info: GameInfo, exit: () => void): (
         onChange: (fn) => muteListeners.push(fn),
       },
       store: gameStore(info.slug),
-      signal: run.signal,
+      signal,
       exit,
-      end,
+      // A late call from a run that is over must not touch the next one's card.
+      end: {
+        show: (r) => void (signal.aborted || end.show(r)),
+        hide: () => void (signal.aborted || end.hide()),
+      },
     }
     running = mount(ctx)
     if (pauses.size > 0) running.pause?.()

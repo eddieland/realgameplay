@@ -9,6 +9,7 @@ import { join } from 'node:path'
 
 import { chromium } from 'playwright'
 
+import { SLUG } from '../src/router.ts'
 import { serve } from './serve.ts'
 import { atLevel, autoplay, phase, score } from './shots.ts'
 
@@ -22,7 +23,8 @@ const seconds = Number(args.seconds ?? 12)
 const every = Number(args.every ?? 500)
 const mode = args.mode ?? 'bot'
 
-if (!slug) throw new Error('Which game? `pnpm frames gates level=3 seconds=10`')
+// It names a folder that is emptied below, so nothing but a slug will do.
+if (!slug || !SLUG.test(slug)) throw new Error('Which game? `pnpm frames gates level=3 seconds=10`')
 if (!existsSync(join(DIST, 'index.html'))) throw new Error('Run `pnpm build` first.')
 
 const out = join(ROOT, '.captures', 'frames', slug)

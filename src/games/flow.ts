@@ -10,8 +10,9 @@ export type Phase = 'ready' | 'running' | 'won' | 'lost'
 
 export interface FlowOptions {
   /** Build this level and show it, waiting for the first touch. The level sets how hard it is;
-   *  the seed is what its random choices come from (the level's number, unless it is a special run). */
-  load(level: number, seed: number): void
+   *  the seed is what its random choices come from (the level's number, unless it is a special run).
+   *  The first call comes before `levelFlow` returns, so read the flow from the third argument. */
+  load(level: number, seed: number, flow: Flow): void
   /** For screenshots and critics: let the game's own bot play in the real view, or stop it. */
   autoplay?(on: boolean): void
 }
@@ -32,6 +33,7 @@ export interface Loss {
   title?: string
   /** One line: what to try next time. */
   note?: string
+  /** Shown on the card, and saved if it is a new best. */
   score?: number
   delay?: number
 }
@@ -66,7 +68,7 @@ export function levelFlow(ctx: GameContext, options: FlowOptions): Flow {
     ctx.header.score(0)
     ctx.stage.dataset.phase = phase
     ctx.stage.dataset.level = String(level)
-    options.load(level, level)
+    options.load(level, level, flow)
   }
 
   function set(next: Phase): void {
@@ -111,12 +113,13 @@ export function levelFlow(ctx: GameContext, options: FlowOptions): Flow {
       set('won')
       const cleared = level
       const before = saved.best
-      const fresh = saved.won(r.score)
-      ctx.header.score(r.score)
+      const score = Math.floor(r.score)
+      const fresh = saved.won(score)
+      ctx.header.score(score)
       ctx.end.show({
         won: true,
         title: r.title ?? `Level ${cleared} clear!`,
-        score: r.score,
+        score,
         best: fresh ? 'New best!' : before > 0 ? `Best ${fmt(before)}` : undefined,
         stars: r.stars,
         note: r.note,
@@ -132,11 +135,13 @@ export function levelFlow(ctx: GameContext, options: FlowOptions): Flow {
     lose(r = {}) {
       if (phase !== 'running') return
       set('lost')
+      const score = r.score === undefined ? undefined : Math.floor(r.score)
+      const fresh = score !== undefined && saved.scored(score)
       ctx.end.show({
         won: false,
         title: r.title ?? 'So close!',
-        score: r.score,
-        best: saved.best > 0 ? `Best ${fmt(saved.best)}` : undefined,
+        score,
+        best: fresh ? 'New best!' : saved.best > 0 ? `Best ${fmt(saved.best)}` : undefined,
         note: r.note,
         action: 'Try again',
         delay: r.delay,
@@ -151,7 +156,7 @@ export function levelFlow(ctx: GameContext, options: FlowOptions): Flow {
       if (phase === 'won') {
         level = saved.level
         attempt = 1
-      }
+      } else if (phase !== 'ready') attempt += 1
       load()
     },
   }

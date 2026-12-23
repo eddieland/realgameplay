@@ -18,7 +18,12 @@ const TYPES: Record<string, string> = {
 
 export function serve(dist: string, port = 0): Promise<{ url: string; close: () => void }> {
   const server = createServer((req, res) => {
-    const path = normalize(decodeURIComponent((req.url ?? '/').split('?')[0]!)).replace(/^(\.\.[/\\])+/, '')
+    let path = '/'
+    try {
+      path = normalize(decodeURIComponent((req.url ?? '/').split('?')[0]!)).replace(/^(\.\.[/\\])+/, '')
+    } catch {
+      // A malformed escape: the page, like any other unknown path.
+    }
     let file = join(dist, path)
     if (!file.startsWith(dist) || !existsSync(file) || statSync(file).isDirectory()) file = join(dist, 'index.html')
     res.setHeader('content-type', TYPES[extname(file)] ?? 'application/octet-stream')

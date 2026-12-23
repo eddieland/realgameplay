@@ -74,7 +74,8 @@ Shared helpers in `src/games/`, for games that want them:
   for the saved level and waits; the game says `flow.begin()` on the first touch, then
   `flow.win({ score, stars, note })` or `flow.lose({ note })`. The flow shows the end card, saves,
   keeps the header's readouts and `data-phase` / `data-level` on the stage, and loads the next
-  level (or the same one) from the card's button. `restart: () => flow.restart()`.
+  level (or the same one) from the card's button. `restart: () => flow.restart()`. The first `load`
+  runs before `levelFlow` returns: its third argument is the flow.
 - `progress.ts`: the two saves every game shares, `level` and `best`. The launcher shows them
   on the card. The flow uses it; a game with its own flow can too.
 - `juice.ts`: the feel. `ease`, `lerp`, `damp`, `spring`; `shake()`; `particles()` with `burst`

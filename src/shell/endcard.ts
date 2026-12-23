@@ -12,6 +12,8 @@ const fmt = (n: number): string => Math.round(n).toLocaleString('en-US')
 
 export interface ShellEndCard extends EndCard {
   el: HTMLElement
+  /** The game is paused (help is open, the tab is hidden): a card still on its way waits. */
+  hold(on: boolean): void
 }
 
 export function makeEndCard(): ShellEndCard {
@@ -19,6 +21,19 @@ export function makeEndCard(): ShellEndCard {
   let timer = 0
   let raf = 0
   let token = 0
+  let held = false
+  // The card on its way, and how much of its delay is left.
+  let coming: { result: EndResult; left: number; since: number } | null = null
+
+  function wait(): void {
+    if (!coming || held) return
+    coming.since = performance.now()
+    timer = window.setTimeout(() => {
+      const r = coming!.result
+      coming = null
+      reveal(r, token)
+    }, coming.left)
+  }
 
   function clear(): void {
     token++
@@ -26,6 +41,7 @@ export function makeEndCard(): ShellEndCard {
     cancelAnimationFrame(raf)
     timer = 0
     raf = 0
+    coming = null
   }
 
   function reveal(r: EndResult, mine: number): void {
@@ -56,6 +72,8 @@ export function makeEndCard(): ShellEndCard {
       },
       { once: true },
     )
+    // A key still held from the game must not press the button as it appears.
+    go.addEventListener('keydown', (e) => e.repeat && e.preventDefault())
     go.focus({ preventScroll: true })
 
     if (r.score !== undefined) {
@@ -80,14 +98,23 @@ export function makeEndCard(): ShellEndCard {
     show(r) {
       clear()
       el.hidden = true
-      const mine = token
-      timer = window.setTimeout(() => mine === token && reveal(r, mine), Math.max(0, r.delay ?? 700))
+      coming = { result: r, left: Math.max(0, r.delay ?? 700), since: 0 }
+      wait()
     },
     hide() {
       clear()
       el.hidden = true
       el.replaceChildren()
       delete el.dataset.won
+    },
+    hold(on) {
+      if (on === held) return
+      held = on
+      if (!coming) return
+      if (on) {
+        window.clearTimeout(timer)
+        coming.left = Math.max(0, coming.left - (performance.now() - coming.since))
+      } else wait()
     },
   }
   return api

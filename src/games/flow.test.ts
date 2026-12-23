@@ -125,3 +125,40 @@ test('the stage can ask for the bot, and the run ending cleans the stage', () =>
   stage.dispatchEvent(new CustomEvent('autoplay', { detail: true }))
   assert.equal(asked.length, 2, 'nothing listens after the run')
 })
+
+test('load can read the flow on its very first call', () => {
+  const { ctx } = fake({ level: 2, best: 70 })
+  const seen: number[][] = []
+  levelFlow(ctx, { load: (_level, _seed, flow) => seen.push([flow.level, flow.best, flow.attempt]) })
+  assert.deepEqual(seen, [[2, 70, 1]])
+})
+
+test('a lost run with a score saves a new best, and the card and header show whole scores', () => {
+  const { ctx, seen, store } = fake({ best: 300 })
+  const flow = levelFlow(ctx, { load: () => {} })
+  flow.begin()
+  flow.lose({ score: 500.7 })
+  assert.equal(seen.card!.score, 500)
+  assert.equal(seen.card!.best, 'New best!')
+  assert.deepEqual(store.data, { best: 500 })
+  seen.card!.onAction()
+  flow.begin()
+  flow.win({ score: 600.9 })
+  assert.equal(seen.card!.score, 600)
+  assert.equal(seen.score, 600)
+  assert.equal(store.data.best, 600)
+})
+
+test("the header's restart counts as another try once the level has started", () => {
+  const { ctx } = fake()
+  const flow = levelFlow(ctx, { load: () => {} })
+  flow.restart()
+  assert.equal(flow.attempt, 1, 'nothing was tried yet')
+  flow.begin()
+  flow.restart()
+  assert.equal(flow.attempt, 2)
+  flow.begin()
+  flow.lose()
+  flow.restart()
+  assert.equal(flow.attempt, 3)
+})

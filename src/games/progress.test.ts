@@ -50,6 +50,14 @@ test('a bad score is no score, but the level still counts', () => {
   assert.deepEqual(store.data, { best: 50, level: 3 })
 })
 
+test('a score without a win can be the best, and leaves the level alone', () => {
+  const store = memoryStore({ level: 4, best: 300 })
+  const p = progress(store)
+  assert.equal(p.scored(500.7), true)
+  assert.equal(p.scored(200), false)
+  assert.deepEqual(store.data, { level: 4, best: 500 })
+})
+
 test('setLevel goes to a level and saves it', () => {
   const store = memoryStore()
   const p = progress(store)

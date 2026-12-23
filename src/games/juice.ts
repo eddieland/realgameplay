@@ -334,15 +334,28 @@ export interface Fit {
 
 /** Keep a canvas the size of the stage, sharp but never more than 2 device pixels a pixel (a phone
  *  at 3 draws over twice as much for nothing you can see at 60 frames a second). Returns the
- *  live size and a way to stop watching; `ctx.signal` stops it too. */
+ *  live size; `ctx.signal` stops the watching. A resize keeps the last picture, stretched, until the
+ *  next draw: setting a canvas's size blanks it, which would flicker, or stay blank while paused. */
 export function fitCanvas(canvas: HTMLCanvasElement, stage: HTMLElement, signal: AbortSignal, onResize?: (fit: Fit) => void): Fit {
   const fit: Fit = { width: 1, height: 1, dpr: 1 }
+  let first = true
   const apply = () => {
-    fit.dpr = Math.min(2, window.devicePixelRatio || 1)
-    fit.width = Math.max(1, stage.clientWidth)
-    fit.height = Math.max(1, stage.clientHeight)
-    canvas.width = Math.round(fit.width * fit.dpr)
-    canvas.height = Math.round(fit.height * fit.dpr)
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    const width = Math.max(1, stage.clientWidth)
+    const height = Math.max(1, stage.clientHeight)
+    if (!first && dpr === fit.dpr && width === fit.width && height === fit.height) return
+    Object.assign(fit, { width, height, dpr })
+    let last: HTMLCanvasElement | null = null
+    if (!first && canvas.width > 0 && canvas.height > 0) {
+      last = document.createElement('canvas')
+      last.width = canvas.width
+      last.height = canvas.height
+      last.getContext('2d')?.drawImage(canvas, 0, 0)
+    }
+    first = false
+    canvas.width = Math.round(width * dpr)
+    canvas.height = Math.round(height * dpr)
+    if (last) canvas.getContext('2d')?.drawImage(last, 0, 0, canvas.width, canvas.height)
     canvas.style.width = `${fit.width}px`
     canvas.style.height = `${fit.height}px`
     canvas.getContext('2d')?.setTransform(fit.dpr, 0, 0, fit.dpr, 0, 0)
@@ -363,8 +376,9 @@ export interface Loop {
 
 /** The frame loop: `update` runs zero or more times a frame at a fixed `step` (so the rules are
  *  the same at any frame rate, and the same as in the tests), then `draw` once with the real time
- *  since the last frame. `stop` is `pause`; `start` is `resume`. `ctx.signal` stops it for good. */
-export function loop(step: number, update: () => void, draw: (dt: number) => void, signal: AbortSignal): Loop {
+ *  since the last frame, and how far it is into the next step (0..1), for a view that wants to
+ *  smooth between steps. `stop` is `pause`; `start` is `resume`. `ctx.signal` stops it for good. */
+export function loop(step: number, update: () => void, draw: (dt: number, into: number) => void, signal: AbortSignal): Loop {
   let raf = 0
   let last = 0
   let acc = 0
@@ -375,12 +389,14 @@ export function loop(step: number, update: () => void, draw: (dt: number) => voi
     acc += dt
     // A long frame catches up, but never by more than a few steps: no spiral after a stall.
     let n = 0
-    while (acc >= step && n++ < 8) {
+    // `update` may stop the loop, or end the run: then nothing more runs, not even the draw.
+    while (raf && acc >= step && n++ < 8) {
       acc -= step
       update()
     }
+    if (!raf) return
     if (acc >= step) acc = 0
-    draw(dt)
+    draw(dt, acc / step)
   }
   const api: Loop = {
     get running() {
