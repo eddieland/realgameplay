@@ -1,5 +1,5 @@
-// Loadout Lane on the art kit: the Duke has Dumpling and runs, dropping blocks behind him; Milo runs
-// after them with whatever gun he has. The rules (sim.ts) say what happened; this acts it out.
+// Loadout Lane on the art kit: Milo is broke, so the Duke repossesses Dumpling and runs, dropping bills
+// behind him; Milo runs after them with whatever gun he has. First the Hand plays him, then you do. The rules (sim.ts) say what happened; this acts it out.
 // Scenes are beats in story time, so slow motion, a pause and a screenshot all keep them whole.
 
 import * as THREE from 'three'
@@ -9,7 +9,7 @@ import { calm, clamp, damp, ease, lerp } from '../juice.ts'
 import { gunOf, lookOf } from './arsenal.ts'
 import { at, Crate, DEEP, Prize, short, WIDE } from './lane.ts'
 import { reaction } from './reaction.ts'
-import { MAX_TIER, power, type Run, type RunEvent, verdict, weapon } from './sim.ts'
+import { MAX_TIER, power, type Run, type RunEvent, weapon } from './sim.ts'
 
 const PI = Math.PI
 /** Seconds of his fire a block may take and still be blue. */
@@ -18,6 +18,8 @@ const TOUGH = 1.9
 const LEAD = 26.5
 /** He puts a block down in front of him, never through him. */
 const CLEAR = 2.6
+/** Once through the ad, in seconds, and when the bill hits him. */
+const LAP = 4.8, HIT = 3.0
 /** Working views: over Milo's right shoulder, high enough to see past his hair. */
 const RUN: Shot = { at: [0.85, 4.5, 6.3], to: [0.45, 1.15, -5.2], fov: 52 }
 const LADDER: Shot = { at: [1.6, 4.1, 6.6], to: [1.0, 1.4, -5], fov: 54, roll: -0.03 }
@@ -44,7 +46,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
   const { fx, rig } = st
   const milo = kit.actor(st, 'milo'), duke = kit.actor(st, 'grumbo'), pup = kit.actor(st, 'dumpling')
   const mob = kit.crowd(st, 90)
-  const hand = kit.cursor(st)
+  const hand = kit.hand(st).hide()
   const eye = new THREE.Object3D()
   st.scene.add(eye)
   st.span = 9
@@ -62,6 +64,13 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
   let armed = 0
   let nerves = 0
   let hush = 0
+  let quiet = 0
+  /** The Hand has its finger in his cheek. */
+  let held = false
+  /** You have played him before. */
+  let met = false
+  /** The biggest bill there is, coming down the lane at the Hand's idea of a good place to stand. */
+  let huge: Crate | null = null
   let puff = 0
   let recoil = 0
   let chase = LEAD
@@ -87,6 +96,11 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
   const shout = (html: string, seconds: number, tilt = -3): void => {
     st.caption(html, tilt)
     hush = seconds
+  }
+  /** Milo, to us. In a run only at the start of it: the lane needs the picture. */
+  const mutter = (text: string, seconds: number): void => {
+    st.say(text, milo)
+    quiet = seconds
   }
   /** Take a breath: slower, if motion is welcome. */
   const slow = (pace: number, seconds: number): void => {
@@ -122,6 +136,8 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     flight = null
   }
   function clearLane(): void {
+    huge?.leave()
+    huge = null
     for (const c of crates.values()) c.leave()
     for (const p of prizes.values()) p.leave()
     crates = new Map()
@@ -134,6 +150,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
   }
 
   function reset(run: Run, again: boolean): void {
+    met = again || run.level > 1
     clearLane()
     mob.clear()
     fx.clear()
@@ -160,24 +177,29 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     grab()
     pup.play('idle').feel('heartbreak')
     guards = Array.from({ length: 9 }, (_, i) => mob.add(0, 0, { yaw: 0, scale: 1.1, phase: i * 1.7 }))
-    hand.hide()
+    held = true
+    hand.stand().press(true)
+    st.badge(5)
+    st.hint('')
+    st.say('')
     if (again) {
       duke.object.scale.setScalar(1.35)
       demo()
       rig.cut(RUN)
-      st.caption('AGAIN! <b>FASTER!</b>')
+      st.caption('SAME AD <b class="bad">AGAIN!</b>')
       return
     }
-    // He has the dog. Milo has a popgun.
+    // He has the dog, Milo has nothing, and the Hand has Milo.
     go('hook')
-    milo.show(true, true)
+    milo.arm(null)
     chase = 4.4
     turn = 0
     duke.object.scale.setScalar(1.12)
     duke.play('laugh')
     milo.play('flee').feel('scream')
     st.vignette(0.65)
-    st.caption(run.level === 1 ? 'HE STOLE <b>DUMPLING!</b>' : run.level % 2 ? 'HE TOOK HIM <b class="bad">AGAIN!</b>' : 'NOT THE <b>DOG!</b>', -2)
+    st.caption(run.level === 1 ? 'BROKE? HE TAKES <b class="bad">THE DOG!</b>' : run.level % 2 ? 'BROKE <b class="bad">AGAIN!</b>' : 'LATE FEE: <b class="bad">ONE DOG!</b>', -2)
+    mutter(run.level === 1 ? 'not the hand! it always loses' : 'oh no. the hand again', 9)
     const a: Shot = { at: [0.45, 1.05, 5.0], to: [0.15, 1.85, 0], fov: 61, roll: 0.05 }
     rig.cut(a)
     if (!calm()) rig.move({ at: [0.38, 1.0, 4.4], to: [0.15, 1.9, 0], fov: 61, roll: -0.03 }, 1.5)
@@ -187,55 +209,101 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       [1.55, () => {
         demo()
         rig.move(RUN, calm() ? 0.01 : 0.75)
-        st.caption('DRAG TO <b>SAVE HIM</b>')
       }],
     ])
   }
 
-  /** The hand shows how it is done. It is not good at it. */
+  /** The Hand shows how it is done. It has never once looked. */
   function demo(): void {
     go('demo')
+    arm(armed)
     milo.show(false)
     t = 0
+    st.caption('PAY THE <b class="bad">BIG ONE!</b>')
+    st.hint('Drag to take over')
+    st.say('')
+    hush = quiet = 0
     st.vignette(0.4)
     turn = PI
     milo.play('run', { speed: 0.8 }).feel('grit')
     duke.play('run', { speed: 0.8 }).feel('evil')
   }
-  /** Where the hand has dragged him to by now, in road units. */
+  /** Where the Hand has dragged him to by now, in road units: clear of the bill, and then not. */
   function lesson(): number {
-    const u = t % 4.6
-    let to = 0, down = true
-    if (u < 0.5) down = false
+    const u = t % LAP
+    let to = 0
+    if (u < 0.5) to = 0
     else if (u < 1.3) to = lerp(0, 0.5, ease.inOutCubic((u - 0.5) / 0.8))
     else if (u < 1.9) to = 0.5
     else if (u < 2.35) to = lerp(0.5, -0.55, ease.inOutCubic((u - 1.9) / 0.45))
-    else if (u < 3.3) to = -0.55 + 0.07 * Math.sin(u * 34)
-    else if (u < 3.8) to = lerp(-0.55, 0, ease.inOutCubic((u - 3.3) / 0.5))
-    else down = false
-    // Past the end of its swipe the hand loses its grip, and shakes about it.
+    else if (u < 4.2) to = -0.55
+    else to = lerp(-0.55, 0, ease.inOutCubic((u - 4.2) / 0.4))
     if (nerves < 0 && u < 1.9) {
       face.mood('calm')
       if (nerves > -1) milo.feel('grit')
       nerves = -1
     }
-    hand.press(down)
-    // Clear of the reaction card, which has the corner.
-    hand.to(-0.3 + to * 0.42, -0.72 + (u > 2.35 && u < 3.3 ? 0.05 * Math.sin(u * 41) : 0) + (down ? 0 : 0.08))
-    if (u > 1.9 && u < 3.3) {
+    hand.press(u > 0.4)
+    if (u > 1.9 && u < HIT) {
       if (nerves <= 0) milo.feel('scream')
       face.mood('bad')
       nerves = 0.2
     }
     return to
   }
+  /** The big bill needs its side of the lane: what really stands there waits out of sight. */
+  function clear(on: boolean): void {
+    for (const c of crates.values()) c.thing.object.visible = !on || c.rule.x > 0.3
+    for (const p of prizes.values()) p.show(!on || p.rule.x > 0.3)
+  }
+  /** The bill the Hand has in mind, and what comes of it. */
+  function bill(dt: number): void {
+    const u = t % LAP, was = u - dt
+    st.badge(Math.min(5, LAP + 1 - u))
+    if (!huge && u > 0.3 && u < HIT) {
+      huge = new Crate(kit, st, { id: -2, x: -0.55, z: 20, w: 1, hp: 9999, max: 9999 }, true)
+      if (t > LAP) st.caption('PAY THE <b class="bad">BIG ONE!</b>')
+    }
+    if (was < 1.95 && u >= 1.95) mutter('other way. OTHER WAY', 0.9)
+    clear(huge !== null && u < HIT)
+    if (!huge) return
+    huge.update(dt)
+    huge.thing.object.scale.multiplyScalar(1.6)
+    huge.thing.object.position.z = lerp(-20, -DEEP - 0.35, clamp((u - 0.3) / (HIT - 0.3), 0, 1))
+    if (u < HIT) return
+    huge.burst()
+    huge = null
+    milo.play('hit').feel('dizzy').bump(0.8)
+    fx.impact([milo.object.position.x, 1.1, milo.object.position.z - 0.5], 0.7)
+    rig.shake(0.7)
+    rig.punch(0.6)
+    duke.play('laugh')
+    st.caption('<b class="bad">FAIL!</b>', 3)
+    mutter('every. single. time.', 1.5)
+    face.mood('bad')
+    nerves = 1.2
+  }
 
   function begin(): void {
     st.script([])
     go('run')
-    hand.hide()
     hush = 0
     st.caption('')
+    st.badge(null)
+    st.hint('')
+    huge?.leave()
+    huge = null
+    clear(false)
+    arm(armed)
+    // Off him.
+    held = false
+    hand.stand().poke(milo).knock(8, 7, -3)
+    fx.impact([milo.object.position.x + 0.75, 1.35, milo.object.position.z + 0.4], 0.32)
+    rig.shake(0.5)
+    st.flash(0.4)
+    mutter(met ? 'oh good. it’s you' : 'wait. who’s this?', 1.3)
+    nerves = 0
+    face.mood('calm')
     st.vignette(0.35)
     turn = PI
     t = 0
@@ -318,7 +386,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
           go('ladder')
           rig.move(LADDER, calm() ? 0.01 : 0.7)
           rig.shake(0.5)
-          shout('HIS <b class="bad">LAST STAND!</b>', 1.6)
+          shout('FINAL <b class="bad">NOTICE!</b>', 1.6)
           duke.play('loom')
           milo.feel('rage')
           break
@@ -483,6 +551,10 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
         duke.object.rotation.y = -0.25
         duke.object.scale.setScalar(0.68)
         duke.play('cry', { fade: 0 })
+        // And the other one, flat on its back.
+        hand.stand().object.scale.setScalar(1.6)
+        hand.lie(0.3, z + 1.7, 1)
+        mutter('we beat it. WE BEAT IT', 9)
         for (const [i, dx] of [-1.4, -2.2, 3.6, -3].entries()) mob.add(dx, z - 5.4 - (i % 2), { mood: 'flee' })
         st.caption('GOOD <b class="good">BOY!!</b>')
         st.vignette(0.3)
@@ -552,7 +624,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
         duke.play('laugh', { fade: 0 })
         pup.feel('heartbreak')
         for (const dx of [-3, -2.2, 1.7, 2.6]) mob.add(dx, z - 4.6 + Math.abs(dx) * 0.3)
-        st.caption(`<b class="bad">${verdict(run)}</b>`, 2)
+        st.caption('BYE, <b class="bad">DUMPLING!</b>', 2)
         st.vignette(0.8)
         rig.cut({ at: [0.1, 3.2, 5.2], to: [0.0, 0.95, -0.9], fov: 56 })
         if (!calm()) rig.move({ at: [0.5, 2.9, 4.7], to: [-0.05, 1.0, -0.9], fov: 55, roll: -0.04 }, 3)
@@ -564,7 +636,16 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
         milo.bump(0.5)
       }],
       [3.2, () => duke.play('laugh').bump(0.4)],
-      [4.0, over],
+      // The way ads go: back it comes.
+      [3.6, () => {
+        held = true
+        hand.stand().press(true)
+        st.badge(5)
+        rig.shake(0.4)
+        milo.feel('scream').bump(0.5)
+        mutter('oh no. it’s back', 9)
+      }],
+      [4.6, over],
     ])
   }
   /** The last block, on its way to the back of his head. */
@@ -578,12 +659,13 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     nerves -= dt
     sulk -= dt
     if (hush > 0 && (hush -= dt) <= 0) st.caption('')
+    if (quiet > 0 && (quiet -= dt) <= 0) st.say('')
     const p = milo.object.position
     const live = beat === 'run' || beat === 'upgrade' || beat === 'ladder' || beat === 'demo' || beat === 'hook'
 
     if (live) {
       x = beat === 'demo' ? damp(x, lesson(), 14, dt) : beat === 'hook' ? 0 : t < 0.4 && run.time < 0.5 ? damp(x, run.x, 16, dt) : run.x
-      if (beat === 'hook') hand.hide()
+      if (beat === 'demo') bill(dt)
       const was = p.x
       p.set(x * WIDE + dodge(run, dt), 0, at(run.z) + kick)
       kick *= Math.exp(-dt * 16)
@@ -610,6 +692,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       nappers(run, dt)
       shots(run)
     }
+    if (held) hand.poke(milo, beat === 'demo' ? 1.9 : 2.3)
     for (const c of crates.values()) c.update(dt, live && c.rule.z < run.z - 0.4)
     for (const g of prizes.values()) g.update(dt, g.rule.tier >= run.tier, g.rule.z - run.z)
     for (const d of digits) {
@@ -858,7 +941,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
         milo.feel('dizzy').bump(0.9)
         rig.shake(0.7)
         fx.impact([p.x, 1.3, p.z - 0.3], 0.7, ['#ffe23d', '#ffffff'])
-        st.caption('…<b class="bad">OW.</b>', 2)
+        mutter('ow.', 1.2)
       }
     }
     void run

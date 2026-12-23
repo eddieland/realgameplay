@@ -70,6 +70,7 @@ const mount: MountGame = (ctx) => {
     start(run)
     targetX = 0
     view.begin()
+    sfx.play('pop')
     sfx.play('whoosh')
   }
 
@@ -112,9 +113,9 @@ const mount: MountGame = (ctx) => {
           sfx.play('fail')
           buzz(60)
           const { name } = weapon(run.tier)
-          const note = run.time < 4 && run.tier === 1 ? 'Blocks stop you dead. Drag to a lane that is open, or shoot one down to zero before you reach it.'
+          const note = run.time < 4 && run.tier === 1 ? 'A bill stops you dead. Drag to a lane that is open, or shoot one down to zero before you reach it.'
             : run.tier === 1 ? 'You never got past the Popgun. Run over a gun to grab it, and shoot it first to make it stronger.'
-            : `The ${name} wasn’t enough for that one. Red blocks are too tough: go round them, or shoot the next gun before you grab it.`
+            : `The ${name} wasn’t enough for that one. Red bills are too much for it: go round them, or shoot the next gun before you grab it.`
           ending = () => flow.lose({ title: verdict(run), note, delay: 0 })
           break
         }
