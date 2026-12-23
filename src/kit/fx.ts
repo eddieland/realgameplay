@@ -3,6 +3,7 @@
 // live here too, because they are the same trick.
 
 import * as THREE from 'three'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 import { calm } from '../games/juice.ts'
 import { rng } from '../games/rng.ts'
@@ -63,7 +64,7 @@ function plain(g: THREE.BufferGeometry, mat: Mat): THREE.BufferGeometry {
   return g
 }
 
-type Kind = 'drops' | 'coins' | 'balls' | 'chunks' | 'confetti' | 'stars'
+type Kind = 'drops' | 'coins' | 'balls' | 'chunks' | 'planks' | 'panels' | 'confetti' | 'stars'
 interface Bit {
   kind: Kind
   x: number; y: number; z: number
@@ -108,8 +109,10 @@ export class Fx {
     this.pools = {
       drops: new Pool(plain(drop, [0.06, 0, 1, 0.12]), toy, 160),
       coins: new Pool(props.coin!, toy, 110),
-      balls: new Pool(plain(new THREE.SphereGeometry(1, 14, 10), LACQUER), toy, 80),
-      chunks: new Pool(plain(new THREE.SphereGeometry(1, 7, 5).scale(1, 0.8, 0.9), LACQUER), toy, 80),
+      balls: new Pool(plain(new THREE.SphereGeometry(1, 18, 12), LACQUER), toy, 80),
+      chunks: new Pool(plain(new THREE.SphereGeometry(1, 12, 8).scale(1, 0.8, 0.9), LACQUER), toy, 70),
+      planks: new Pool(plain(new RoundedBoxGeometry(4, 0.8, 0.8, 1, 0.3), LACQUER), toy, 40),
+      panels: new Pool(plain(new RoundedBoxGeometry(2, 1.5, 0.45, 1, 0.18), LACQUER), toy, 40),
       confetti: new Pool(plain(new THREE.SphereGeometry(1, 6, 4).scale(0.09, 0.05, 0.018), LACQUER), toy, 140),
       stars: new Pool(props.star!, toy, 50),
       splatA: new Pool(props.splatA!, toy, 30),
@@ -145,6 +148,12 @@ export class Fx {
   /** Solid bits that bounce: a crate, a hat. */
   chunks(at: V3, o: Burst = {}): void {
     this.spray('chunks', at, { size: 0.16, speed: 6, ...o }, { bounce: 0.45, life: 1.3 })
+  }
+  /** What is left of a crate: lengths of its frame and pieces of its sides. */
+  wreck(at: V3, o: Burst & { frame?: string } = {}): void {
+    const n = o.count ?? 6
+    this.spray('planks', at, { size: 0.15, speed: 6, ...o, color: o.frame ?? '#ffffff', count: n }, { bounce: 0.4, life: 1.4 })
+    this.spray('panels', at, { size: 0.2, speed: 6, ...o, count: n }, { bounce: 0.4, life: 1.4 })
   }
   /** Money. With `to` it hangs, then flies home. */
   coins(at: V3, count = 12, to: Bit['to'] = null): void {
@@ -183,7 +192,8 @@ export class Fx {
   /** A hit you feel: star, ring, bits. */
   impact(at: V3, r = 1, color: readonly string[] | string = CANDY): void {
     this.flashes.push({ at, age: 0, life: 0.2, r: r * 1.5 })
-    this.ring(at, r * 1.8, '#ffffff', false, 0.3)
+    // No wider than it is high, or the ground cuts it off.
+    this.ring(at, Math.min(r * 1.8, Math.max(0.5, at[1])), '#ffffff', false, 0.3)
     this.spray('chunks', at, { count: 8, color, speed: 5 * Math.sqrt(r), size: 0.1 * r }, { bounce: 0.4 })
   }
 

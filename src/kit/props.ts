@@ -28,7 +28,9 @@ export type BlockColor = keyof typeof BLOCKS
 export class NumberBlock {
   readonly object = new THREE.Group()
   readonly word: Word
-  private readonly color: BlockColor
+  private color: BlockColor
+  private readonly mesh: THREE.Mesh
+  private readonly props: Model
   private readonly squish = spring(0, 420, 13)
   private readonly body: THREE.Group = new THREE.Group()
   private n: number
@@ -36,9 +38,11 @@ export class NumberBlock {
   constructor(props: Model, glyphs: Bundle, n: number, color: BlockColor = 'blue') {
     this.n = n
     this.color = color
+    this.props = props
+    this.mesh = mesh(props[BLOCKS[color].node]!)
     this.word = new Word(glyphs, String(n), { size: 0.92, max: 5 })
     this.word.object.position.set(0, 0.86, 0.72)
-    this.body.add(mesh(props[BLOCKS[color].node]!), this.word.object)
+    this.body.add(this.mesh, this.word.object)
     this.object.add(this.body)
     this.fit()
   }
@@ -50,6 +54,12 @@ export class NumberBlock {
     this.n = n
     this.word.set(String(Math.max(0, Math.ceil(n))))
     this.fit()
+  }
+  /** The same block in another colour. */
+  paint(color: BlockColor): void {
+    if (color === this.color) return
+    this.color = color
+    this.mesh.geometry = this.props[BLOCKS[color].node]!
   }
   /** Take one: the block flinches. */
   hit(k = 1): void {
@@ -98,7 +108,7 @@ export class Pedestal {
     g.rotation.set(-0.3, Math.PI / 2 + 0.55 + Math.sin(t * 2.2) * 0.4, 0, 'YXZ')
     const p = this.object.getWorldPosition(tmp)
     this.fx.shade(p.x, p.z, 1.35)
-    this.fx.glow(p.x, 1.35, p.z - 0.7, 1.7, '#ffae2a', 0.16)
+    this.fx.glow(p.x, 1.35, p.z - 0.7, 1.3, '#ffae2a', 0.16)
     for (let i = 0; i < 6; i++) {
       const a = i * 2.4 + t * 1.4
       this.fx.star(p.x + Math.cos(a) * 1.1, 1.3 + Math.sin(a * 1.3) * 0.9, p.z + 0.5 * Math.sin(a), 0.04 + 0.09 * (0.5 + 0.5 * Math.sin(t * 9 + i * 1.7)), '#fff3a0')

@@ -60,6 +60,29 @@ test('begin works once; win saves, shows the card, and its button loads the next
   assert.equal(flow.attempt, 1)
 })
 
+test('a banked win is saved at once, only once, and restart goes on from it', () => {
+  const { ctx, seen, store } = fake({ best: 100 })
+  const flow = levelFlow(ctx, { load: () => {} })
+  flow.bank(900)
+  assert.deepEqual(store.data, { best: 100 }, 'nothing to bank before the run')
+  flow.begin()
+  flow.bank(250)
+  assert.deepEqual(store.data, { level: 2, best: 250 })
+  assert.equal(seen.card, null)
+  flow.win({ score: 250 })
+  assert.deepEqual(store.data, { level: 2, best: 250 })
+  assert.equal(seen.card!.title, 'Level 1 clear!')
+  assert.equal(seen.card!.best, 'New best!')
+  seen.card!.onAction()
+  assert.equal(flow.level, 2)
+
+  flow.begin()
+  flow.bank(10)
+  flow.restart()
+  assert.equal(flow.level, 3)
+  assert.equal(flow.phase, 'ready')
+})
+
 test('a lower score keeps the old best and says what it was', () => {
   const { ctx, seen, store } = fake({ best: 1200 })
   const flow = levelFlow(ctx, { load: () => {} })

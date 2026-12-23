@@ -243,7 +243,7 @@ button { font: inherit; color: inherit; }
   width: min(100vw, calc((100dvh - var(--bar) - env(safe-area-inset-top)) * 9 / 16));
   height: 100dvh;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template: auto 1fr / minmax(0, 1fr);
   box-shadow: 0 0 0 3px var(--outline), 0 0 60px rgb(0 0 0 / 0.45);
 }
 

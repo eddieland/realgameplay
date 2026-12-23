@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { chromium } from 'playwright'
+import { chromium, type Page } from 'playwright'
 
 import { captureKit } from './kit.ts'
 import { serve } from './serve.ts'
@@ -46,8 +46,9 @@ const SITE: Shot[] = [
   },
   {
     name: 'help',
-    path: '/loadout',
+    path: '/',
     play: async (page) => {
+      await openStill(page)
       await page.click('[data-act="help"]')
       await page.waitForTimeout(150)
       if (!(await page.locator('.sheet').isVisible())) return ['the help sheet did not open']
@@ -55,8 +56,9 @@ const SITE: Shot[] = [
   },
   {
     name: 'back-to-home',
-    path: '/loadout',
+    path: '/',
     play: async (page) => {
+      await openStill(page)
       await page.click('.gamebar .back')
       await page.waitForTimeout(200)
       const route = await page.evaluate(() => window.realgameplay!.route().page)
@@ -87,6 +89,20 @@ const SITE: Shot[] = [
     },
   },
 ]
+
+/** Loadout Lane with its clock held, for a shot of what is around a game. A click waits for the page
+ *  to draw, and without a graphics card a running 3D game can keep it waiting for half a minute. */
+async function openStill(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const timer = setInterval(() => {
+      const stage = document.querySelector<HTMLElement>('.stage[data-beat]')
+      stage?.dispatchEvent(new CustomEvent('film', { detail: { seconds: 0 } }))
+      if (stage?.dataset.cost) clearInterval(timer)
+    }, 8)
+  })
+  await page.goto(new URL('/loadout', page.url()).href)
+  await page.waitForSelector('.stage[data-cost]')
+}
 
 const VIEWPORTS = [
   { label: 'desktop', width: 1440, height: 900, deviceScaleFactor: 2 },

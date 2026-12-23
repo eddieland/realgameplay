@@ -1,107 +1,76 @@
-// Loadout Lane in the stage: the loop, the input, the overlays (ready, a new gun), the shell's end
-// card, the header readouts and saving the level reached.
+// Loadout Lane in the stage: the level flow, the input, the sound, and the rules run at a fixed step
+// inside the kit's story time (slow motion slows the rules too). The picture is view.ts.
 
-import './loadout.css'
-
+import { type Kit, loadKit, type Stage } from '../../kit/index.ts'
 import type { MountGame } from '../../shell/types.ts'
+import { levelFlow } from '../flow.ts'
+import { buzz, clamp } from '../juice.ts'
 import { synth } from '../sfx.ts'
-import { EDGE, newRun, type Run, type RunEvent, start, STEP, step, weapon } from './sim.ts'
+import { bot } from './bot.ts'
+import { EDGE, newRun, type Run, type RunEvent, start, STEP, step, verdict, weapon } from './sim.ts'
 import { makeView } from './view.ts'
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
-const fmt = (n: number) => n.toLocaleString('en-US')
-
-function must<T extends HTMLElement>(root: ParentNode, selector: string): T {
-  const el = root.querySelector<T>(selector)
-  if (!el) throw new Error(`missing ${selector}`)
-  return el
+let kit: Kit
+export const ready = async (): Promise<void> => {
+  kit = await loadKit({ cast: ['milo', 'grumbo', 'dumpling'], crowd: true, worlds: ['nod'] })
 }
 
+const fmt = (n: number) => n.toLocaleString('en-US')
+
 const mount: MountGame = (ctx) => {
-  const { stage, signal } = ctx
-  stage.classList.add('lo')
+  const { stage: el, signal } = ctx
+  let stage: Stage
+  try {
+    stage = kit.stage(ctx)
+  } catch (err) {
+    console.warn('No WebGL', err)
+    el.innerHTML = '<p class="stage-note lo-note">Loadout Lane is drawn in 3D, and this browser has WebGL switched off or missing. Try another browser, or turn on hardware acceleration.</p>'
+    return {}
+  }
 
-  const canvas = document.createElement('canvas')
-  canvas.className = 'lo-canvas'
-  const ui = document.createElement('div')
-  ui.className = 'lo-ui'
-  ui.innerHTML = `
-    <div class="lo-ready">
-      <p class="lo-word lo-level"></p>
-      <p class="lo-word lo-goal">Grab a better gun!</p>
-      <div class="lo-hint" aria-hidden="true"><span class="lo-track"><span class="lo-finger"></span></span></div>
-      <p class="lo-word lo-tip">Drag to start</p>
-    </div>
-    <p class="lo-word lo-toast" hidden></p>`
-  stage.append(canvas, ui)
-
-  const ready = must(ui, '.lo-ready')
-  const toast = must(ui, '.lo-toast')
-
-  const view = makeView(canvas)
   const sfx = synth(ctx.sound, signal)
-  void document.fonts?.load(`40px 'Lilita One'`).catch(() => {})
-
-  let level = ctx.store.get('level', 1)
-  let best = ctx.store.get('best', 0)
-  let run: Run = newRun(level)
+  let run: Run = newRun(1)
   let targetX = 0
   let keys = 0
-  let shown = 0
+  let acc = 0
+  let held = false
+  let playing = false
+  /** The ending being acted out; the card comes after it, or at once if the player has seen enough. */
+  let ending: (() => void) | null = null
+  /** Real seconds since it began: slow motion must not make a tap wait. */
+  let since = 0
 
-  function reset(): void {
-    run = newRun(level)
-    targetX = 0
-    must(ready, '.lo-level').textContent = `Level ${level}`
-    ready.hidden = false
-    ctx.end.hide()
-    toast.hidden = true
-    ctx.header.level(level)
-    ctx.header.score(0)
-    shown = 0
-    stage.dataset.phase = run.phase
+  const over = (): void => {
+    const f = ending
+    ending = null
+    f?.()
   }
+  const tick = stage.step.bind(stage)
+  stage.step = (dt) => {
+    if (ending) since += dt
+    tick(dt)
+  }
+  const view = makeView(kit, stage, el, over)
+
+  const flow = levelFlow(ctx, {
+    load(level, _seed, f) {
+      run = newRun(level)
+      targetX = acc = since = 0
+      ending = null
+      view.reset(run, f.attempt > 1)
+    },
+    autoplay(on) {
+      playing = on
+      if (on) begin()
+    },
+  })
 
   function begin(): void {
-    if (run.phase !== 'ready') return
+    if (!flow.begin()) return
     start(run)
-    ready.hidden = true
-    stage.dataset.phase = run.phase
-  }
-
-  function say(text: string): void {
-    toast.hidden = false
-    toast.textContent = text
-    toast.classList.remove('pop')
-    void toast.offsetWidth // restart the animation
-    toast.classList.add('pop')
-  }
-
-  function finish(won: boolean, total: number): void {
-    stage.dataset.phase = run.phase
-    const cleared = level
-    let record = best > 0 ? `Best ${fmt(best)}` : undefined
-    if (won) {
-      if (total > best) {
-        best = total
-        ctx.store.set('best', best)
-        record = 'New best!'
-      }
-      level += 1
-      ctx.store.set('level', level)
-    }
-    ctx.end.show({
-      won,
-      title: won ? `Level ${cleared} clear!` : 'So close!',
-      score: won ? total : undefined,
-      best: record,
-      note: won
-        ? `${fmt(run.score)} × ${run.mult}`
-        : `${weapon(run.tier).name} wasn’t enough. Shoot the guns before you grab them: every hit makes them stronger.`,
-      action: won ? 'Next level' : 'Try again',
-      delay: won ? 700 : 900,
-      onAction: reset,
-    })
+    targetX = 0
+    view.begin()
+    sfx.play('whoosh')
   }
 
   function handle(events: RunEvent[]): void {
@@ -116,128 +85,127 @@ const mount: MountGame = (ctx) => {
           break
         case 'break':
           sfx.play('pop')
+          sfx.play('coin')
+          buzz(18)
           break
         case 'gun-up':
           sfx.play('up')
           break
         case 'equip':
           sfx.play('equip')
-          say(`${weapon(e.tier).name}!`)
+          buzz(30)
+          break
+        case 'spare':
+          sfx.play('coin')
           break
         case 'finish':
-          say('Break the walls!')
+          sfx.play('boom')
           break
-        case 'won':
+        case 'won': {
           sfx.play('win')
-          finish(true, e.total)
+          const { total, score, mult } = e
+          flow.bank(total)
+          ending = () => flow.win({ score: total, stars: mult >= 7 ? 3 : mult >= 4 ? 2 : 1, note: `${fmt(score)} × ${mult}${mult >= 7 ? '' : '. Three stars at ×7: shoot guns up before you grab them.'}`, delay: 0 })
           break
-        case 'lost':
+        }
+        case 'lost': {
           sfx.play('fail')
-          finish(false, 0)
+          buzz(60)
+          const { name } = weapon(run.tier)
+          const note = run.time < 4 && run.tier === 1 ? 'Blocks stop you dead. Drag to a lane that is open, or shoot one down to zero before you reach it.'
+            : run.tier === 1 ? 'You never got past the Popgun. Run over a gun to grab it, and shoot it first to make it stronger.'
+            : `The ${name} wasn’t enough for that one. Red blocks are too tough: go round them, or shoot the next gun before you grab it.`
+          ending = () => flow.lose({ title: verdict(run), note, delay: 0 })
           break
+        }
       }
     }
-    if (run.score !== shown) {
-      shown = run.score
-      ctx.header.score(run.score)
-    }
+    ctx.header.score(run.score)
   }
 
-  // Input: drag anywhere on the stage, or the arrow keys.
-  let drag: { id: number; x0: number; t0: number } | null = null
-  stage.addEventListener(
-    'pointerdown',
-    (e) => {
-      if ((e.target as Element).closest('button')) return
-      sfx.unlock()
-      begin()
-      if (run.phase !== 'running') return
-      drag = { id: e.pointerId, x0: e.clientX, t0: targetX }
-      stage.setPointerCapture?.(e.pointerId)
-    },
-    { signal },
-  )
-  stage.addEventListener(
-    'pointermove',
-    (e) => {
-      if (!drag || e.pointerId !== drag.id) return
-      targetX = clamp(drag.t0 + (e.clientX - drag.x0) / Math.max(1, stage.clientWidth * 0.42), -EDGE, EDGE)
-    },
-    { signal },
-  )
-  const release = (e: PointerEvent) => {
-    if (drag && e.pointerId === drag.id) drag = null
-  }
-  stage.addEventListener('pointerup', release, { signal })
-  stage.addEventListener('pointercancel', release, { signal })
-  document.addEventListener(
-    'keydown',
-    (e) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return
-      if (e.key === 'ArrowLeft' || e.key === 'a') keys = -1
-      else if (e.key === 'ArrowRight' || e.key === 'd') keys = 1
-      else return
-      sfx.unlock()
-      begin()
-      e.preventDefault()
-    },
-    { signal },
-  )
-  document.addEventListener(
-    'keyup',
-    (e) => {
-      if ((e.key === 'ArrowLeft' || e.key === 'a') && keys < 0) keys = 0
-      if ((e.key === 'ArrowRight' || e.key === 'd') && keys > 0) keys = 0
-    },
-    { signal },
-  )
+  // Input: drag anywhere on the stage, or the arrow keys. Any finger steers by how far it moves, so
+  // one that only rests on the glass changes nothing.
+  const fingers = new Map<number, number>()
+  const on = <K extends keyof HTMLElementEventMap>(type: K, fn: (e: HTMLElementEventMap[K]) => void) => el.addEventListener(type, fn, { signal })
+  on('pointerdown', (e) => {
+    if ((e.target as Element).closest('button')) return
+    sfx.unlock()
+    if (ending && since > 0.6) return over()
+    begin()
+    if (run.phase !== 'running') return
+    fingers.set(e.pointerId, e.clientX)
+    el.setPointerCapture?.(e.pointerId)
+  })
+  on('pointermove', (e) => {
+    const was = fingers.get(e.pointerId)
+    if (was === undefined) return
+    fingers.set(e.pointerId, e.clientX)
+    // Past the edge nothing is saved up, so turning back answers at once.
+    targetX = clamp(targetX + (e.clientX - was) / Math.max(1, el.clientWidth * 0.42), -EDGE, EDGE)
+  })
+  const release = (e: PointerEvent): void => void fingers.delete(e.pointerId)
+  on('pointerup', release)
+  on('pointercancel', release)
+  document.addEventListener('keydown', (e) => {
+    if (held || e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.key === 'ArrowLeft' || e.key === 'a') keys = -1
+    else if (e.key === 'ArrowRight' || e.key === 'd') keys = 1
+    else return
+    sfx.unlock()
+    begin()
+    e.preventDefault()
+  }, { signal })
+  document.addEventListener('keyup', (e) => {
+    if ((e.key === 'ArrowLeft' || e.key === 'a') && keys < 0) keys = 0
+    if ((e.key === 'ArrowRight' || e.key === 'd') && keys > 0) keys = 0
+  }, { signal })
 
-  // Size and loop.
-  const fit = () => view.resize(stage.clientWidth, stage.clientHeight)
-  const observer = new ResizeObserver(fit)
-  observer.observe(stage)
-  fit()
-
-  let raf = 0
-  let last = 0
-  let acc = 0
-  const frame = (now: number) => {
-    raf = requestAnimationFrame(frame)
-    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0
-    last = now
+  const running = stage.play((dt) => {
     if (keys) targetX = clamp(targetX + keys * 2.4 * dt, -EDGE, EDGE)
     acc += dt
     while (acc >= STEP) {
       acc -= STEP
+      if (playing) targetX = bot(run)
       const events = step(run, STEP, targetX)
       if (events.length) handle(events)
     }
-    view.draw(run, dt)
-  }
-  const play = () => {
-    if (raf) return
-    last = 0
-    raf = requestAnimationFrame(frame)
-  }
-  const stop = () => {
-    cancelAnimationFrame(raf)
-    raf = 0
-    drag = null
-    keys = 0
-  }
+    view.frame(run, dt)
+  })
 
-  reset()
-  play()
+  // For screenshots: hold the clock and step it by hand, so a picture is of an exact moment however
+  // slowly this machine draws. Runs for `seconds`, or up to a beat of the story, then draws once.
+  on('film' as never, ((e: CustomEvent<{ seconds: number; until?: string }>) => {
+    running.pause()
+    const { seconds, until } = e.detail
+    for (let i = Math.round(seconds * 60); i > 0 && (!until || el.dataset.beat !== until); i--) stage.step(1 / 60)
+    stage.draw()
+    el.dataset.cost = JSON.stringify(stage.cost)
+  }) as never)
 
   return {
-    pause: stop,
-    resume: play,
-    restart: reset,
+    pause() {
+      held = true
+      running.pause()
+      fingers.clear()
+      keys = 0
+    },
+    resume() {
+      held = false
+      running.resume()
+    },
+    restart() {
+      over() // a level already won stays won
+      flow.restart()
+    },
     destroy() {
-      stop()
-      observer.disconnect()
-      stage.classList.remove('lo')
-      delete stage.dataset.phase
+      if (ending) {
+        over()
+        ctx.end.hide()
+      }
+      running.destroy()
+      delete el.dataset.beat
+      delete el.dataset.gun
+      delete el.dataset.cost
     },
   }
 }
