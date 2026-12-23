@@ -47,8 +47,8 @@ export const WEAPONS: readonly Weapon[] = [
   { name: 'Popgun', damage: 5, rate: 4, barrels: 1, color: '#c9c3da' },
   { name: 'Fizzer', damage: 10, rate: 4.5, barrels: 1, color: '#36d96b' },
   { name: 'Twin Fizzer', damage: 10, rate: 5, barrels: 2, color: '#3aa0ff' },
-  { name: 'Turbo Fizzer', damage: 15, rate: 8, barrels: 1, color: '#a05cff' },
-  { name: 'Gobstopper', damage: 15, rate: 7, barrels: 3, color: '#ff8a2a' },
+  { name: 'Gobstopper', damage: 15, rate: 8, barrels: 1, color: '#a05cff' },
+  { name: 'Triple Gob', damage: 15, rate: 7, barrels: 3, color: '#ff8a2a' },
   { name: 'Big Gobstopper', damage: 35, rate: 5, barrels: 2, color: '#ff4d5e' },
   { name: 'Gob Storm', damage: 30, rate: 10, barrels: 3, color: '#ff5fc8' },
   { name: 'Gold Gob', damage: 60, rate: 10, barrels: 3, color: '#ffd23f' },
@@ -137,12 +137,21 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 /** Where a block is, this many seconds into the run. */
 export const blockX = (b: Block, time: number): number => (b.slide ? b.slide.a + (b.slide.b - b.slide.a) * (0.5 + 0.5 * Math.sin(time * b.slide.rate + b.slide.phase)) : b.x)
 
-/** The level's road: the same blocks and guns for the same level, every time. No lane is safe from
- *  end to end: whoever picks one and stays there meets a block half way that is too much for him. */
+/** Lines someone could hold from end to end: the lanes, between them, and the two edges of the road. */
+export const HELD = [-EDGE, LANES[0], -0.3, LANES[1], 0.3, LANES[2], EDGE] as const
+
+let built: Run | undefined
+/** The level's road: the same blocks and guns for the same level, every time. No line is safe from
+ *  end to end: whoever picks one and stays there meets a block half way that is too much for him.
+ *  Making sure of that plays the level many times over, so the last one is kept for the next try. */
 export function newRun(level: number): Run {
-  const run = lay(level)
-  for (const [l, lane] of LANES.entries()) for (let i = 0; i < 24; i++) {
-    const { phase, guns } = hold(run, lane)
+  if (built?.level !== Math.max(1, Math.floor(level))) built = check(lay(level))
+  return structuredClone(built)
+}
+function check(run: Run): Run {
+  for (const held of HELD) for (let i = 0; i < 24; i++) {
+    const l = Math.round(clamp(held, LANES[0], LANES[2]) / 0.6) + 1, lane = LANES[l]!
+    const { phase, guns } = hold(run, held)
     if (phase === 'lost') break
     const mid = run.length * (0.4 + 0.1 * l)
     const wall = run.blocks.filter((b) => b.ladder === undefined && !b.slide && b.x === lane && !shut(run, b)).sort((a, b) => Math.abs(a.z - mid) - Math.abs(b.z - mid))[0]
@@ -320,6 +329,12 @@ export function step(run: Run, dt: number, targetX: number): RunEvent[] {
   }
   if (run.z >= roadEnd(run)) finish(run, events)
   return events
+}
+
+/** What to call a loss, by how far down the road it came: the stage and the card say the same. */
+export const verdict = (run: Run): string => {
+  const far = run.z / run.length
+  return far < 0.15 ? 'Bonk!' : far < 0.6 ? 'Flattened!' : 'So close!'
 }
 
 /** How far along the road you are, 0 to 1, the ladder included. */

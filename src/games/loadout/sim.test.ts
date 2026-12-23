@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { bot } from './bot.ts'
-import { BLOCK_W, EDGE, LANES, newRun, PLAYER_W, power, roadEnd, SHUT_FROM, speedOf, type Run, type RunEvent, start, STEP, step, WEAPONS } from './sim.ts'
+import { BLOCK_W, EDGE, HELD, LANES, newRun, PLAYER_W, power, roadEnd, SHUT_FROM, speedOf, type Run, type RunEvent, start, STEP, step, WEAPONS } from './sim.ts'
 
 /** Play until the run ends or `seconds` pass, steering with `steer`. */
 function play(run: Run, steer: (run: Run) => number, seconds = 120): RunEvent[] {
@@ -33,6 +33,12 @@ test('a row leaves an open lane you fit through, or from a certain level one blo
       for (const x of open) assert.ok(Math.abs(x) <= EDGE && xs.every((b) => Math.abs(b - x) >= BLOCK_W / 2 + PLAYER_W / 2), `level ${level}, row at ${z}`)
     }
   }
+})
+
+test('playing a level leaves nothing behind for the next try at it', () => {
+  const first = newRun(4), before = structuredClone(first)
+  play(first, bot)
+  assert.deepEqual(newRun(4), before)
 })
 
 test('the run waits for you to start', () => {
@@ -123,8 +129,8 @@ test('a fair player clears the first levels, picks up guns, and reaches the ladd
   }
 })
 
-test('no lane is safe from end to end, on any level', () => {
-  for (let level = 1; level <= 30; level++) for (const lane of LANES) {
+test('no line is safe from end to end, on any level: not a lane, not between two, not an edge', () => {
+  for (let level = 1; level <= 30; level++) for (const lane of HELD) {
     const run = newRun(level)
     play(run, () => lane)
     assert.equal(run.phase, 'lost', `level ${level} is won by holding ${lane}`)
