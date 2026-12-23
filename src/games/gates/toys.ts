@@ -11,6 +11,7 @@ import type { Fx } from '../../kit/fx.ts'
 import { keep, toyMaterial } from '../../kit/material.ts'
 import { CANDY, GLOW, GOLD, INK, LACQUER, type Mat, VINYL, type V3 } from '../../kit/surface.ts'
 import { clamp, damp, spring } from '../juice.ts'
+import { hang, scale, TALL } from './signs.ts'
 import { GATE, type Gate, good, type Hazard } from './sim.ts'
 
 type Paint = string | ((p: THREE.Vector3, out: THREE.Color) => void)
@@ -93,7 +94,7 @@ class Errands extends Crowd {
 const helpers = new Map<string, THREE.BufferGeometry>()
 export function errands(st: Stage, max: number): Crowd {
   if (!helpers.size) for (const [name, k, scared] of [['charge', 1, false], ['chargeFar', 0.48, false], ['flee', 1, true], ['fleeFar', 0.48, true]] as const) helpers.set(name, errand(k, scared))
-  return st.addCrowd(new Errands(Object.fromEntries(helpers), max, 10))
+  return st.addCrowd(new Errands(Object.fromEntries(helpers), max, 7))
 }
 
 /** The last one. Pink, dripping, with everything on it. `left` is how much of it there is. */
@@ -102,7 +103,7 @@ export function donut(left = 1): THREE.Group {
   const dough = fade('#ffae4d', '#ffd98a', -1, 1), drip = (a: number) => 0.52 + 0.17 * Math.sin(a * 5) + 0.12 * Math.sin(a * 8 + 1)
   list.push(part(new THREE.TorusGeometry(R, r, 12, 36, arc), dough, [0, 0, 0], 1, [0, 0, 0], VINYL))
   // The icing is the front of a slightly fatter donut, cut along the drips.
-  const ice = new THREE.TorusGeometry(R, r + 0.035, 14, 64, arc), P = ice.getAttribute('position')
+  const ice = new THREE.TorusGeometry(R, r + 0.035, 12, 52, arc), P = ice.getAttribute('position')
   for (let i = 0; i < P.count; i++) {
     p.fromBufferAttribute(P, i)
     const a = Math.atan2(p.y, p.x), cx = Math.cos(a) * R, cy = Math.sin(a) * R, out = Math.hypot(p.x, p.y) - R
@@ -116,7 +117,7 @@ export function donut(left = 1): THREE.Group {
     const a = i * 2.39996 % (PI * 2), b = ((i * 7) % 11) / 10 - 0.5
     if (a > arc - 0.12) continue
     const q = b * 1.7, d = R + Math.sin(q) * (r + 0.05)
-    list.push(part(new THREE.CapsuleGeometry(0.022, 0.075, 3, 6), CANDY[(i * 5) % 6]!, [Math.cos(a) * d, Math.sin(a) * d, Math.cos(q) * (r + 0.05)], 1, [0, 0, i * 1.9]))
+    list.push(part(new THREE.CapsuleGeometry(0.022, 0.075, 2, 5), CANDY[(i * 5) % 6]!, [Math.cos(a) * d, Math.sin(a) * d, Math.cos(q) * (r + 0.05)], 1, [0, 0, i * 1.9]))
   }
   if (left < 1) for (const a of [0, arc]) for (const [dx, dy, s] of [[0, 0, 0.27], [0.12, 0.1, 0.17], [-0.13, 0.05, 0.16], [0.02, -0.12, 0.16]] as const) list.push(part(ball(), '#fff0c2', [Math.cos(a) * (R + dx), Math.sin(a) * (R + dx) + dy * 0.3, dy], s, [0, 0, 0], VINYL))
   const g = new THREE.Group()
@@ -131,7 +132,6 @@ const COLORS = {
   bad: { post: ['#ff2f4e', '#ffffff'], beam: ['#c4103c', '#ff6a5a'], pane: ['#ff1f4f', '#ffa06a'], word: 'white' },
 } as const
 type Side = keyof typeof COLORS
-const TALL = 2.15
 const frames = new Map<Side, [THREE.BufferGeometry, THREE.BufferGeometry]>()
 function frame(side: Side): [THREE.BufferGeometry, THREE.BufferGeometry] {
   const had = frames.get(side)
@@ -140,11 +140,11 @@ function frame(side: Side): [THREE.BufferGeometry, THREE.BufferGeometry] {
   for (const s of [1, -1]) {
     // Barber poles: fat, striped, with a gold ball on.
     const x = s * (GATE - 0.12)
-    list.push(part(new THREE.CylinderGeometry(0.15, 0.17, TALL, 16, 32), (q, out) => void out.copy(((Math.atan2(q.z, q.x) / PI + q.y * 1.5 + 20) % 1) * 2 < 1 ? a : b), [x, TALL / 2, 0]))
-    list.push(part(new THREE.CylinderGeometry(0.3, 0.36, 0.16, 18), '#ffc21f', [x, 0.08, 0], 1, [0, 0, 0], GOLD))
+    list.push(part(new THREE.CylinderGeometry(0.15, 0.17, TALL, 14, 24), (q, out) => void out.copy(((Math.atan2(q.z, q.x) / PI + q.y * 1.5 + 20) % 1) * 2 < 1 ? a : b), [x, TALL / 2, 0]))
+    list.push(part(new THREE.CylinderGeometry(0.3, 0.36, 0.16, 14), '#ffc21f', [x, 0.08, 0], 1, [0, 0, 0], GOLD))
     list.push(part(ball(0.75), '#ffc21f', [x, TALL + 0.16, 0], 0.25, [0, 0, 0], GOLD))
   }
-  list.push(part(new THREE.CapsuleGeometry(0.2, GATE * 2 - 0.5, 6, 14), fade(k.beam[1], k.beam[0], -1.2, 1.2), [0, TALL, 0], 1, [0, 0, PI / 2]))
+  list.push(part(new THREE.CapsuleGeometry(0.2, GATE * 2 - 0.5, 4, 12), fade(k.beam[1], k.beam[0], -1.2, 1.2), [0, TALL, 0], 1, [0, 0, PI / 2]))
   const pane = part(new RoundedBoxGeometry(GATE * 2 - 0.5, TALL - 0.3, 0.1, 2, 0.05), fade(k.pane[0], k.pane[1], -1, 1), [0, TALL / 2, 0], 1, [0, 0, 0], [0.12, 0, 1, 0.35])
   const made: [THREE.BufferGeometry, THREE.BufferGeometry] = [join(list), pane]
   frames.set(side, made)
@@ -163,6 +163,8 @@ export class GateToy {
   readonly object = new THREE.Group()
   readonly rule: Gate
   readonly z: number
+  /** It is the next row the crowd comes to. */
+  next = false
   private side: Side
   private readonly body = new THREE.Group()
   private readonly post: THREE.Mesh
@@ -173,7 +175,7 @@ export class GateToy {
   private readonly grow = spring(0, 190, 13)
   private readonly st: Stage
   private glow = 0
-  private lift = 0
+  private y = hang(99, false, false)
   private t: number
 
   constructor(kit: Kit, st: Stage, rule: Gate, z: number) {
@@ -186,9 +188,8 @@ export class GateToy {
     this.post = mesh(post)
     this.pane = new THREE.Mesh(pane, (glass ??= keep(toyMaterial({ transparent: true, opacity: 0.66, depthWrite: false }, { key: 'pane' }))))
     this.word = kit.word(st, say(rule), { size: 0.98, max: 6 })
-    this.word.object.position.set(0, 1.12, 0.2)
     this.eyes = [-1, 1].map((s) => {
-      const white = mesh((eyeWhite ??= part(ball(1.2), '#ffffff')), false), dot = mesh((pupil ??= part(ball(), INK)), false), hair = mesh((brow ??= part(new THREE.CapsuleGeometry(0.05, 0.3, 4, 8), INK, [0, 0, 0], 1, [0, 0, PI / 2])), false)
+      const white = mesh((eyeWhite ??= part(ball(), '#ffffff')), false), dot = mesh((pupil ??= part(ball(0.75), INK)), false), hair = mesh((brow ??= part(new THREE.CapsuleGeometry(0.05, 0.3, 4, 8), INK, [0, 0, 0], 1, [0, 0, PI / 2])), false)
       white.position.set(s * 0.3, TALL + 0.24, 0.1)
       white.scale.set(0.27, 0.3, 0.2)
       this.body.add(white, dot, hair)
@@ -230,14 +231,16 @@ export class GateToy {
     this.body.rotation.z = damp(this.body.rotation.z, clamp(-moved / Math.max(dt, 0.001) / 22, -0.25, 0.25), 12, dt)
     this.glow = Math.max(0, this.glow - dt * 2.4)
     if (this.glow > 0) this.st.fx.glow(o.position.x, 1.1, o.position.z + 0.3, 2.2, this.side === 'good' ? '#6fe9ff' : '#ff7a5a', 0.4 * this.glow)
-    this.word.object.scale.setScalar(Math.min(1, 3.3 / Math.max(1, this.word.text.length)) * (1 - 0.18 * this.lift))
     const to = this.st.rig.anchor, near = to.z - o.position.z
-    // Milo's hair would be in front of the number he is headed for: it climbs over the bar instead.
-    this.lift = damp(this.lift, near < 7 && near > 0 && Math.abs(to.x / 0.72 - o.position.x) < GATE ? 1 : 0, 10, dt)
-    this.word.object.position.set(0, 1.12 + 1.95 * this.lift, 0.2 + 0.25 * this.lift)
+    this.word.object.scale.setScalar(Math.min(1, 3.3 / Math.max(1, this.word.text.length)) * scale(near))
+    this.y = damp(this.y, hang(near, this.next, Math.abs(to.x / 0.72 - o.position.x) < GATE), 12, dt)
+    this.post.castShadow = this.next
+    const out = clamp((this.y - 1.2) / 0.6, 0, 1), up = this.next ? 0 : clamp((this.y - 1.6) / 0.9, 0, 1)
+    this.word.object.position.set(0, this.y, 0.2 + 0.25 * out)
     const dx = clamp((to.x - o.position.x) * 0.05, -0.1, 0.1), blink = this.t % 2.7 < 0.1 ? 0.12 : 1, mad = this.side === 'bad'
     for (const [i, e] of this.eyes.entries()) {
       const side = i ? 1 : -1, b = e.ball.position
+      b.y = damp(b.y, TALL + 0.24 + 0.85 * up, 12, dt)
       e.ball.scale.y = 0.3 * blink
       e.pupil.scale.set(mad ? 0.09 : 0.14, (mad ? 0.1 : 0.17) * blink, 0.06)
       e.pupil.position.set(b.x + dx - side * 0.03, b.y - 0.07, b.z + 0.17)
@@ -289,7 +292,7 @@ export class Roller {
       this.y = 0.75
       this.vy = Math.abs(this.vy) > 2 ? -this.vy * 0.35 : 0
     }
-    this.object.position.y = this.y
+    this.object.position.set(this.rule.x, this.y, this.z)
     this.drum.rotation.x += dt * 9
     // Out of the way once it has had its turn.
     if (this.z > this.st.rig.anchor.z + 1) this.object.scale.setScalar(damp(this.object.scale.x, 0.01, 9, dt))

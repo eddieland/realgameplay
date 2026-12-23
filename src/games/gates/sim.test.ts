@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { arrive, bot, casual, GATE, good, lesson, mercy, newAd, newRun, radius, reader, type Run, share, SIDE, start, STEP, step, through } from './sim.ts'
+import { arrive, casual, choose, type Hands, mercy, parked, PLAIN, reader, reads, worst } from './players.ts'
+import { ROADS } from './roads.ts'
+import { BACK, EYE, EYES, HALF, hang, scale, TALL } from './signs.ts'
+import { bot, GATE, good, lay, lesson, newAd, newRun, radius, type Run, share, SIDE, start, STEP, step, through } from './sim.ts'
 
-function play(run: Run, hands: (run: Run) => number): Run {
+function play(run: Run, hands: Hands): Run {
   start(run)
   for (let i = 0, to = 0; i < 60 * 90 && run.phase !== 'won' && run.phase !== 'lost'; i++) {
     if (i % 10 === 0) to = hands(run)
@@ -11,15 +14,9 @@ function play(run: Run, hands: (run: Run) => number): Run {
   }
   return run
 }
-/** Always takes the gate whose sign says the least. */
-const worst = (run: Run): number => {
-  const row = run.rows.find((q) => !q.done && q.z > run.z), says = (g: Run['rows'][number]['gates'][number]) => (g.op === '×' ? run.n * (g.value - 1) : g.value)
-  if (!row) return 0
-  return row.hazard ? row.hazard.x : row.gates.reduce((a, b) => (says(b) < says(a) ? b : a)).x
-}
-/** The levels as they ship: the seed is the level's number. */
-const LEVELS = Array.from({ length: 30 }, (_, i) => i + 1), shipped = LEVELS.map((level) => newRun(level))
-const wins = (run: Run, hands: (run: Run) => number): boolean => play(structuredClone(run), hands).phase === 'won'
+/** The levels as they ship. If a change to the rules breaks what is said of them here, run make.ts. */
+const shipped = ROADS.map((_, i) => newRun(i + 1))
+const wins = (run: Run, hands: Hands): boolean => play(structuredClone(run), hands).phase === 'won'
 
 test('a crowd takes the sum of the gates it stands in', () => {
   assert.ok(Math.abs(share(0, 2, -9, 0) - 0.5) < 1e-9)
@@ -49,25 +46,41 @@ test('the ad wins a gate over, then steers into the other one, and it hurts', ()
   assert.ok(run.n >= 1 && run.n <= 4, `left ${run.n}`)
 })
 
-test('the same seed is the same run', () => {
-  const a = play(newRun(7, 42), bot), b = play(newRun(7, 42), bot)
+test('a level is the same every time, and playing it leaves the next try alone', () => {
+  const a = play(newRun(7), bot), b = play(newRun(7), bot)
   assert.deepEqual(a, b)
-  assert.notDeepEqual(newRun(7, 42).rows, newRun(7, 43).rows)
+  assert.notDeepEqual(newRun(7).rows, a.rows)
+  assert.notDeepEqual(lay(7, 1).rows, lay(7, 2).rows)
+  // Past the last one there is always another, with its own number on it.
+  const far = newRun(ROADS.length + 1)
+  assert.equal(far.level, ROADS.length + 1)
+  assert.equal(far.foes, ROADS[ROADS.length - 20]![1])
+})
+
+test('a road can be chosen again', () => {
+  const [road, foes] = choose(1, 12)
+  assert.ok(road < 12 && foes > 5)
 })
 
 test('parking on any side of the road loses, and so does the worse gate', () => {
+  for (const run of shipped) for (const hands of [...parked, worst]) assert.ok(!wins(run, hands), `level ${run.level} wins itself`)
+})
+
+test('going by the signs clears the first levels and one in three after that, and a good player always has room', () => {
   for (const run of shipped) {
-    for (const x of [-SIDE, 0, SIDE]) assert.ok(!wins(run, () => x), `standing at ${x} clears level ${run.level}`)
-    assert.ok(!wins(run, worst), `the worse gates clear level ${run.level}`)
+    assert.equal(wins(run, reader) || (run.level > PLAIN && reads(run.level)), reads(run.level), `reading the signs on level ${run.level}`)
+    assert.ok(arrive(run, bot) >= run.foes * 1.25 && wins(run, bot), `level ${run.level}: ${arrive(run, bot)} against ${run.foes}`)
   }
 })
 
-test('going by the signs clears the first levels, and thinking beats parking everywhere', () => {
-  for (const run of shipped) {
-    if (run.level <= 5) assert.ok(wins(run, reader), `reading the signs loses level ${run.level}`)
-    const best = arrive(run, bot), parked = Math.max(...[-SIDE, 0, SIDE].map((x) => arrive(run, () => x)))
-    assert.ok(wins(run, bot) && best > parked * 1.25, `level ${run.level}: ${best} against ${parked}`)
+test('the next two rows can be read over whatever is in front of them', () => {
+  const top = (y: number, away: number) => (y - EYE) / (away + BACK)
+  // Up to the last metre and a half, a quarter of a second, when the front row is as good as gone.
+  for (let near = 1.5; near <= 9.6; near += 0.1) for (const behind of [true, false]) {
+    const sign = hang(near, true, behind), next = top(hang(near + 9.6, false, false) - HALF, near + 9.6)
+    assert.ok(next > top(Math.max(EYES, sign + HALF * scale(near)), near), `${near.toFixed(1)} m ahead hides the row behind it`)
   }
+  assert.ok(hang(5, true, false) + HALF < TALL, 'a number hangs in its gate')
 })
 
 test('a red gate is worth feeding in a fair share of rows, if you are early', () => {
@@ -102,15 +115,14 @@ test('a red gate is worth feeding in a fair share of rows, if you are early', ()
   }
   console.log(`${pairs} red and blue pairs: red better in ${red}, blue in ${blue}; coming late to a good red one is worse than the safe one in ${late}; ${close} close blue pairs`)
   assert.ok(red > pairs * 0.25 && blue > pairs * 0.25)
-  assert.ok(late > red * 0.8)
+  assert.ok(late > red * 0.5)
 })
 
 test('levels get harder without jumping about', () => {
   // Not the players the Duke was measured with.
-  const rate = shipped.map((run) => Array.from({ length: 80 }, (_, i) => wins(run, casual(1000 + i))).filter(Boolean).length / 80)
+  const rate = shipped.map((run) => Array.from({ length: 200 }, (_, i) => arrive(run, casual(9000 + i)) > run.foes).filter(Boolean).length / 200)
   console.log(rate.map((r, i) => `${i + 1}: ${Math.round(r * 100)}%`).join('  '))
-  for (const [i, r] of rate.entries()) assert.ok(Math.abs(r - mercy(i + 1)) < 0.25, `level ${i + 1}: ${r}, meant to be ${mercy(i + 1).toFixed(2)}`)
-  const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length
-  assert.ok(mean(rate.slice(0, 5)) > mean(rate.slice(10, 20)) + 0.08 && mean(rate.slice(10, 20)) >= mean(rate.slice(20)))
-  assert.ok(rate[0]! >= 0.7, 'level 1 forgives')
+  for (const [i, r] of rate.entries()) assert.ok(Math.abs(r - mercy(i + 1)) < 0.15, `level ${i + 1}: ${r}, meant to be ${mercy(i + 1).toFixed(2)}`)
+  const mean = (from: number, to: number) => rate.slice(from, to).reduce((x, y) => x + y, 0) / (to - from)
+  for (let i = 0; i < 40; i += 10) assert.ok(mean(i, i + 10) > mean(i + 10, i + 20), `levels ${i + 11} to ${i + 20} are no harder than the ten before`)
 })

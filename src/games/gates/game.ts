@@ -16,14 +16,16 @@ export const ready = async (): Promise<void> => {
 }
 
 const fmt = (n: number) => n.toLocaleString('en-US')
-/** One take of the ad, in seconds. */
-const TAKE = 5
+/** For a screenshot: play this many seconds, or up to a beat of the story, looking at the cost every so many. */
+export interface Take { seconds: number; until?: string; every?: number }
+/** Once through the ad, in seconds. */
+const LAP = 5
 
 const mount: MountGame = (ctx) => {
   const { stage: el, signal } = ctx
   const stage = kit.stage(ctx)
   const sfx = synth(ctx.sound, signal)
-  let run: Run = newRun(1), ad: Run | null = null
+  let run!: Run, ad: Run | null = null
   let adTime = 0
   let targetX = 0, keys = 0, acc = 0, since = 0
   let playing = false, paused = false
@@ -38,8 +40,8 @@ const mount: MountGame = (ctx) => {
   const view = makeView(kit, stage, el, over)
 
   const flow = levelFlow(ctx, {
-    load(level, seed, f) {
-      run = newRun(level, seed)
+    load(level, _seed, f) {
+      run = newRun(level)
       ad = newAd()
       targetX = acc = since = adTime = 0
       ending = null
@@ -95,6 +97,7 @@ const mount: MountGame = (ctx) => {
         case 'won': {
           sfx.play('win')
           const { left, stars } = e
+          flow.bank(left)
           ending = () => flow.win({ score: left, stars, note: `${fmt(left)} Errands left over. One donut. This will be a meeting.`, delay: 0 })
           break
         }
@@ -168,7 +171,7 @@ const mount: MountGame = (ctx) => {
     if (ad) {
       advertise(ad, dt)
       view.frame(ad, dt)
-      if (adTime > TAKE) {
+      if (adTime > LAP) {
         adTime = 0
         view.take((ad = newAd()))
       }
@@ -187,13 +190,42 @@ const mount: MountGame = (ctx) => {
   })
 
   // For screenshots: hold the clock and step it by hand, so a picture is of an exact moment however
-  // slowly this machine draws. Runs for `seconds`, or up to a beat of the story, then draws once.
-  on('film' as never, ((e: CustomEvent<{ seconds: number; until?: string }>) => {
+  // slowly this machine draws. It is drawn once, when all the takes are done; what it cost is on the
+  // stage, or the dearest there was if a take looks every so often: counting needs no pixels, so
+  // those are one pixel big. `data-film` names the beats that never came.
+  /** Whatever this draws, draw one pixel of it. */
+  const tiny = (f: () => void): void => {
+    stage.renderer.setScissor(0, 0, 1, 1)
+    stage.renderer.setScissorTest(true)
+    f()
+    stage.renderer.setScissorTest(false)
+  }
+  on('film' as never, ((e: CustomEvent<Take[]>) => {
+    // The first pause leaves a picture, if one of nothing.
+    stage.scene.visible = false
     running.pause()
-    const { seconds, until } = e.detail
-    for (let i = Math.round(seconds * 60); i > 0 && (!until || el.dataset.beat !== until); i--) stage.step(1 / 60)
-    stage.draw()
-    el.dataset.cost = JSON.stringify(stage.cost)
+    stage.scene.visible = true
+    const most = { triangles: 0, calls: 0 }, missed: string[] = []
+    const look = (): void => {
+      stage.draw()
+      most.triangles = Math.max(most.triangles, stage.cost.triangles)
+      most.calls = Math.max(most.calls, stage.cost.calls)
+    }
+    view.blank(true)
+    for (const { seconds, until, every } of e.detail) {
+      const frames = Math.round(seconds * 60), gap = Math.round((every ?? 0) * 60)
+      for (let i = 0; i < frames && (!until || el.dataset.beat !== until); i++) {
+        stage.step(1 / 60)
+        if (gap && i % gap === 0) tiny(look)
+      }
+      if (until && el.dataset.beat !== until) missed.push(until)
+    }
+    el.dataset.film = missed.join()
+    view.blank(false)
+    if (!e.detail.length) return
+    stage.step(0)
+    look()
+    el.dataset.cost = JSON.stringify(most)
   }) as never)
 
   return {
@@ -219,6 +251,7 @@ const mount: MountGame = (ctx) => {
       running.destroy()
       delete el.dataset.beat
       delete el.dataset.cost
+      delete el.dataset.film
     },
   }
 }

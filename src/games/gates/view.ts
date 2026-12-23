@@ -6,6 +6,7 @@ import * as THREE from 'three'
 
 import { type Body, type Kit, type Shot, type Stage, type V3, type Word, type WordColor } from '../../kit/index.ts'
 import { calm, clamp, damp, ease, lerp } from '../juice.ts'
+import { BACK, clear, EYE } from './signs.ts'
 import { hurt, lesson as hands, radius, type Run, type RunEvent, through } from './sim.ts'
 import { donut, errands, GateToy, Roller, short } from './toys.ts'
 
@@ -14,11 +15,11 @@ const PI = Math.PI
 const LEAD = 23
 /** Where he makes his stand, past the end of the road, and where the crowds meet. */
 const STAND = 7.6, FRONT = 1.6
-const MOST = 120, MOB = 64, SIZE = 0.68
+const MOST = 112, MOB = 64, FOES = 80, SIZE = 0.68
 /** How many bodies stand for a crowd of `n`: every one at first, then fewer and fewer more, but always more. */
 const bodies = (n: number): number => Math.ceil(n <= 40 ? Math.max(0, n) : 40 + (MOST - 40) * (1 - Math.exp(-(n - 40) / 170)))
-const RUN: Shot = { at: [0, 4.5, 7.2], to: [0, 1.05, -4.7], fov: 53 }
-const CLASH: Shot = { at: [2.3, 3.7, 7.7], to: [0.1, 1.75, -3.6], fov: 57, roll: -0.05 }
+const RUN: Shot = { at: [0, EYE, BACK], to: [0, 1.05, -4.7], fov: 53 }
+const CLASH: Shot = { at: [1.95, 3.7, 7.7], to: [-0.35, 1.75, -3.6], fov: 57, roll: -0.05 }
 
 /** Where the picture is in its story. The stage carries it as `data-beat`, for the screenshots. */
 export type Beat = 'hook' | 'demo' | 'run' | 'clash' | 'win' | 'feast' | 'loss' | 'floor'
@@ -31,6 +32,8 @@ export interface View {
   events(run: Run, events: readonly RunEvent[]): void
   /** `dt` is story time. */
   frame(run: Run, dt: number): void
+  /** While nobody looks (a screenshot running up to its moment) the faces need not move: they are most of the work. */
+  blank(on: boolean): void
   /** Where the fake cursor drags the crowd in the ad, in metres, `t` seconds into a take. */
   lesson(t: number): number
 }
@@ -108,10 +111,10 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
   }
   /** One down in the fight. There are hundreds, so only some fly and some burst: the budget is for the crowds. */
   function fell(crowd: typeof blue, b: Body): void {
-    const k = ++downed % 6
+    const k = ++downed % 8
     if (k === 0) crowd.launch(b, Math.sin(b.phase * 5) * 6, 5 + 4 * Math.abs(Math.sin(b.phase)), -3 + 6 * Math.sin(b.phase * 3))
-    else if (k % 2) b.mood = 'gone'
-    else crowd.splat(b, fx)
+    else if (k === 3 || k === 6) crowd.splat(b, fx)
+    else b.mood = 'gone'
   }
   const crowdOf = (run: Run): number => (run.phase === 'clash' || beat === 'win' || beat === 'loss' ? Math.min(pack0, Math.ceil((run.n / clash0) * pack0)) : bodies(run.n))
 
@@ -208,7 +211,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     ])
   }
 
-  /** The ad: the hand has a ×5 right in front of it. */
+  /** The ad: the hand has a small red gate right in front of it, and wins it over. */
   function take(ad: Run): void {
     set(ad)
     go('demo')
@@ -252,12 +255,12 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     mine.object.visible = theirs.object.visible = true
     duke.play('run').feel('evil')
     rig.move(RUN, calm() ? 0.01 : 0.35)
-    shout('GET <b>THAT DONUT!</b>', 0.9)
-    if (run.level === 1) st.script([[1.0, () => shout('SHOOT A GATE: <b class="good">IT CLIMBS!</b>', 1.5, 3)]])
+    shout(`BEAT HIS <b class="bad">${short(run.foes)}!</b>`, 1.2)
+    if (run.level === 1) st.script([[1.3, () => shout('SHOOT A GATE: <b class="good">IT CLIMBS!</b>', 1.5, 3)]])
   }
 
   /** The road, as far as the Duke has got. */
-  function build(run: Run): void {
+  function build(run: Run, dt: number): void {
     const upTo = Math.min(run.z + LEAD - 3.2, run.length)
     for (const row of run.rows) {
       if (row.done || row.z > upTo) continue
@@ -273,7 +276,10 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
         }) })
       }
     }
-    for (const [id, g] of gates) if (g.z > -run.z + 3.4) {
+    const next = run.rows.find((q) => !q.done)
+    for (const [id, g] of gates) {
+      g.next = g.z === -(next?.z ?? 0)
+      if (g.z <= -run.z + 3.4) continue
       g.leave()
       gates.delete(id)
     }
@@ -286,10 +292,11 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       if (h && !run.rows.find((r) => r.hazard === h)!.done) {
         m.word.set(short(h.k))
         m.word.object.visible = h.k > 0
-        m.word.object.position.set(h.x, 1.75, m.z)
+        const y = next?.hazard === h ? Math.max(1.75, Math.min(2.6, clear(-run.z - m.z) + 0.3)) : 2.6
+        m.word.object.position.set(h.x, damp(m.word.object.position.y || y, y, 12, dt), m.z)
         m.word.face(rig.camera)
       } else m.word.object.visible = false
-      if (m.z > -run.z + 6) {
+      if (m.z > -run.z + 2.6) {
         st.remove(m.word)
         for (const b of m.bodies) if (b.mood === 'charge') b.mood = 'gone'
         mobs.delete(id)
@@ -331,7 +338,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
           passed(run, e)
           break
         case 'hurt': {
-          float(`-${short(e.lost)}`, [aside(), 0.75, -e.z], 0.6, 'red', 1)
+          float(`-${short(e.lost)}`, [beside(), 1.05, -e.z], 0.6, 'red', 1)
           rig.shake(0.7)
           slow(0.35, 0.35)
           fx.impact([run.x * 0.5 + e.x * 0.5, 0.9, -e.z], 0.5, ['#25c8ff', '#ffe23d', '#ffffff'])
@@ -363,8 +370,9 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
           if (puff <= 0) {
             puff = 0.08
             fx.muzzle([Math.sin(t * 23) * 1.7, 0.7 + 0.3 * Math.sin(t * 40), at + 0.2], 0.5)
+            // A rumble. Any more and the numbers cannot be read.
+            rig.shake(0.13)
           }
-          rig.shake(0.09)
           break
         }
         case 'won':
@@ -377,32 +385,37 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     }
   }
 
-  /** Beside the crowd, on the side with more road. */
-  const aside = (): number => cx + (cx > 0 ? -1 : 1) * (1.7 + radius(pack.length) * 0.35)
-  /** Move a word, `size` high, along the picture until all of it is in the picture, and shrink one that is too long for it. */
-  function keepIn(o: THREE.Object3D, chars: number, size: number): void {
+  /** The side of Milo with more road, for a word that must not cover him or the count: -1 or 1. */
+  const beside = (): number => (cx > 0 ? -1 : 1)
+  /** Move a word, `size` high, along the picture until all of it is between `from` and `to` (-1 and 1 are
+   *  the edges), and shrink one that is too long for that. */
+  function keepIn(o: THREE.Object3D, chars: number, size: number, from = -0.94, to = 0.94): void {
     const cam = rig.camera as THREE.PerspectiveCamera
     v.copy(o.position).applyMatrix4(cam.matrixWorldInverse)
-    const half = -v.z * Math.tan((cam.fov * PI) / 360) * cam.aspect * 0.94, wide = chars * size * 0.47
-    if (half <= 0) return
-    if (wide > half) o.scale.multiplyScalar(half / wide)
-    const room = Math.max(0, half - wide), dx = clamp(v.x, -room, room) - v.x
+    const half = -v.z * Math.tan((cam.fov * PI) / 360) * cam.aspect, room = ((to - from) / 2) * half
+    if (room <= 0) return
+    const wide = Math.min(chars * size * 0.45, room)
+    o.scale.multiplyScalar(wide / (chars * size * 0.45))
+    const dx = clamp(v.x, from * half + wide, to * half - wide) - v.x
     if (dx) o.position.addScaledVector(v.setFromMatrixColumn(cam.matrixWorld, 0), dx)
   }
+  /** How far across the picture a place is: -1 to 1. */
+  const across = (x: number, y: number, z: number): number => v.set(x, y, z).project(rig.camera).x
   function passed(run: Run, e: RunEvent & { t: 'gate' }): void {
     const d = e.after - e.before, z = -e.z
     for (const g of gates.values()) if (g.z === z) g.used(e.ids.includes(g.rule.id))
     if (d > 0) {
       const big = e.after >= e.before * 1.9
-      float(`+${short(d)}`, [aside(), 0.75, z + 0.4], big ? 0.66 : 0.52, 'green', 0.9)
+      float(`+${short(d)}`, [beside(), 1.05, z], big ? 0.66 : 0.52, 'green', 0.9)
       fx.ring([cx, 0.06, z], 3, '#8ff0ff')
       fx.chunks([cx, 1, z], { count: big ? 16 : 8, speed: 6, size: 0.09, push: [0, 2, -7] })
       rig.punch(big ? 0.9 : 0.4)
       mine.bounce(big ? 0.5 : 0.2)
       if (big) {
         st.lines(0.5, 0.35)
-        shout(['<b class="good">MORE!!</b>', '<b>SO MANY!</b>', '<b class="good">BIGGER!</b>'][Math.floor(e.z) % 3]!, 0.8)
+        if (e.before > run.foes || e.after <= run.foes) shout(['<b class="good">MORE!!</b>', '<b>SO MANY!</b>', '<b class="good">BIGGER!</b>'][Math.floor(e.z) % 3]!, 0.8)
       }
+      if (beat === 'run' && e.before <= run.foes && e.after > run.foes) shout('MORE THAN <b class="good">HIM!</b>', 1.1)
       // The first time a red gate is the better one, say so while there is time.
       const next = run.level < 3 && beat === 'run' ? run.rows.find((q) => !q.done) : undefined
       if (next?.gates.some((g) => g.red && g.value < 0 && -g.value < run.n)) shout('SMALL RED? <b class="good">FEED IT!</b>', 1.4, 3)
@@ -412,7 +425,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       duke.feel('rage')
       sulk = 1
     } else if (d < 0) {
-      float(`-${short(-d)}`, [aside(), 0.75, z + 0.4], 0.6, 'red', 1)
+      float(`-${short(-d)}`, [beside(), 1.05, z], 0.6, 'red', 1)
       rig.shake(0.8)
       st.flash(0.3)
       slow(0.3, 0.45)
@@ -426,13 +439,13 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     }
   }
 
-  /** For the fight: the two crowds on the screen are to each other as their numbers are. */
+  /** For the fight: ours is the crowd that ran in, and theirs is to it as the numbers are, as far as
+   *  there is room for them. */
   function size(run: Run): void {
-    const most = Math.max(run.n, run.foes), k = Math.min(bodies(most) / most, MOB / Math.max(1, run.foes))
-    pack0 = Math.max(1, Math.round(run.n * k))
-    foe0 = Math.max(1, Math.round(run.foes * k))
+    pack0 = Math.max(1, bodies(run.n))
+    foe0 = Math.round(clamp((pack0 * run.foes) / run.n, 1, FOES))
     for (const b of foes.splice(foe0)) b.mood = 'gone'
-    while (foes.length < foe0) foes.push(red.add(dukeX, dukeZ + 1, { scale: 0.82 }))
+    while (foes.length < foe0) foes.push(red.add(dukeX + Math.sin(foes.length * 2.4), dukeZ - 0.5 - (foes.length % 5) * 0.4, { scale: 0.82 }))
   }
 
   // The two endings.
@@ -499,7 +512,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
         if (!calm()) rig.move({ at: [0.25, 1.1, 4.3], to: [0.1, 1.5, 0], fov: 56, roll: -0.03 }, 2.2)
         fx.rain([0, 0, z - 0.5], 26)
         fx.coins([0.3, 0.8, z - 1.6], 22)
-        float(`+${short(left)}`, [-0.62, 2.95, z - 0.8], 0.5, 'gold', 9)
+        float(`+${short(left)}`, [-0.62, 3.1, z - 0.8], 0.46, 'gold', 9)
       }],
       [2.1, () => fx.rain([0, 0, -run.z - 0.5], 20)],
       [3.1, over],
@@ -576,7 +589,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     sulk -= dt
     if (hush > 0 && (hush -= dt) <= 0) st.caption('')
     if (beat !== 'hook' && beat !== 'feast' && beat !== 'floor') {
-      build(run)
+      build(run, dt)
       cx = damp(cx, run.x, 22, dt)
       rig.anchor.x = damp(rig.anchor.x, beat === 'clash' ? 0 : cx * 0.72, 9, dt)
       rig.anchor.z = -run.z
@@ -592,10 +605,13 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       w.age += dt
       const u = w.age / w.life, held = w.life > 5
       w.word.object.visible = u < 1
+      if (!held && cx * w.at.x > 0.3) w.at.x = beside()
       // They travel with the crowd, in front of Milo, or they would be gone before they are read.
-      w.word.object.position.set(w.at.x, w.at.y + (held ? 0 : 0.55 * ease.outCubic(u)), held ? w.at.z : -run.z + 1.75)
+      w.word.object.position.set(held ? w.at.x : cx + w.at.x * 1.2, w.at.y + (held ? 0 : 0.35 * ease.outCubic(u)), held ? w.at.z : -run.z + 1)
       w.word.object.scale.setScalar(w.size * (held ? 1 + 0.04 * Math.sin(t * 7) : u > 0.75 ? (1 - u) * 4 : 1))
-      if (!held) keepIn(w.word.object, w.word.text.length, w.size)
+      // Beside him, whichever side it was.
+      const side = held ? 0 : w.at.x, by = side ? across(cx + side * 0.6, w.at.y, -run.z + 1) : 0
+      keepIn(w.word.object, w.word.text.length, w.size, side > 0 ? by : -0.92, side < 0 ? by : 0.92)
       w.word.face(rig.camera, 0.1)
     }
     if (flight) {
@@ -656,9 +672,10 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     if (tell) theirs.set(short(run.foes), 'red')
     mine.object.scale.setScalar(Math.min(1, 3.4 / mine.text.length) * (fight ? 1.15 : 1))
     // On the road at their feet, where there is never a gate behind it; in the fight over his head.
-    if (fight) mine.object.position.set(o.position.x + 0.05, ride + 2.2, o.position.z + 0.45)
+    if (fight) mine.object.position.set(o.position.x + 0.05, ride + 2.75, o.position.z + 0.45)
     else mine.object.position.set(cx, 0.36, -run.z + Math.min(Math.max(0.6, 0.86 * R) + 0.3, 1.9))
-    keepIn(mine.object, mine.text.length, 0.58 * mine.object.scale.x)
+    // In the fight each number has its own half of the picture.
+    keepIn(mine.object, mine.text.length, 0.58 * mine.object.scale.x, fight ? -0.9 : -0.94, fight ? -0.03 : 0.94)
     mine.face(rig.camera)
     if (beat === 'demo') mine.object.visible = t > 0.6
     lastZ = -run.z
@@ -692,10 +709,11 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       b.z = damp(b.z + (dukeZ - was), mid + z, 8, dt)
     }
     if (cut) theirs.set(short(run.foes), 'red')
-    theirs.object.position.set(fight ? 1.75 : dukeX * 0.6, fight ? 2.3 : 2.5, fight ? -(run.length + FRONT + 1.4) : dukeZ + 3)
+    // On the road beside his face, over every gate there is.
+    theirs.object.position.set(fight ? 1.75 : dukeX - 2.9, fight ? 2.75 : 4.3, fight ? -(run.length + FRONT + 1.4) : dukeZ + 2)
     theirs.object.visible = beat !== 'win' && beat !== 'hook'
     theirs.object.scale.setScalar(fight ? 0.7 : 1)
-    if (fight) keepIn(theirs.object, theirs.text.length, 0.8)
+    if (fight) keepIn(theirs.object, theirs.text.length, 0.8, 0.03, 0.9)
     theirs.face(rig.camera)
   }
 
@@ -733,6 +751,12 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     begin,
     events,
     lesson,
+    blank(on) {
+      for (const { face } of [milo, duke]) {
+        if (on) face.update = () => {}
+        else delete (face as Partial<typeof face>).update // the class's own is under it
+      }
+    },
     frame(run, dt) {
       lastStep = lastZ + run.z > 0 && lastZ + run.z < 1.5 ? lastZ + run.z : 0
       frame(run, dt)
