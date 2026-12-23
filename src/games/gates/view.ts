@@ -14,7 +14,7 @@ const PI = Math.PI
 const LEAD = 23
 /** Where he makes his stand, past the end of the road, and where the crowds meet. */
 const STAND = 7.6, FRONT = 1.6
-const MOST = 72, MOB = 38, SIZE = 0.64
+const MOST = 64, MOB = 36, SIZE = 0.68
 const RUN: Shot = { at: [0, 4.5, 7.2], to: [0, 1.05, -4.7], fov: 53 }
 const CLASH: Shot = { at: [2.3, 3.7, 7.7], to: [0.1, 1.75, -3.6], fov: 57, roll: -0.05 }
 
@@ -76,7 +76,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       else words.push((w = { word: kit.word(st, '0', { size: 1, max: 7 }), age: 0, life: 0, at: new THREE.Vector3(), size: 1 }))
     }
     w.word.set(text, color)
-    w.word.bounce(1.2)
+    w.word.bounce(0.6)
     w.word.object.visible = true
     w.at.set(...p)
     Object.assign(w, { age: 0, life, size })
@@ -327,7 +327,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
           passed(run, e)
           break
         case 'hurt': {
-          float(`-${short(e.lost)}`, [aside(), 1.35, -e.z], 0.7, 'red', 1)
+          float(`-${short(e.lost)}`, [aside(), 0.65, -e.z], 0.7, 'red', 1)
           rig.shake(0.7)
           slow(0.35, 0.35)
           fx.impact([run.x * 0.5 + e.x * 0.5, 0.9, -e.z], 0.5, ['#25c8ff', '#ffe23d', '#ffffff'])
@@ -374,17 +374,17 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
   }
 
   /** Beside the crowd, on the side with more road. */
-  const aside = (): number => cx + (cx > 0 ? -1.7 : 1.7)
+  const aside = (): number => cx + (cx > 0 ? -1.8 : 1.8)
   function passed(run: Run, e: RunEvent & { t: 'gate' }): void {
     const d = e.after - e.before, z = -e.z
     for (const g of gates.values()) if (g.z === z) g.used(e.ids.includes(g.rule.id))
     if (d > 0) {
       const big = e.after >= e.before * 1.9
-      float(`+${short(d)}`, [aside(), 1.35, z + 0.4], big ? 0.66 : 0.52, 'green', 0.9)
+      float(`+${short(d)}`, [aside(), 0.65, z + 0.4], big ? 0.66 : 0.52, 'green', 0.9)
       fx.ring([cx, 0.06, z], 3, '#8ff0ff')
       fx.chunks([cx, 1, z], { count: big ? 16 : 8, speed: 6, size: 0.09, push: [0, 2, -7] })
       rig.punch(big ? 0.9 : 0.4)
-      mine.bounce(big ? 1.6 : 0.8)
+      mine.bounce(big ? 0.5 : 0.2)
       if (big) {
         st.lines(0.5, 0.35)
         shout(['<b class="good">MORE!!</b>', '<b>SO MANY!</b>', '<b class="good">BIGGER!</b>'][Math.floor(e.z) % 3]!, 0.8)
@@ -395,7 +395,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       duke.feel('rage')
       sulk = 1
     } else if (d < 0) {
-      float(`-${short(-d)}`, [aside(), 1.35, z + 0.4], 0.75, 'red', 1)
+      float(`-${short(-d)}`, [aside(), 0.65, z + 0.4], 0.75, 'red', 1)
       rig.shake(0.8)
       st.flash(0.3)
       slow(0.3, 0.45)
@@ -568,7 +568,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       const u = w.age / w.life, held = w.life > 5
       w.word.object.visible = u < 1
       // They travel with the crowd, or they would be gone before they are read.
-      w.word.object.position.set(w.at.x, w.at.y + (held ? 0 : 0.8 * ease.outCubic(u)), held ? w.at.z : Math.min(w.at.z, -run.z - 0.4))
+      w.word.object.position.set(w.at.x, w.at.y + (held ? 0 : 0.8 * ease.outCubic(u)), held ? w.at.z : Math.min(w.at.z, -run.z + 0.7))
       w.word.object.scale.setScalar(w.size * (held ? 1 + 0.04 * Math.sin(t * 7) : u > 0.75 ? (1 - u) * 4 : 1))
       w.word.face(rig.camera, 0.1)
     }
@@ -619,7 +619,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     else o.position.y = damp(o.position.y, 0, 9, dt)
     o.scale.setScalar(0.96)
     const side = dt > 0 ? clamp((o.position.x - was) / dt / 8, -1, 1) : 0
-    o.rotation.y = damp(o.rotation.y, beat === 'clash' ? PI - 0.9 : beat === 'win' ? PI - 0.5 : 0.12 * Math.sin(st.time * 2), 9, dt)
+    o.rotation.y = damp(o.rotation.y, beat === 'clash' ? PI - 1.25 : beat === 'win' ? PI - 0.5 : 0.12 * Math.sin(st.time * 2), 9, dt)
     o.rotation.z = damp(o.rotation.z, -side * 0.35, 12, dt)
     // In the fight both numbers fall, and each fall is a bounce: not every frame, or they never land.
     count = Math.min(count, 0.13) - dt
@@ -628,7 +628,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     if (beat !== 'loss' && tell) mine.set(short(run.n), run.n > run.foes ? 'green' : 'blue')
     if (tell) theirs.set(short(run.foes), 'red')
     mine.object.scale.setScalar(Math.min(1, 3.4 / mine.text.length) * (fight ? 1.15 : 1))
-    mine.object.position.set(o.position.x - (fight ? 0.2 : 0), ride + 2.24, o.position.z + 0.3)
+    mine.object.position.set(o.position.x + (fight ? 0.05 : 0), ride + (fight ? 2.2 : 2.12), o.position.z + 0.45)
     mine.face(rig.camera)
     lastZ = -run.z
   }
@@ -664,7 +664,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       b.z = damp(b.z + (dukeZ - was), mid + z, 8, dt)
     }
     if (cut) theirs.set(short(run.foes), 'red')
-    theirs.object.position.set(fight ? 1.55 : dukeX * 0.6, fight ? 2.3 : 2.5, fight ? -(run.length + FRONT + 1.4) : dukeZ + 3)
+    theirs.object.position.set(fight ? 1.75 : dukeX * 0.6, fight ? 2.3 : 2.5, fight ? -(run.length + FRONT + 1.4) : dukeZ + 3)
     theirs.object.visible = beat !== 'win' && beat !== 'hook'
     theirs.object.scale.setScalar(fight ? 0.7 : 1)
     theirs.face(rig.camera)
