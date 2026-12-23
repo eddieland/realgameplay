@@ -25,7 +25,7 @@ function glyph(ch: string) {
     return (D[j * w + i]! * (1 - f) + D[j * w + i + 1]! * f) * (1 - k) + (D[(j + 1) * w + i]! * (1 - f) + D[(j + 1) * w + i + 1]! * f) * k
   }
   const R = 0.07, W = adv / S
-  const s = new Sculpt(); s.res = 0.027; s.slack = 0.0022
+  const s = new Sculpt(); s.res = 0.021; s.slack = 0.002
   s.layer('#ffffff', [raw([W / 2, 0.36, 0], [W / 2 + 0.03, 0.42, 0.15], (X, Y, Z) => {
     const d = at(X + W / 2, Y + 0.36) - 0.012, q = Math.max(d + R, 0), z = Math.max(Math.abs(Z) - 0.13 + R, 0)
     return Math.hypot(q, z) + Math.min(Math.max(d + R, Math.abs(Z) - 0.13 + R), 0) - R

@@ -118,7 +118,7 @@ export function director(r: THREE.WebGLRenderer, env: THREE.Texture, stage: HTML
     D.mean.push(...crowdAt(15, (i, col, row) => ({ x: col * 1.15 + 0.3 + (rnd(i, 1) - 0.5) * 0.4, z: -5.4 - row * 1.25 + (rnd(i, 2) - 0.5) * 0.4, y: Math.abs(Math.sin(t * 7 + i)) * 0.25, phase: t * 7 + i, stride: 0.5, up: i % 3 === 0 ? 1 : 0.25 })))
     D.horde.push(...crowdAt(28, (i, col, row) => ({ x: col * 1.2 + (rnd(i, 1) - 0.5) * 0.5, z: -9.6 - row * 1.3, y: Math.abs(Math.sin(t * 7 + i * 2)) * 0.25, phase: t * 7 + i, stride: 0.5, up: i % 2 }), 6))
     sweat(t, 0.9)
-    bawk.set('BAWK!', '#ffe100'); num(bawk, 2.15, 10.2, -13, 1.15 * (1 + 0.1 * Math.sin(t * 24))); bawk.rotateZ(-0.16)
+    bawk.set('BAWK!', '#ffe100'); num(bawk, 2.42, 9.7, -13, 0.8 * (1 + 0.1 * Math.sin(t * 24))); bawk.rotateZ(-0.16)
     key(-0.2, 1, -3.5, 9)
   }
   const headAt = () => { mi.root.updateMatrixWorld(true); return new THREE.Vector3().setFromMatrixPosition(mi.b.head!.matrixWorld).add(v3(0, 0.35 * mi.root.scale.y, 0)) }
@@ -126,7 +126,7 @@ export function director(r: THREE.WebGLRenderer, env: THREE.Texture, stage: HTML
     const h = headAt()
     for (let i = 0; i < 7; i++) { const u = (t * 1.9 + i / 7) % 1, a = -2.6 + i * 0.86, d = 0.5 + u * 0.75, up = cam.up; void up
       const dir = v3(Math.sin(a), Math.cos(a) * 0.9 + 0.2, 0.15).normalize(), p = h.clone().addScaledVector(dir, d); p.y -= u * u * 0.35
-      D.drops.push({ x: p.x, y: p.y, z: p.z, q: new THREE.Quaternion().setFromUnitVectors(v3(0, 0, 1), dir), s: 0.1 * k * Math.sin(Math.min(1, u * 1.1 + 0.1) * Math.PI), c: '#6fe6ff' }) }
+      D.drops.push({ x: p.x, y: p.y, z: p.z, q: new THREE.Quaternion().setFromUnitVectors(v3(0, 0, 1), dir), s: 0.02 + 0.09 * k * Math.sin(Math.min(1, u * 1.1 + 0.1) * Math.PI), c: '#6fe6ff' }) }
   }
   const lane = (t: number, greedy: boolean) => {
     // Shot two: the lane, two jellies, and the prize behind them.
@@ -172,7 +172,7 @@ export function director(r: THREE.WebGLRenderer, env: THREE.Texture, stage: HTML
     D.mean.push(...crowdAt(20, (i, col, row) => ({ x: col * 1.02 + (rnd(i, 1) - 0.5) * 0.35, z: z - 1.75 - row * 1.0 - Math.abs(col) * 0.12, y: Math.abs(Math.sin(t * 13 + i * 2)) * 0.22, phase: t * 13 + i * 2, stride: 1.1, up: i % 4 === 1 ? 0.2 : 1, lean: 0.22, ry: -col * 0.08 }), 5))
     D.horde.push(...crowdAt(25, (i, col, row) => ({ x: col * 1.1, z: z - 6.4 - row * 1.1, y: Math.abs(Math.sin(t * 12 + i)) * 0.2, phase: t * 13 + i, up: 1 }), 5))
     const sw = sstep(0.9, 1.6, u)
-    boss(0.3, z - 13.5, 4.5, 0, t, v3(lerp(0.95, 0.5, sw), lerp(1.95, 1.5, sw), lerp(0.4, 0.9, sw)), new THREE.Euler(lerp(-0.3, 1.5, sw), 0, -0.25)); br.express(B.roar); setPot('hen', t); he.root.scale.setScalar(3.6); he.root.visible = true; he.express(H.panic); flap(t, 1); steam(v3(0.2, 9.6, z - 13.6), t, 2, 4)
+    boss(0.3, z - 12.5, 3.65, 0, t, v3(lerp(0.95, 0.5, sw), lerp(1.95, 1.5, sw), lerp(0.4, 0.9, sw)), new THREE.Euler(lerp(-0.3, 1.5, sw), 0, -0.25)); br.express(B.roar); setPot('hen', t); he.root.scale.setScalar(2.9); he.root.visible = true; he.express(H.panic); flap(t, 1); steam(v3(0.2, 7.9, z - 12.8), t, 1.8, 4)
     L.u.uLines.value = 0.75; L.u.uC.value.set(0.5, 0.5); key(0, 1, z - 2.5, 7)
     if (hit) { const k = u - 1.6; void k }
   }

@@ -128,7 +128,7 @@ export class Rig {
       const local = to.clone().applyQuaternion(parentQ(o).invert())
       o.quaternion.setFromUnitVectors(restDir.clone().normalize(), local.normalize())
     }
-    B.position.copy(this.rest[b]!).multiplyScalar(k); H.position.copy(this.rest[hand]!).multiplyScalar(k)
+    A.scale.setScalar(k); H.scale.setScalar(1 / Math.sqrt(k)) // the whole sleeve swells as it stretches; the hand less so
     aim(A, this.rest[b]!, el.clone().sub(s)); A.updateMatrixWorld(true)
     aim(B, this.rest[hand]!, target.clone().sub(el)); B.updateMatrixWorld(true)
     if (handRot) H.quaternion.copy(parentQ(H).invert().multiply(new THREE.Quaternion().setFromEuler(handRot)))

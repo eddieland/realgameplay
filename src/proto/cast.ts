@@ -8,7 +8,7 @@ const C = { skin: '#ffbe95', blush: '#ff6a63', hair: '#ff1f7d', hairTip: '#ff7ac
 
 // ---------------------------------------------------------------- Midge Mustard
 export function midge(): Rig {
-  const s = new Sculpt(); s.res = 0.03
+  const s = new Sculpt(); s.res = 0.03; s.slack = 0.0013
   s.bone('hips', 'root', [0, 0.42, 0]).bone('chest', 'hips', [0, 0.62, 0]).bone('head', 'chest', [0, 0.84, 0.02]).bone('jaw', 'head', [0, 0.98, 0.1])
     .bone('browR', 'head', [-0.18, 1.35, 0.4]).bone('browL', 'head', [0.18, 1.35, 0.4])
     .bone('puffR', 'head', [-0.4, 1.4, -0.12]).bone('puffL', 'head', [0.4, 1.44, -0.12]).bone('quiff', 'head', [0.02, 1.56, 0.2])
@@ -50,8 +50,9 @@ export function midge(): Rig {
     tube([[0.18, 1.58, 0.24, 0.1], [0.28, 1.5, 0.33, 0.085], [0.38, 1.34, 0.28, 0.03]], { bone: 'head', k: 0.04 }),
     tube([[0.12, 1.62, 0.2, 0.09], [0.06, 1.51, 0.42, 0.07], [-0.02, 1.4, 0.46, 0.022]], { bone: 'head', k: 0.03 }),
     ...both((q) => tube([[q * 0.42, 1.25, 0.1, 0.07], [q * 0.45, 1.08, 0.12, 0.05], [q * 0.42, 0.98, 0.17, 0.015]], { bone: 'head', k: 0.05 })),
-    tube([[0.05, 1.62, 0.12, 0.05], [0.12, 1.78, 0.12, 0.042], [0.24, 1.84, 0.14, 0.03], [0.31, 1.79, 0.16, 0.01]], { bone: 'quiff', k: 0.05 }),
-    tube([[-0.02, 1.62, 0.1, 0.045], [-0.05, 1.74, 0.08, 0.034], [-0.13, 1.8, 0.09, 0.01]], { bone: 'quiff', k: 0.05 }),
+    // the crest: two rolls thrown over from her left
+    tube([[0.3, 1.55, 0.02, 0.09], [0.12, 1.66, 0.06, 0.125], [-0.1, 1.68, 0.08, 0.115], [-0.29, 1.58, 0.06, 0.05]], { bone: 'head', k: 0.05 }),
+    tube([[0.27, 1.56, -0.14, 0.08], [0.08, 1.67, -0.12, 0.11], [-0.14, 1.65, -0.1, 0.09], [-0.28, 1.55, -0.1, 0.04]], { bone: 'head', k: 0.05 }),
   ], { res: 0.024, rough: 0.3, disp: groove })
   const pom = (q: 1 | -1, c: readonly [number, number, number], r: number, bone: string): Prim[] => {
     const out = [ball(c, r * 0.82, { bone, k: 0.05 })]
@@ -64,10 +65,12 @@ export function midge(): Rig {
   s.layer(hairTone, [pom(-1, [-0.62, 1.58, -0.14], 0.255, 'puffR')], { rough: 0.3, res: 0.028 })
   s.layer(hairTone, [pom(1, [0.57, 1.54, -0.14], 0.165, 'puffL')], { rough: 0.3 })
   s.layer(C.teal, [ring([-0.445, 1.44, -0.13], 0.062, 0.042, { bone: 'puffR', rot: [0, 0, 0.9] }), ring([0.45, 1.44, -0.13], 0.055, 0.038, { bone: 'puffL', rot: [0, 0, -0.9] })], { rough: 0.2, res: 0.016 })
+  // A gold fork through the lot. It is a hairpin; do not ask.
+  s.layer('#ffc81f', [limb([0.02, 1.62, 0.1], [0.2, 1.86, 0.06], 0.022, 0.026, { bone: 'quiff' }), ball([0.232, 1.9, 0.055], [0.075, 0.055, 0.03], { bone: 'quiff', k: 0.03, rot: [0, 0, -0.64] }), ...[-1, 0, 1].map((i) => limb([0.245 + i * 0.05, 1.925 - i * 0.038, 0.055], [0.325 + i * 0.054, 2.03 - i * 0.04, 0.05], 0.0185, 0.013, { bone: 'quiff', k: 0.012 }))], { res: 0.013, metal: 0.7, rough: 0.16, ao: 0.3 })
   // An ink socket, so the whites pop off the skin.
   s.layer('#1b1030', both((q) => ball([q * 0.15, 1.195, 0.312], [0.148, 0.174, 0.078], { bone: 'head', rot: [-0.04, q * 0.27, 0] })), { res: 0.024, ao: 0, rough: 0.5 })
   // Brows
-  s.layer('#a3064e', [tube([[-0.285, 1.335, 0.355, 0.024], [-0.18, 1.365, 0.415, 0.036], [-0.09, 1.345, 0.43, 0.03]], { bone: 'browR' }), tube([[0.285, 1.335, 0.355, 0.024], [0.18, 1.365, 0.415, 0.036], [0.09, 1.345, 0.43, 0.03]], { bone: 'browL' })], { res: 0.014, rough: 0.5, ao: 0 })
+  s.layer('#a3064e', [tube([[-0.285, 1.335, 0.385, 0.02], [-0.18, 1.365, 0.45, 0.033], [-0.085, 1.345, 0.465, 0.026]], { bone: 'browR' }), tube([[0.285, 1.335, 0.385, 0.02], [0.18, 1.365, 0.45, 0.033], [0.085, 1.345, 0.465, 0.026]], { bone: 'browL' })], { res: 0.014, rough: 0.5, ao: 0 })
   // The puffer: three fat tyres and a collar to hide in.
   const coat = (_x: number, y: number, _z: number) => mix(C.coatLo, C.coat, sstep(0.36, 0.62, y))
   s.layer(coat, [
@@ -81,6 +84,7 @@ export function midge(): Rig {
     s.layer(C.teal, [ring([q * 0.545, 0.515, 0], 0.062, 0.03, { bone: `fore${n}`, rot: [0, 0, q * 0.96] })], { res: 0.014, rough: 0.3 })
     // Mitts of hands: four real digits, the index on its own bone so it can point.
     s.layer(C.skin, [
+      ball([q * 0.575, 0.495, 0], 0.058, { bone: `hand${n}`, k: 0.04 }),
       ball([q * 0.625, 0.46, 0.0], [0.082, 0.062, 0.086], { bone: `hand${n}`, k: 0.03, rot: [0, 0, q * -0.6] }),
       limb([q * 0.67, 0.43, 0.045], [q * 0.79, 0.36, 0.05], 0.034, 0.032, { bone: `fing${n}`, k: 0.02 }),
       limb([q * 0.675, 0.415, -0.01], [q * 0.715, 0.36, 0.0], 0.037, 0.035, { bone: `hand${n}`, k: 0.012 }), limb([q * 0.665, 0.41, -0.062], [q * 0.7, 0.36, -0.05], 0.034, 0.032, { bone: `hand${n}`, k: 0.012 }),
@@ -94,19 +98,19 @@ export function midge(): Rig {
       ...[0, 1].map((i) => limb([q * 0.155 - 0.05, 0.185 - i * 0.012, 0.075 + i * 0.05], [q * 0.155 + 0.05, 0.185 - i * 0.012, 0.075 + i * 0.05], 0.014, 0.014, { bone: `foot${n}` }))], { res: 0.013, rough: 0.35 })
   }
   // Zip, and on her back the badge she sewed herself: a fried egg.
-  s.layer(C.teal, both((q) => [ball([q * 0.085, 0.735, 0.235], [0.034, 0.034, 0.022], { bone: 'chest' }), limb([q * 0.085, 0.72, 0.25], [q * 0.095, 0.58, 0.285], 0.011, 0.011, { bone: 'chest' }), limb([q * 0.095, 0.58, 0.29], [q * 0.097, 0.545, 0.292], 0.024, 0.028, { bone: 'chest' })]).flat(), { res: 0.013, rough: 0.2 })
+  s.layer(C.teal, [ball([0, 0.735, 0.255], [0.036, 0.036, 0.026], { bone: 'chest' }), ball([0, 0.6, 0.283], [0.038, 0.038, 0.026], { bone: 'chest' }), ball([0, 0.455, 0.268], [0.038, 0.038, 0.026], { bone: 'hips' })], { res: 0.013, rough: 0.15 })
   s.layer('#ffffff', [raw([0.0, 0.625, -0.265], [0.2, 0.17, 0.045], (x, y, z) => { const a = Math.atan2(y, x); const d = Math.hypot(x, y * 1.12) - 0.145 - 0.022 * Math.sin(a * 3 + 0.6) - 0.014 * Math.sin(a * 5); return Math.hypot(Math.max(d + 0.03, 0), z) - 0.03 }, { bone: 'chest' })], { res: 0.013, rough: 0.2 })
   s.layer('#ff7a00', [ball([0.02, 0.635, -0.295], [0.066, 0.064, 0.035], { bone: 'chest' })], { res: 0.012, rough: 0.12 })
 
   return new Rig(s, {
-    head, eyes: { at: [0.15, 1.195, 0.325], r: [0.132, 0.158, 0.085], yaw: 0.27, pitch: -0.04 }, iris: '#00a35c', lid: '#ff9a78',
+    head, eyes: { at: [0.15, 1.195, 0.325], r: [0.132, 0.158, 0.085], yaw: 0.27, pitch: -0.04 }, iris: '#00a35c', lid: '#ffab84',
     mouth: { at: [0, 0.985], half: [0.23, 0.165], from: 0.6 }, gap: 1, thick: 0.62, jawDrop: 0.09, browUnit: 0.1,
   }, { ink: 0.0135, coat: 0.55 })
 }
 
 // ---------------------------------------------------------------- Big Broth
 export function broth(): Rig {
-  const s = new Sculpt(); s.res = 0.045; s.slack = 0.004
+  const s = new Sculpt(); s.res = 0.04; s.slack = 0.0018
   const RED = '#ff3a2d', DARK = '#c4122f'
   s.bone('hips', 'root', [0, 0.4, 0]).bone('chest', 'hips', [0, 0.85, 0]).bone('head', 'chest', [0, 1.3, 0.2]).bone('jaw', 'head', [0, 1.3, 0.3])
     .bone('browR', 'head', [-0.17, 1.66, 0.52]).bone('browL', 'head', [0.17, 1.66, 0.52]).bone('pot', 'head', [0, 1.72, 0.1])
@@ -115,7 +119,7 @@ export function broth(): Rig {
     .bone('legR', 'hips', [-0.3, 0.32, 0]).bone('legL', 'hips', [0.3, 0.32, 0]).bone('belly', 'hips', [0, 0.7, 0.3])
   const tone = (x: number, y: number, z: number) => {
     const c = mix(DARK, RED, sstep(0.3, 1.25, y))
-    const n = Math.exp(-(x * x * 70 + (y - 1.47) ** 2 * 80)) * sstep(0.55, 0.68, z) * 0.8, ch = Math.exp(-((Math.abs(x) - 0.33) ** 2 * 40 + (y - 1.36) ** 2 * 50)) * (z > 0.3 ? 0.6 : 0)
+    const n = Math.exp(-(x * x * 70 + (y - 1.47) ** 2 * 80)) * sstep(0.55, 0.68, z) * 0.8, ch = Math.exp(-((Math.abs(x) - 0.33) ** 2 * 40 + (y - 1.36) ** 2 * 50)) * 0.6 * sstep(0.25, 0.4, z)
     return c.lerp(new THREE.Color('#ff7a4d'), sstep(1.2, 1.7, y) * 0.35).lerp(new THREE.Color('#e4003f'), Math.max(n, ch) * 0.8)
   }
   const head: Prim[] = [
@@ -153,7 +157,7 @@ export function broth(): Rig {
   s.layer('#ffc21a', [box([0.22, 1.29, 0.635], [0.062, 0.1, 0.045], 0.035, { bone: 'jaw', rot: [-0.1, 0.35, -0.1] })], { res: 0.018, metal: 0.9, rough: 0.16 })
   return new Rig(s, {
     head, eyes: { at: [0.165, 1.575, 0.47], r: [0.115, 0.115, 0.08], yaw: 0.2 }, iris: '#ffb300', lid: '#b30a35',
-    mouth: { at: [0, 1.285], half: [0.4, 0.17], from: 1.1 }, thick: 0.6, jawDrop: 0.14, browUnit: 0.12,
+    mouth: { at: [0, 1.27], half: [0.4, 0.235], from: 1.1 }, thick: 0.6, jawDrop: 0.14, browUnit: 0.12,
   }, { ink: 0.02, coat: 0.4 })
 }
 
@@ -203,8 +207,8 @@ export function brenda(): Rig {
     s.layer('#ff9a00', [limb([q * 0.12, 0.12, 0.02], [q * 0.13, 0.02, 0.03], 0.03, 0.03), ...[-1, 0, 1].map((i) => limb([q * 0.13, 0.02, 0.03], [q * 0.13 + i * 0.06, 0.02, 0.12], 0.026, 0.02, { k: 0.02 }))], { res: 0.013 })
   }
   s.layer('#ff1f45', [ball([0, 0.97, 0.07], [0.04, 0.075, 0.06], { bone: 'comb', k: 0.03 }), ball([0, 1.0, -0.02], [0.045, 0.1, 0.06], { bone: 'comb', k: 0.03 }), ball([0, 0.96, -0.11], [0.04, 0.075, 0.055], { bone: 'comb', k: 0.03 }), ...both((q) => ball([q * 0.035, 0.57, 0.24], [0.035, 0.065, 0.03], { bone: 'jaw', k: 0.02 }))], { res: 0.015, rough: 0.25 })
-  s.layer('#ffab00', [raw([0, 0.72, 0.27], [0.1, 0.07, 0.13], (x, y, z) => { const t = (z + 0.1) / 0.22; const r = 0.085 * (1 - Math.max(0, t) * 0.85); return Math.max(Math.hypot(x, (y + t * t * 0.03) * 1.25) - r, -(y + 0.012 + t * t * 0.03)) * 0.7 - 0.008 }, { bone: 'head' })], { res: 0.012, rough: 0.2 })
-  s.layer('#ff7a00', [raw([0, 0.695, 0.25], [0.09, 0.06, 0.12], (x, y, z) => { const t = (z + 0.1) / 0.2; const r = 0.07 * (1 - Math.max(0, t) * 0.85); return Math.max(Math.hypot(x, y * 1.4) - r, y - 0.005) * 0.7 - 0.006 }, { bone: 'jaw' })], { res: 0.012, rough: 0.2 })
+  s.layer('#ffab00', [ball([0, 0.725, 0.24], [0.085, 0.052, 0.07], { bone: 'head', k: 0.03 }), limb([0, 0.722, 0.25], [0, 0.69, 0.365], 0.052, 0.016, { bone: 'head', k: 0.03 }), box([0, 0.65, 0.3], [0.2, 0.045, 0.2], 0.01, { bone: 'head', sub: true, k: 0.015 })], { res: 0.012, rough: 0.2 })
+  s.layer('#ff7a00', [ball([0, 0.685, 0.235], [0.068, 0.035, 0.06], { bone: 'jaw', k: 0.03 }), limb([0, 0.683, 0.25], [0, 0.675, 0.33], 0.034, 0.014, { bone: 'jaw', k: 0.03 })], { res: 0.012, rough: 0.2 })
   // Pearls. She has standards.
   s.layer('#eaf6ff', Array.from({ length: 15 }, (_, i) => { const a = (i / 15) * Math.PI * 2; return ball([Math.sin(a) * 0.205, 0.53 - Math.cos(a) * 0.025, 0.045 + Math.cos(a) * 0.2], 0.034, { bone: 'body', k: 0.001 }) }), { res: 0.013, rough: 0.08 })
   return new Rig(s, { head: [...head], eyes: { at: [0.105, 0.8, 0.165], r: [0.092, 0.105, 0.06], yaw: 0.35 }, iris: '#ff7a00', lid: '#00c8d6', mouth: { at: [0, 0.3], half: [0.01, 0.01], from: 0.6 }, jawDrop: 0.09, browUnit: 0.06 }, { ink: 0.012 })

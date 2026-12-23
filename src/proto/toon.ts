@@ -95,7 +95,7 @@ const EYE = /* glsl */ `
     float lid = max(smoothstep(edge - fe, edge, e.y), 1. - smoothstep(low, low + fe, e.y));
     float line = max(smoothstep(edge - .13 - fe, edge - .13, e.y), 1. - smoothstep(low + .1, low + .1 + fe, e.y));
     c = mix(c, vec3(.022,.012,.05), line);
-    vec3 skin = mix(uLidCol, uLidCol * vec3(.75,.55,.7), .0 + .5*smoothstep(edge+.35, edge, e.y));
+    vec3 skin = mix(uLidCol, uLidCol * vec3(.75,.55,.7), .5 * smoothstep(edge + .35, edge, e.y) * step(low + .1, e.y));
     c = mix(c, skin, lid); glint *= 1. - lid;
     diffuseColor.rgb = c; }`
 
@@ -105,17 +105,17 @@ const MOUTH = /* glsl */ `
     float e = .01;
     for (int i = 0; i < 3; i++) {
       vec2 s = p + (i == 1 ? vec2(e,0.) : i == 2 ? vec2(0.,e) : vec2(0.));
-      float x = clamp(s.x / m.x, -1., 1.);
+      float x = clamp(s.x / m.x, -.97, .97);
       float cv = m.z * (x*x - .45) + m.w * x + uWob * .05 * sin(x * 9. + uT * 14.);
       float tp = pow(max(1. - pow(abs(x), 2. + m2.w * 6.), 0.), .5);
       float share = clamp(.34 - m.z * .5, .06, .7);
       float u = cv + m.y * share * tp, l = cv - m.y * (1. - share) * tp;
       float d = max(s.y - u, l - s.y);
-      float ox = abs(s.x) - m.x;
-      if (ox > 0.) d = length(vec2(ox, s.y - cv));
+      float ox = abs(s.x) - m.x * .97;
+      if (ox > 0.) d = length(vec2(ox, max(d, 0.)));
       if (i == 0) { dd.x = d; upY = u; loY = l; } else if (i == 1) dd.y = d; else dd.z = d;
     }
-    float gl = abs(p.x) < m.x - e ? clamp(length(dd.yz - dd.x) / e, 1., 2.6) : 1.;
+    float gl = abs(p.x) < m.x * .97 - e ? clamp(length(dd.yz - dd.x) / e, 1., 2.6) : 1.;
     float d = dd.x / gl, w = .7 * length(fwidth(p)) + .002;
     float T = .045 * uMThick;
     float a = 1. - smoothstep(T, T + w, d);

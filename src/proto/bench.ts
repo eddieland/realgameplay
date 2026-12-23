@@ -22,9 +22,9 @@ export function bench(r: THREE.WebGLRenderer, env: THREE.Texture, view: string, 
     r.setViewport(x, Ht - y - h, w, h); r.setScissor(x, Ht - y - h, w, h); r.setScissorTest(true); r.clear(); r.render(scene, cam)
   }
   const moods: [string, Expr, string, string, (p: number) => void][] = [
-    ['PANIC', M.panic, '#0034e0', '#25c9ff', () => { for (const q of [1, -1] as const) { const n = q > 0 ? 'L' : 'R'; mi.reach(`arm${n}`, `fore${n}`, `hand${n}`, v3(q * 0.62, 1.0, 0.36), v3(q, -0.8, 0), new THREE.Euler(0.2, 0, q * 1.5)) } }],
+    ['PANIC', M.panic, '#0034e0', '#25c9ff', () => { for (const q of [1, -1] as const) { const n = q > 0 ? 'L' : 'R'; mi.reach(`arm${n}`, `fore${n}`, `hand${n}`, v3(q * 0.6, 0.93, 0.3), v3(q, -0.8, 0), new THREE.Euler(0.2, 0, q * 1.5)) } }],
     ['SMUG', M.smug, '#ff3d00', '#ffd000', () => { mi.b.head!.rotation.set(-0.08, 0.12, -0.14) }],
-    ['JOY', M.joy, '#00a843', '#c8ff2e', () => { mi.b.head!.rotation.z = 0.1; mi.reach('armL', 'foreL', 'handL', v3(0.62, 1.05, 0.34), v3(1, -0.6, 0), new THREE.Euler(0, 0, 1.5)) }],
+    ['JOY', M.joy, '#00a843', '#c8ff2e', () => { mi.b.head!.rotation.z = 0.1; mi.reach('armL', 'foreL', 'handL', v3(0.58, 1.0, 0.26), v3(1, -0.6, 0), new THREE.Euler(0, 0, 1.5)) }],
     ['HEARTBREAK', M.heartbreak, '#3a0ea8', '#a04cff', () => { mi.b.head!.rotation.set(0.12, -0.1, 0.12); mi.b.puffR!.rotation.z = 0.45; mi.b.puffL!.rotation.z = -0.45 }],
   ]
   const cw = W / 2, ch = Ht * 0.315, by = ch * 2, bh = Ht - by
