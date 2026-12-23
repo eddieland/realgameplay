@@ -17,6 +17,7 @@ import { make } from './bake/recipes.ts'
 import { CAST } from './cast.ts'
 import { FEEL } from './face.ts'
 import { pack, unpack, type Bundle } from './format.ts'
+import { dot } from './fx.ts'
 import { mixPose, stand } from './pose.ts'
 import { Governor, STEPS } from './quality.ts'
 import { Word } from './words.ts'
@@ -189,4 +190,14 @@ test('a busier scene does not send a slow phone back to the best picture', () =>
     phone.frame(busy[phone.step]!)
     assert.equal(phone.step, STEPS.length - 1)
   }
+})
+
+test('shadows and glows are made of pixels the kit keeps, not of a canvas a graphics reset would wipe', () => {
+  // (There is no canvas here to draw on.)
+  const { data, width } = dot([[0, 0.8], [0.5, 0.4], [1, 0]], [46, 8, 110]).image as { data: Uint8Array; width: number }
+  const at = (x: number) => [...data.subarray(((width / 2) * width + x) * 4, ((width / 2) * width + x) * 4 + 4)]
+  assert.deepEqual(at(width / 2).slice(0, 3), [46, 8, 110])
+  assert.ok(Math.abs(at(width / 2)[3]! / 255 - 0.8) < 0.02, 'solid in the middle')
+  assert.ok(Math.abs(at(width * 0.75)[3]! / 255 - 0.4) < 0.02, 'half way')
+  assert.ok(at(0)[3]! < 4 && data[3] === 0, 'gone at the edge')
 })

@@ -1,6 +1,7 @@
 // `pnpm capture [name]`: after `pnpm build`, serve dist/, open each shot in headless Chromium,
 // write screenshots to .captures/, and fail on a console error, an exception, or a page that
 // did not draw what it should. `name` is a shot, or a prefix of some (`pnpm capture gates`).
+// `pnpm capture site` takes only the site's own.
 // `pnpm capture kit [scene]` shoots the art kit's gallery instead (kit.ts).
 // The site's own shots are here; a game's are in `src/games/<slug>/shots.ts`.
 
@@ -136,7 +137,7 @@ async function main(): Promise<void> {
     if (names.has(shot.name)) throw new Error(`two shots are called ${shot.name}`)
     names.add(shot.name)
   }
-  const chosen = all.filter((s) => !only || s.name === only || s.name.startsWith(`${only}-`))
+  const chosen = only === 'site' ? SITE : all.filter((s) => !only || s.name === only || s.name.startsWith(`${only}-`))
   if (chosen.length === 0) throw new Error(`no shot is called ${only}`)
   const { url, close } = await serve(DIST)
   const browser = await chromium.launch()
