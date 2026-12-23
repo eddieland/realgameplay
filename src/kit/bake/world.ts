@@ -129,7 +129,7 @@ function streetLamp(): Geo {
   )
 }
 
-/** The bank: steps, pillars, a coin the size of a house, and a pig on the roof. */
+/** The bank: steps, pillars, and a pig on the roof. */
 function bank(): Geo {
   const parts: Geo[] = [
     put(rbox(20, 1.2, 8, 0.3, '#d9c9ff', LACQUER, 2), { p: [0, 0.6, 1.4] }), put(rbox(18, 1.2, 7, 0.3, '#efe4ff', LACQUER, 2), { p: [0, 1.7, 0.8] }),
@@ -139,7 +139,7 @@ function bank(): Geo {
   for (let i = 0; i < 6; i++) parts.push(turn([[1.15, 2.2], [1.15, 2.7], [0.8, 3], [0.72, 10], [1.1, 10.5], [1.15, 10.9]], fade('#ffc6ec', '#ffffff', 2, 10), LACQUER, 16, 1).translate(-7.5 + i * 3, 0, 2))
   const roof = new THREE.Shape([new THREE.Vector2(-9.4, 0), new THREE.Vector2(9.4, 0), new THREE.Vector2(0, 5)])
   parts.push(skin(new THREE.ExtrudeGeometry(roof, { depth: 5, bevelEnabled: true, bevelSize: 0.3, bevelThickness: 0.3, bevelSegments: 2 }).translate(0, 12.4, -2.4), fade('#ff4fa0', '#ff9ccf', 12, 17), LACQUER))
-  parts.push(put(coinAt(1.8, 0.25), { p: [0, 14.2, 3.1] }), put(piggy('#ff9ad0', '#ff4f9a'), { p: [0, 16.6, 0], s: 4.2 }))
+  parts.push(put(piggy('#ff9ad0', '#ff4f9a'), { p: [0, 16.6, 0], s: 4.2 }))
   for (const [x, z, n, s] of [[-13, 2, 12, 5], [-16.6, -1, 8, 5], [13, 2, 14, 5], [17, -1, 9, 5]] as const) parts.push(put(pile(n), { p: [x, 0, z], s: [s, s * 1.25, s] }))
   return merge(...parts)
 }
