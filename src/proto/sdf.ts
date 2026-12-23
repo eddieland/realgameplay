@@ -217,7 +217,7 @@ export class Sculpt {
       const at = new Float32Array(P), attr = new Float32Array(K.length * 2)
       for (let i = 0; i < K.length; i += 3) { attr.set([N[i]!, N[i + 1]!, N[i + 2]!, K[i]!, K[i + 1]!, K[i + 2]!], i * 2) }
       const err = (this.slack * this.lod * this.lod) / MeshoptSimplifier.getScale(at, 3)
-      const [thin] = MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(q), at, 3, attr, 6, [0.02, 0.02, 0.02, 0.04, 0.04, 0.04], null, 0, err)
+      const [thin] = MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(q), at, 3, attr, 6, [0.02, 0.02, 0.02, 0.09, 0.09, 0.09], null, 0, err)
       const seen = new Map<number, number>()
       for (const i of thin) {
         let n = seen.get(i)

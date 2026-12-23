@@ -8,7 +8,7 @@ const C = { skin: '#ffbe95', blush: '#ff6a63', hair: '#ff1f7d', hairTip: '#ff7ac
 
 // ---------------------------------------------------------------- Midge Mustard
 export function midge(): Rig {
-  const s = new Sculpt(); s.res = 0.03; s.slack = 0.0013
+  const s = new Sculpt(); s.res = 0.03; s.slack = 0.0017
   s.bone('hips', 'root', [0, 0.42, 0]).bone('chest', 'hips', [0, 0.62, 0]).bone('head', 'chest', [0, 0.84, 0.02]).bone('jaw', 'head', [0, 0.98, 0.1])
     .bone('browR', 'head', [-0.18, 1.35, 0.4]).bone('browL', 'head', [0.18, 1.35, 0.4])
     .bone('puffR', 'head', [-0.4, 1.4, -0.12]).bone('puffL', 'head', [0.4, 1.44, -0.12]).bone('quiff', 'head', [0.02, 1.56, 0.2])
@@ -87,8 +87,8 @@ export function midge(): Rig {
       ball([q * 0.575, 0.495, 0], 0.058, { bone: `hand${n}`, k: 0.04 }),
       ball([q * 0.625, 0.46, 0.0], [0.082, 0.062, 0.086], { bone: `hand${n}`, k: 0.03, rot: [0, 0, q * -0.6] }),
       limb([q * 0.67, 0.43, 0.045], [q * 0.79, 0.36, 0.05], 0.034, 0.032, { bone: `fing${n}`, k: 0.02 }),
-      limb([q * 0.675, 0.415, -0.01], [q * 0.715, 0.36, 0.0], 0.037, 0.035, { bone: `hand${n}`, k: 0.012 }), limb([q * 0.665, 0.41, -0.062], [q * 0.7, 0.36, -0.05], 0.034, 0.032, { bone: `hand${n}`, k: 0.012 }),
-      limb([q * 0.6, 0.47, 0.07], [q * 0.65, 0.5, 0.12], 0.036, 0.032, { bone: `hand${n}`, k: 0.03 }),
+      limb([q * 0.675, 0.415, -0.015], [q * 0.755, 0.345, -0.02], 0.037, 0.035, { bone: `hand${n}`, k: 0.012 }), limb([q * 0.66, 0.41, -0.07], [q * 0.71, 0.345, -0.095], 0.034, 0.031, { bone: `hand${n}`, k: 0.012 }),
+      limb([q * 0.6, 0.47, 0.07], [q * 0.655, 0.505, 0.15], 0.036, 0.034, { bone: `hand${n}`, k: 0.03 }),
     ], { res: 0.0135, rough: 0.42 })
     // Trousers, turn-ups, and boots two sizes too big.
     s.layer(C.blue, [limb([q * 0.12, 0.38, 0], [q * 0.14, 0.25, 0.01], 0.13, 0.115, { bone: `leg${n}`, k: 0.05 }), limb([q * 0.14, 0.25, 0.01], [q * 0.148, 0.18, 0], 0.112, 0.1, { bone: `shin${n}`, k: 0.05 })], { rough: 0.5 })
@@ -217,7 +217,7 @@ export function brenda(): Rig {
 // ---------------------------------------------------------------- The Skillets
 export const GOON = { uShoulder: { value: new THREE.Vector3(0.3, 0.46, 0) }, uHip: { value: new THREE.Vector3(0.14, 0.2, 0) } }
 function goonSculpt(mood: 'mean' | 'scared', lod: number) {
-  const s = new Sculpt(); s.res = 0.036; s.lod = lod; s.slack = 0.0065
+  const s = new Sculpt(); s.res = 0.036; s.lod = lod; s.slack = 0.009
   s.bone('armL', 'root', [0.3, 0.46, 0]).bone('armR', 'root', [-0.3, 0.46, 0]).bone('legL', 'root', [0.14, 0.2, 0]).bone('legR', 'root', [-0.14, 0.2, 0]).bone('pan', 'root', [0, 0.8, 0])
   const mean = mood === 'mean'
   s.layer((_x, y) => mix('#d4103f', '#ff4a35', sstep(0.15, 0.7, y)), [

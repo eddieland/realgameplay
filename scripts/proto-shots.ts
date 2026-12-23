@@ -6,7 +6,7 @@ import { createServer } from 'vite'
 
 const [out, ...rest] = process.argv.slice(2)
 const scale = Number(process.env.SCALE ?? 2)
-const FINAL = ['1-hook=t=1.2', '2-hero-face=t=9.3&shot=face', '3-villain=t=0.8&shot=villain', '4-panic=t=4.9', '5-hit=t=6.5', '6-payoff=t=9.4', '7-fail=t=9.2&variant=fail', '8-cast=view=cast']
+const FINAL = ['1-hook=t=1.4', '2-hero-face=t=9.4&shot=face', '3-villain=t=1.4&shot=villain', '4-panic=t=4.9', '5-hit=t=6.2', '6-payoff=t=9.4', '7-fail=t=9.2&variant=fail', '8-cast=view=cast']
 const shots = rest.length ? rest : FINAL
 mkdirSync(out!, { recursive: true })
 const server = await createServer({ server: { port: 0, hmr: false, watch: null }, logLevel: 'error' })

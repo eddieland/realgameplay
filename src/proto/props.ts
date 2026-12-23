@@ -5,11 +5,11 @@ import { INK, ink, shared, toy } from './toon.ts'
 import { toyMesh } from './cast.ts'
 
 // ---------------------------------------------------------------- Balloon numbers
-const glyphs = new Map<string, { g: THREE.BufferGeometry; w: number }>()
+const glyphs = new Map<string, { g: THREE.BufferGeometry; k: THREE.BufferGeometry; w: number }>()
 /** One glyph of the site's own face, inflated: its outline as a distance field, given a round profile, meshed. */
 function glyph(ch: string) {
   const had = glyphs.get(ch); if (had) return had
-  const S = 96, PAD = 14, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true })!
+  const S = 96, PAD = 18, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true })!
   const font = `${S}px "Lilita One"`; x.font = font
   const adv = x.measureText(ch).width, w = Math.ceil(adv) + PAD * 2, h = S + PAD * 2
   c.width = w; c.height = h; x.font = font; x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; x.fillText(ch, PAD, PAD + S * 0.86)
@@ -30,18 +30,20 @@ function glyph(ch: string) {
     const d = at(X + W / 2, Y + 0.36) - 0.012, q = Math.max(d + R, 0), z = Math.max(Math.abs(Z) - 0.13 + R, 0)
     return Math.hypot(q, z) + Math.min(Math.max(d + R, Math.abs(Z) - 0.13 + R), 0) - R
   })], { rough: 0.16, ao: 0 })
-  const out = { g: s.build(), w: W }
+  // Its ink is the same outline grown and set behind, so small holes fill in clean.
+  const k = form(0.036, (z) => { z.layer('#ffffff', [raw([W / 2, 0.36, -0.05], [W / 2 + 0.13, 0.52, 0.11], (X, Y, Z) => { const d = at(X + W / 2, Y + 0.36) - 0.088, v = Math.abs(Z) - 0.1; return Math.min(Math.max(d, v), 0) + Math.hypot(Math.max(d, 0), Math.max(v, 0)) })], { ao: 0 }) }, 1.2)
+  const out = { g: s.build(), k, w: W }
   glyphs.set(ch, out)
   return out
 }
 const words = new Map<string, THREE.BufferGeometry>()
-function word(t: string) {
-  const had = words.get(t); if (had) return had
+function word(t: string, inked = false) {
+  const had = words.get(t + inked); if (had) return had
   const pos: number[] = [], nor: number[] = [], col: number[] = [], mat: number[] = [], idx: number[] = []
   let x = 0
   for (const ch of t) {
     if (ch === ' ') { x += 0.25; continue }
-    const { g, w } = glyph(ch), P = g.getAttribute('position'), N = g.getAttribute('normal'), o = pos.length / 3
+    const { g: face, k: back, w } = glyph(ch), g = inked ? back : face, P = g.getAttribute('position'), N = g.getAttribute('normal'), o = pos.length / 3
     for (let i = 0; i < P.count; i++) { pos.push(P.getX(i) + x, P.getY(i) - 0.36, P.getZ(i)); nor.push(N.getX(i), N.getY(i), N.getZ(i)); const k = 0.80 + 0.2 * sstep(0.0, 0.5, P.getY(i)); col.push(k, k, k); mat.push(0.16, 0, 0) }
     for (const i of g.getIndex()!.array) idx.push(o + i)
     x += w + 0.015
@@ -49,16 +51,17 @@ function word(t: string) {
   for (let i = 0; i < pos.length; i += 3) pos[i]! -= x / 2
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aMat', new THREE.Float32BufferAttribute(mat, 3)); g.setIndex(idx)
-  words.set(t, g)
+  words.set(t + inked, g)
   return g
 }
-/** A fat number in the world. `set` it to a string and a colour; `width` is the ink, in letter heights. */
+const INKED = new THREE.MeshBasicMaterial({ color: INK })
+/** A fat number in the world. `set` it to a string and a colour; */
 export class Num extends THREE.Group {
   private a: THREE.Mesh; private b: THREE.Mesh; private m = toy({ coat: 1, rim: 0.6 })
-  constructor(t: string, color = '#ffffff', inkW = 0.075) {
-    super(); this.a = new THREE.Mesh(word(t), this.m); this.b = new THREE.Mesh(this.a.geometry, ink(inkW, { max: 9 })); this.m.color.set(color); this.m.emissive.set(color).multiplyScalar(0.28); this.add(this.a, this.b)
+  constructor(t: string, color = '#ffffff') {
+    super(); this.a = new THREE.Mesh(word(t), this.m); this.b = new THREE.Mesh(word(t, true), INKED); this.m.color.set(color); this.m.emissive.set(color).multiplyScalar(0.28); this.add(this.a, this.b)
   }
-  set(t: string, color?: string) { this.a.geometry = this.b.geometry = word(t); if (color) { this.m.color.set(color); this.m.emissive.set(color).multiplyScalar(0.28) } }
+  set(t: string, color?: string) { this.a.geometry = word(t); this.b.geometry = word(t, true); if (color) { this.m.color.set(color); this.m.emissive.set(color).multiplyScalar(0.28) } }
 }
 
 // ---------------------------------------------------------------- Swarms
@@ -246,4 +249,4 @@ export function lens() {
   })); m.renderOrder = 50; m.frustumCulled = false
   return { mesh: m, u }
 }
-void INK; void both
+void both

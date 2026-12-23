@@ -8,8 +8,8 @@ export const M = {
   panic: E({ up: [0, 0], eye: [1.2, 1.12], pupil: 0.1, iris: 0.27, brow: [1.0, 1.15], tilt: [0.5, 0.55], mouth: [0.74, 1.02, -0.04, 0.03], teeth: [0.15, 0.1], tongue: 0.95, jaw: 1.3, wob: 0.35, square: 0.45 }),
   grit: E({ up: [0.3, 0.26], low: 0.22, slant: 0.8, pupil: 0.24, brow: [-0.35, -0.3], tilt: [-0.42, -0.42], mouth: [0.74, 0.42, 0.22, 0.12], teeth: [0.21, 0.2], square: 0.7, teethN: 5 }),
   smug: E({ up: [0.5, 0.36], pupil: 0.3, look: [0.3, 0.05], brow: [-0.15, 0.75], tilt: [-0.12, 0.15], mouth: [0.5, 0.14, 0.24, 0.3], teeth: [0.11, 0] }),
-  joy: E({ up: [0.02, 0.02], low: 0.42, pupil: 0.36, iris: 0.66, brow: [0.65, 0.75], tilt: [0.12, 0.12], mouth: [0.76, 0.86, 0.36, 0.02], teeth: [0.15, 0], tongue: 1.1, jaw: 0.75, square: 0.1 }),
-  heartbreak: E({ up: [0.2, 0.2], low: 0.1, slant: -0.85, pupil: 0.44, iris: 0.72, look: [0, 0.2], wet: 1, brow: [0.45, 0.45], tilt: [0.62, 0.62], mouth: [0.4, 0.13, -0.34, 0], teeth: [0, 0], wob: 0.9, square: 0.4, jaw: 0.15 }),
+  joy: E({ up: [0.02, 0.02], low: 0.42, pupil: 0.36, iris: 0.66, brow: [0.65, 0.75], tilt: [0.12, 0.12], mouth: [0.76, 0.88, 0.28, 0.02], teeth: [0.15, 0], tongue: 1.1, jaw: 0.75, square: 0.1 }),
+  heartbreak: E({ up: [0.2, 0.2], low: 0.1, slant: -0.85, pupil: 0.44, iris: 0.72, look: [0, 0.2], wet: 1, brow: [0.45, 0.45], tilt: [0.62, 0.62], mouth: [0.5, 0.26, -0.3, 0], teeth: [0, 0], tongue: 0.6, wob: 0.3, square: 0.1, jaw: 0.3 }),
   dead: E({ up: [0.55, 0.42], pupil: 0.2, iris: 0.5, look: [0.1, 0.3], brow: [0.1, 0.3], tilt: [0.4, 0.2], mouth: [0.36, 0.0, -0.4, 0.1] }),
 }
 export const B = {
@@ -54,7 +54,7 @@ export const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z
 export function hold(r: Rig, gun: THREE.Object3D, kick = 0) {
   gun.position.set(-0.2, 0.44 + kick * 0.03, 0.34 - kick * 0.16); gun.rotation.set(-kick * 0.12 - 0.05, 0.03, 0); gun.updateMatrix()
   const at = (x: number, y: number, z: number) => v3(x, y, z).multiply(gun.scale).applyMatrix4(new THREE.Matrix4().compose(gun.position, gun.quaternion, v3(1, 1, 1)))
-  r.reach('armR', 'foreR', 'handR', at(-0.05, -0.17, -0.2), v3(-1, -0.4, -0.6), new THREE.Euler(0, 0.6, 0.9)); r.reach('armL', 'foreL', 'handL', at(0.06, -0.12, 0.38), v3(1, -0.6, 0), new THREE.Euler(0.2, -1.5, -0.4))
+  r.reach('armR', 'foreR', 'handR', at(-0.1, -0.12, -0.2), v3(-1, -0.4, -0.6), new THREE.Euler(0.3, 0.5, -1.7)); r.reach('armL', 'foreL', 'handL', at(0.16, -0.06, 0.4), v3(1, -0.6, 0), new THREE.Euler(0, -0.4, 1.5))
 }
 /** Broth's idle: breathing belly, jowls and all. */
 export function loom(r: Rig, t: number, k = 1) {
