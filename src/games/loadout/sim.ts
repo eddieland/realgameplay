@@ -40,14 +40,14 @@ export interface Weapon {
 
 /** Tier n is WEAPONS[n - 1]. */
 export const WEAPONS: readonly Weapon[] = [
-  { name: 'Pea Shooter', damage: 5, rate: 4, barrels: 1, color: '#c9c3da' },
-  { name: 'Popper', damage: 10, rate: 4.5, barrels: 1, color: '#36d96b' },
-  { name: 'Twin Popper', damage: 10, rate: 5, barrels: 2, color: '#3aa0ff' },
-  { name: 'Rapid', damage: 15, rate: 8, barrels: 1, color: '#a05cff' },
-  { name: 'Spread', damage: 15, rate: 7, barrels: 3, color: '#ff8a2a' },
-  { name: 'Heavy', damage: 35, rate: 5, barrels: 2, color: '#ff4d5e' },
-  { name: 'Storm', damage: 30, rate: 10, barrels: 3, color: '#ff5fc8' },
-  { name: 'Gold Gun', damage: 60, rate: 10, barrels: 3, color: '#ffd23f' },
+  { name: 'Popgun', damage: 5, rate: 4, barrels: 1, color: '#c9c3da' },
+  { name: 'Fizzer', damage: 10, rate: 4.5, barrels: 1, color: '#36d96b' },
+  { name: 'Twin Fizzer', damage: 10, rate: 5, barrels: 2, color: '#3aa0ff' },
+  { name: 'Turbo Fizzer', damage: 15, rate: 8, barrels: 1, color: '#a05cff' },
+  { name: 'Gobstopper', damage: 15, rate: 7, barrels: 3, color: '#ff8a2a' },
+  { name: 'Big Gobstopper', damage: 35, rate: 5, barrels: 2, color: '#ff4d5e' },
+  { name: 'Gob Storm', damage: 30, rate: 10, barrels: 3, color: '#ff5fc8' },
+  { name: 'Gold Gob', damage: 60, rate: 10, barrels: 3, color: '#ffd23f' },
 ]
 export const MAX_TIER = WEAPONS.length
 

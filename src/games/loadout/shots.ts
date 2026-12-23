@@ -1,35 +1,105 @@
-// Loadout Lane's screenshots: the level waiting, a few seconds of a run, and the end card.
+// Loadout Lane's screenshots. Headless Chromium draws WebGL slowly, so nothing here waits on a
+// clock on the wall: `film` steps the game's own, and each shot is a moment of the story.
 
-import { atLevel, endCard, phase, type Shot } from '../../../scripts/shots.ts'
+import type { Page } from 'playwright'
+
+import { atLevel, autoplay, endCard, phase, score, type Shot } from '../../../scripts/shots.ts'
+
+/** Shadows, the reaction shot and all: the art kit's budget (docs/art-kit.md). */
+const TRIANGLES = 300_000, DRAWS = 100
+
+/** Move the story on by this many seconds, or up to a beat of it, and draw. Says which beat it is
+ *  at (`data-beat`). */
+const film = (page: Page, seconds: number, until?: string): Promise<string> =>
+  page.evaluate((detail) => {
+    const stage = document.querySelector<HTMLElement>('.stage')!
+    stage.dispatchEvent(new CustomEvent('film', { detail }))
+    return stage.dataset.beat ?? ''
+  }, { seconds, until })
+
+/** Film until a beat of the story, at most `seconds` from now. */
+const until = async (page: Page, beat: string, seconds: number): Promise<string[]> =>
+  (await film(page, seconds, beat)) === beat ? [] : [`never got to "${beat}" in ${seconds} seconds of play`]
+
+async function open(page: Page, level = 1): Promise<void> {
+  await atLevel(page, 'loadout', level)
+  await page.waitForSelector('.stage[data-beat]')
+  await film(page, 0)
+}
+
+async function budget(page: Page): Promise<string[]> {
+  const cost = JSON.parse((await page.locator('.stage').getAttribute('data-cost')) ?? '{}') as { triangles: number; calls: number }
+  return cost.triangles <= TRIANGLES && cost.calls <= DRAWS ? [] : [`over the budget: ${cost.triangles} triangles, ${cost.calls} draws`]
+}
+
+/** Press in the middle and drag to a lane: 0.6 is the right one, at 0.42 of the stage's width a unit. */
+async function dragTo(page: Page, x: number): Promise<void> {
+  const box = (await page.locator('.stage').boundingBox())!, y = box.y + box.height * 0.75
+  await page.mouse.move(box.x + box.width / 2, y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * (0.5 + x * 0.42), y, { steps: 6 })
+}
 
 export const shots: Shot[] = [
   {
+    // The first second, before anyone touches it.
+    name: 'loadout-hook',
+    path: '/loadout',
+    play: async (page) => {
+      await open(page)
+      const beat = await film(page, 0.9)
+      return [...(beat === 'hook' ? [] : [`the hook is ${beat}`]), ...(await budget(page))]
+    },
+  },
+  {
+    // The hand, showing how, and losing its grip.
     name: 'loadout-ready',
     path: '/loadout',
     play: async (page) => {
-      await page.waitForSelector('.lo-canvas')
-      const phase = await page.locator('.stage').getAttribute('data-phase')
-      return phase === 'ready' ? [] : [`the run is ${phase} before anyone touched it`]
+      await open(page)
+      const problems = await until(page, 'demo', 4)
+      await film(page, 2.6)
+      const now = await phase(page)
+      if (now !== 'ready') problems.push(`the run is ${now} before anyone touched it`)
+      return [...problems, ...(await budget(page))]
     },
   },
   {
     name: 'loadout-run',
     path: '/loadout',
     play: async (page) => {
-      await page.waitForSelector('.lo-canvas')
-      const box = (await page.locator('.stage').boundingBox())!
-      const y = box.y + box.height * 0.75
-      await page.mouse.move(box.x + box.width / 2, y)
-      await page.mouse.down()
-      // Over to the right lane (x 0.6 at 0.42 of the stage's width a unit): the open one on level 1.
-      await page.mouse.move(box.x + box.width * (0.5 + 0.6 * 0.42), y, { steps: 8 })
-      await page.waitForTimeout(2600)
+      await open(page)
+      // The right lane is the open one on level 1, with a gun in it.
+      await dragTo(page, 0.6)
+      for (let t = 0; t < 8 && (await score(page)) === 0; t += 0.5) await film(page, 0.5)
+      await film(page, 0.3)
+      const problems = (await phase(page)) === 'running' ? [] : [`the run is ${await phase(page)} after a few seconds`]
+      if ((await score(page)) === 0) problems.push('nothing scored in a few seconds')
       await page.mouse.up()
-      const phase = await page.locator('.stage').getAttribute('data-phase')
-      const score = await page.locator('.gamebar .score').textContent()
-      const problems = phase === 'running' ? [] : [`the run is ${phase} after a few seconds`]
-      if (!score || score.trim() === '0') problems.push('nothing scored in a few seconds')
-      return problems
+      return [...problems, ...(await budget(page))]
+    },
+  },
+  {
+    name: 'loadout-upgrade',
+    path: '/loadout',
+    play: async (page) => {
+      await open(page)
+      await dragTo(page, 0.6)
+      const problems = await until(page, 'upgrade', 6)
+      await film(page, 0.45)
+      return [...problems, ...(await budget(page))]
+    },
+  },
+  {
+    // The bot plays the level through: the walls, the Duke, the dog.
+    name: 'loadout-win',
+    path: '/loadout',
+    play: async (page) => {
+      await open(page)
+      await autoplay(page)
+      const problems = [...(await until(page, 'ladder', 40)), ...(await budget(page)), ...(await until(page, 'reunion', 30))]
+      await film(page, 0.9)
+      return [...problems, ...(await budget(page))]
     },
   },
   {
@@ -37,13 +107,13 @@ export const shots: Shot[] = [
     path: '/loadout',
     play: async (page) => {
       // Level 4 standing still in the middle runs into a block after about 12 seconds.
-      await atLevel(page, 'loadout', 4)
-      await page.waitForSelector('.lo-canvas')
-      await page.locator('.stage').click()
-      const card = await endCard(page, 40000)
-      await page.waitForTimeout(500)
+      await open(page, 4)
+      await dragTo(page, 0)
+      const problems = await until(page, 'floor', 40)
+      await film(page, 4)
+      const card = await endCard(page)
       const now = await phase(page)
-      const problems = now === card ? [] : [`the end card says ${card} in phase ${now}`]
+      if (now !== card || card !== 'lost') problems.push(`the end card says ${card} in phase ${now}`)
       if (!(await page.locator('.end-btn').isVisible())) problems.push('the end card has no button')
       return problems
     },

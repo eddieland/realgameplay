@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { bot } from './bot.ts'
 import { BLOCK_W, EDGE, LANES, newRun, PLAYER_W, roadEnd, type Run, type RunEvent, start, STEP, step, WEAPONS } from './sim.ts'
 
 /** Play until the run ends or `seconds` pass, steering with `steer`. */
@@ -9,18 +10,6 @@ function play(run: Run, steer: (run: Run) => number, seconds = 120): RunEvent[] 
   const all: RunEvent[] = []
   for (let t = 0; t < seconds && run.phase === 'running'; t += STEP) all.push(...step(run, STEP, steer(run)))
   return all
-}
-
-/** A fair player: heads for the open lane of the next row, and for a gun when one is open. */
-function bot(run: Run): number {
-  if (run.z >= run.length) return 0
-  const ahead = run.blocks.filter((b) => b.ladder === undefined && b.hp > 0 && b.z > run.z + 0.2 && b.z < run.z + 14)
-  const nextZ = Math.min(...ahead.map((b) => b.z))
-  const blocked = (x: number) => ahead.some((b) => b.z < nextZ + 3 && Math.abs(b.x - x) < 0.1)
-  const open = LANES.filter((x) => !blocked(x))
-  const gun = run.guns.find((g) => !g.taken && g.z > run.z && g.z < run.z + 12 && open.includes(g.x as (typeof LANES)[number]))
-  if (gun) return gun.x
-  return open.sort((a, b) => Math.abs(a - run.x) - Math.abs(b - run.x))[0] ?? run.x
 }
 
 test('a level is the same every time', () => {

@@ -15,7 +15,7 @@ A first list, in launcher order. Each is a mechanic the ads share, made into its
 
 | Slug | Title | The mechanic | Status |
 | --- | --- | --- | --- |
-| `loadout` | Loadout Lane | A runner: shoot number blocks, pick up guns that upgrade as you shoot them. | Playable |
+| `loadout` | Loadout Lane | A runner: shoot number blocks, pick up guns that upgrade as you shoot them, get the dog back. | Playable, on the art kit |
 | `gates` | Gate Rush | Steer a crowd through add, multiply and subtract gates; crowd against crowd at the end. | Soon |
 | `pins` | Pin Panic | Pull pins in order so gold reaches the hero and lava does not. | Soon |
 | `tower` | Power Climb | A hero with a number takes on rooms with smaller numbers and grows. | Soon |
@@ -50,5 +50,8 @@ A first list, in launcher order. Each is a mechanic the ads share, made into its
 - The games should look like the ads they answer: glossy toy 3D with characters who act. `src/kit/` is
   the shared layer ([art-kit.md](art-kit.md)): Milo, Dumpling, Duke Grumbo and the Nappers, guns, blocks,
   numbers, effects, a camera and the town of Nod, sculpted in code at build time.
-- Next: Loadout Lane remade on it, then the other games. Still to add as they need them: more of the
+- Loadout Lane is the first game remade on it: the Duke runs ahead with Dumpling and drops the blocks,
+  Milo's face has a picture of its own (`loadout/reaction.ts`), and a win and a loss are scenes. The
+  `film` event on its stage steps the clock by hand, so its screenshots are of exact moments.
+- Next: the other games. Still to add as they need them: more of the
   cast, a second world, gates and gems.
