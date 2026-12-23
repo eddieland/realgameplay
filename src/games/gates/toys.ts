@@ -92,16 +92,16 @@ class Errands extends Crowd {
 const helpers = new Map<string, THREE.BufferGeometry>()
 export function errands(st: Stage, max: number): Crowd {
   if (!helpers.size) for (const [name, k, scared] of [['charge', 1, false], ['chargeFar', 0.55, false], ['flee', 1, true], ['fleeFar', 0.55, true]] as const) helpers.set(name, errand(k, scared))
-  return st.addCrowd(new Errands(Object.fromEntries(helpers), max, 24))
+  return st.addCrowd(new Errands(Object.fromEntries(helpers), max, 18))
 }
 
 /** The last one. Pink, dripping, with everything on it. `left` is how much of it there is. */
 export function donut(left = 1): THREE.Group {
   const R = 0.62, r = 0.32, arc = PI * 2 * left, list: THREE.BufferGeometry[] = []
   const dough = fade('#ffae4d', '#ffd98a', -1, 1), drip = (a: number) => 0.52 + 0.17 * Math.sin(a * 5) + 0.12 * Math.sin(a * 8 + 1)
-  list.push(part(new THREE.TorusGeometry(R, r, 16, 48, arc), dough, [0, 0, 0], 1, [0, 0, 0], VINYL))
+  list.push(part(new THREE.TorusGeometry(R, r, 12, 36, arc), dough, [0, 0, 0], 1, [0, 0, 0], VINYL))
   // The icing is the front of a slightly fatter donut, cut along the drips.
-  const ice = new THREE.TorusGeometry(R, r + 0.035, 20, 72, arc), P = ice.getAttribute('position')
+  const ice = new THREE.TorusGeometry(R, r + 0.035, 14, 64, arc), P = ice.getAttribute('position')
   for (let i = 0; i < P.count; i++) {
     p.fromBufferAttribute(P, i)
     const a = Math.atan2(p.y, p.x), cx = Math.cos(a) * R, cy = Math.sin(a) * R, out = Math.hypot(p.x, p.y) - R
@@ -139,7 +139,7 @@ function frame(side: Side): [THREE.BufferGeometry, THREE.BufferGeometry] {
   for (const s of [1, -1]) {
     // Barber poles: fat, striped, with a gold ball on.
     const x = s * (GATE - 0.12)
-    list.push(part(new THREE.CylinderGeometry(0.15, 0.17, TALL, 12, 26), (q, out) => void out.copy(((Math.atan2(q.z, q.x) / PI + q.y * 1.5 + 20) % 1) * 2 < 1 ? a : b), [x, TALL / 2, 0]))
+    list.push(part(new THREE.CylinderGeometry(0.15, 0.17, TALL, 16, 32), (q, out) => void out.copy(((Math.atan2(q.z, q.x) / PI + q.y * 1.5 + 20) % 1) * 2 < 1 ? a : b), [x, TALL / 2, 0]))
     list.push(part(new THREE.CylinderGeometry(0.3, 0.36, 0.16, 18), '#ffc21f', [x, 0.08, 0], 1, [0, 0, 0], GOLD))
     list.push(part(ball(0.75), '#ffc21f', [x, TALL + 0.16, 0], 0.25, [0, 0, 0], GOLD))
   }

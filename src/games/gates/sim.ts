@@ -81,7 +81,7 @@ export type RunEvent =
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 /** How wide a crowd this big stands: half of it. */
 export const radius = (n: number): number => Math.min(2.25, 0.28 + 0.2 * Math.sqrt(Math.max(0, n)))
-export const good = (g: Gate): boolean => g.op === '×' || g.value >= 0
+export const good = (g: Gate): boolean => g.op === '×' || g.value > 0
 
 /** The share of a round crowd at `x` that stands between `a` and `b`. */
 export function share(x: number, r: number, a: number, b: number): number {
