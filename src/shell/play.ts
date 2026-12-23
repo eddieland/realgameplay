@@ -2,12 +2,13 @@
 // loads its module; restart, sound, the help sheet, pausing when the tab hides, and leaving all
 // go through here, so a game only has to implement `MountGame`.
 
+import { CannotPlay } from './cannot.ts'
 import { esc, gameColors, html, must } from './dom.ts'
 import { makeEndCard } from './endcard.ts'
 import { makeHeader } from './header.ts'
 import { comingSoon } from './placeholder.ts'
 import { gameStore, sound } from './saved.ts'
-import type { GameContext, GameInfo, MountGame, RunningGame } from './types.ts'
+import type { GameContext, GameInfo, GameModule, MountGame, RunningGame } from './types.ts'
 
 export function openGame(root: HTMLElement, info: GameInfo, exit: () => void): () => void {
   const page = new AbortController()
@@ -115,7 +116,14 @@ export function openGame(root: HTMLElement, info: GameInfo, exit: () => void): (
         hide: () => void (signal.aborted || end.hide()),
       },
     }
-    running = mount(ctx)
+    try {
+      running = mount(ctx)
+    } catch (err) {
+      console.error(`Could not start ${info.slug}`, err)
+      stop()
+      note(err instanceof CannotPlay ? err.message : 'This game didn’t start.', start)
+      return
+    }
     if (pauses.size > 0) running.pause?.()
   }
 
@@ -139,15 +147,22 @@ export function openGame(root: HTMLElement, info: GameInfo, exit: () => void): (
     }
   }
 
+  /** Say what went wrong, on the stage, with a button to try again. */
+  function note(text: string, again: () => void) {
+    stage.innerHTML = `<p class="stage-note">${esc(text)} <button class="btn" data-retry>Try again</button></p>`
+    must(stage, '[data-retry]').addEventListener('click', again, { once: true })
+  }
+
   async function load() {
     stage.innerHTML = '<p class="stage-note">Loading…</p>'
     try {
-      mount = info.load ? (await info.load()).default : comingSoon
+      const game: GameModule = info.load ? await info.load() : { default: comingSoon }
+      await game.ready?.()
+      mount = game.default
     } catch (err) {
       if (page.signal.aborted) return
       console.warn(`Could not load ${info.slug}`, err)
-      stage.innerHTML = '<p class="stage-note">This game didn’t load. <button class="btn" data-retry>Try again</button></p>'
-      must(stage, '[data-retry]').addEventListener('click', () => void load(), { once: true })
+      note('This game didn’t load.', () => void load())
       return
     }
     if (!page.signal.aborted) start()

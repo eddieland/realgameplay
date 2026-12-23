@@ -1,0 +1,151 @@
+// Things a game puts in the lane: number blocks, the stand a gun waits on, and the ad's fake cursor.
+
+import * as THREE from 'three'
+
+import { spring } from '../games/juice.ts'
+import type { Bundle, Model } from './format.ts'
+import type { Fx } from './fx.ts'
+import type { Gun } from './guns.ts'
+import { keep, toyMaterial } from './material.ts'
+import { INK } from './surface.ts'
+import { Word } from './words.ts'
+
+let solid: THREE.Material | undefined
+const mesh = (g: THREE.BufferGeometry): THREE.Mesh => {
+  const m = new THREE.Mesh(g, (solid ??= keep(toyMaterial())))
+  m.castShadow = m.receiveShadow = true
+  return m
+}
+
+const BLOCKS = {
+  blue: { node: 'blockBlue', bits: ['#6fe9ff', '#1f7bff', '#ffffff'] },
+  red: { node: 'blockRed', bits: ['#ffb14a', '#ff3a4e', '#ffffff'] },
+  gold: { node: 'blockGold', bits: ['#fff27a', '#ff9d00', '#ff2f78'] },
+} as const
+export type BlockColor = keyof typeof BLOCKS
+
+/** A fat crate with its number on the front: about 2.2 wide, 1.7 tall, 1.2 deep, standing on y = 0. */
+export class NumberBlock {
+  readonly object = new THREE.Group()
+  readonly word: Word
+  private readonly color: BlockColor
+  private readonly squish = spring(0, 420, 13)
+  private readonly body: THREE.Group = new THREE.Group()
+  private n: number
+
+  constructor(props: Model, glyphs: Bundle, n: number, color: BlockColor = 'blue') {
+    this.n = n
+    this.color = color
+    this.word = new Word(glyphs, String(n), { size: 0.92, max: 5 })
+    this.word.object.position.set(0, 0.86, 0.72)
+    this.body.add(mesh(props[BLOCKS[color].node]!), this.word.object)
+    this.object.add(this.body)
+    this.fit()
+  }
+  get value(): number {
+    return this.n
+  }
+  set(n: number): void {
+    if (n === this.n) return
+    this.n = n
+    this.word.set(String(Math.max(0, Math.ceil(n))))
+    this.fit()
+  }
+  /** Take one: the block flinches. */
+  hit(k = 1): void {
+    this.squish.kick(-5 * k)
+  }
+  /** To bits, with a ring. Take it out of the stage afterwards. */
+  smash(fx: Fx): void {
+    const p = this.object.getWorldPosition(new THREE.Vector3())
+    fx.chunks([p.x, 0.9, p.z + 0.4], { color: BLOCKS[this.color].bits, count: 20, speed: 8, size: 0.24 })
+    fx.ring([p.x, 0.06, p.z], 2.6)
+    fx.impact([p.x, 0.95, p.z + 0.8], 0.9, BLOCKS[this.color].bits)
+  }
+  private fit(): void {
+    this.word.object.scale.setScalar(Math.min(1, 3 / Math.max(1, this.word.text.length)))
+  }
+  update(dt: number): void {
+    this.squish.update(dt)
+    const s = 1 + THREE.MathUtils.clamp(this.squish.value, -0.35, 0.35), w = 1 / Math.sqrt(s)
+    this.body.scale.set(w, s, w)
+    this.body.position.z = -Math.abs(this.squish.value) * 0.4
+    this.word.update(dt)
+  }
+  dispose(): void {
+    this.word.dispose()
+  }
+}
+
+/** A gun on its stand, turning in its own light: the thing to want. */
+export class Pedestal {
+  readonly object = new THREE.Group()
+  readonly gun: Gun
+  private t = 0
+  private readonly fx: Fx
+  constructor(props: Model, gun: Gun, fx: Fx) {
+    this.gun = gun
+    this.fx = fx
+    const stand = mesh(props.plinth!)
+    stand.scale.setScalar(0.8)
+    this.object.add(stand, gun.object)
+    gun.object.scale.multiplyScalar(1.35)
+  }
+  update(dt: number): void {
+    this.t += dt
+    const t = this.t, g = this.gun.object
+    g.position.set(0, 1.25 + 0.1 * Math.sin(t * 4), 0)
+    g.rotation.set(-0.3, Math.PI / 2 + 0.55 + Math.sin(t * 2.2) * 0.4, 0, 'YXZ')
+    const p = this.object.getWorldPosition(tmp)
+    this.fx.shade(p.x, p.z, 1.35)
+    this.fx.glow(p.x, 1.35, p.z - 0.7, 1.7, '#ffae2a', 0.16)
+    for (let i = 0; i < 6; i++) {
+      const a = i * 2.4 + t * 1.4
+      this.fx.star(p.x + Math.cos(a) * 1.1, 1.3 + Math.sin(a * 1.3) * 0.9, p.z + 0.5 * Math.sin(a), 0.04 + 0.09 * (0.5 + 0.5 * Math.sin(t * 9 + i * 1.7)), '#fff3a0')
+    }
+  }
+}
+
+/** The fat white glove that plays the ad for you, badly. It lives on the glass, over everything. */
+export class Cursor {
+  readonly object = new THREE.Group()
+  private readonly camera: THREE.PerspectiveCamera
+  private readonly at = new THREE.Vector2()
+  private readonly want = new THREE.Vector2()
+  private readonly down = spring(0, 300, 18)
+  private t = 0
+
+  constructor(props: Model, camera: THREE.PerspectiveCamera) {
+    this.camera = camera
+    const front = { depthTest: true, fog: false } as const
+    const hand = new THREE.Mesh(props.cursor!, toyMaterial(front, { key: 'cursor' }))
+    const ink = new THREE.Mesh(props.cursorInk!, new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide, fog: false }))
+    this.object.add(hand, ink)
+    this.object.visible = false
+    camera.add(this.object)
+  }
+  /** Glide to a place on the stage: -1..1 across, -1..1 up. The first call just appears there. */
+  to(x: number, y: number): void {
+    this.want.set(x, y)
+    if (!this.object.visible) this.at.copy(this.want)
+    this.object.visible = true
+  }
+  press(on: boolean): void {
+    this.down.target = on ? 1 : 0
+  }
+  hide(): void {
+    this.object.visible = false
+  }
+  update(dt: number): void {
+    this.t += dt
+    this.down.update(dt)
+    this.at.lerp(this.want, 1 - Math.exp(-dt * 9))
+    const k = this.down.value, h = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2), s = 0.46 * h * (1 - 0.12 * k)
+    const o = this.object
+    o.scale.setScalar(s)
+    o.rotation.set(-0.3 - k * 0.3, 0.25, 0.32 + 0.04 * Math.sin(this.t * 5), 'ZYX')
+    tmp.set(-0.075, 0.5, 0).multiplyScalar(s).applyEuler(o.rotation)
+    o.position.set(this.at.x * h * this.camera.aspect - tmp.x, this.at.y * h - tmp.y, -1 - tmp.z)
+  }
+}
+const tmp = new THREE.Vector3()

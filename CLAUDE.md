@@ -18,6 +18,7 @@ pnpm typecheck
 pnpm test         # node:test through tsx: every src/**/*.test.ts
 pnpm build
 pnpm capture      # after a build: screenshots of every shot, desktop and phone (`pnpm capture gates`: one game's)
+pnpm capture kit  # the art kit's gallery at phone size, with what each scene costs (no `pnpm build` needed)
 pnpm frames gates # after a build: a game at phone size, frame by frame, its own bot playing
 ```
 
@@ -30,8 +31,8 @@ name every dependency with an install script, allowed or not. Node 26 (`.nvmrc`)
   page without a reload. `vercel.json` sends every path to `index.html`.
 - **src/router.ts** - Paths to pages, and the slugs a game may not take.
 - **src/launcher/** - The launcher (`home.ts`): the hero and one card per game; the missing page.
-- **src/shell/** - Everything around a game. `types.ts` is the contract (`GameInfo`, `MountGame`,
-  `GameContext`); `play.ts` a game's page (header, stage, help sheet, restart, sound, pausing);
+- **src/shell/** - Everything around a game. `types.ts` is the contract (`GameInfo`, `GameModule`,
+  `MountGame`, `GameContext`); `play.ts` a game's page (header, stage, help sheet, restart, sound, pausing);
   `header.ts` the common header; `endcard.ts` the end card (`ctx.end`); `placeholder.ts` the page
   of a game that is not built yet; `saved.ts` the browser's storage.
 - **src/games/** - One folder per game, named by its slug: `info.ts` (a `GameInfo`, plain data)
@@ -39,10 +40,17 @@ name every dependency with an install script, allowed or not. Node 26 (`.nvmrc`)
   whatever else it needs. `registry.ts` lists them in launcher order. Shared by every game:
   `art.ts` (card pictures), `rng.ts` (seeded levels), `sfx.ts` (sounds), `flow.ts` (the level
   flow and the end card), `progress.ts` (the `level` and `best` saves), `juice.ts` (the feel).
+- **src/kit/** - The art kit: the cast, the crowd, guns, blocks, numbers, effects, light, camera and
+  a dressed world, in three.js, for any game (`index.ts` is the way in; `docs/art-kit.md` shows it).
+  Everything is modelled in code: `bake/` sculpts the shapes in Node when they are first needed
+  (`bake/plugin.ts`, cached in `node_modules/.cache/kit`), and the page only unpacks them. Never
+  import `bake/` from the page, or the kit from `info.ts` or the launcher.
+- **kit.html, src/kit/gallery/** - The kit's scenes, for development (`pnpm dev`, `/kit.html`) and
+  captures. Not part of the built site. `/kit.html?game` is the docs' example in the shell.
 - **scripts/capture.ts** - The only thing that looks at the page. Run it after any visual change
   and open the screenshots in `.captures/`. The site's shots are in it; a game's are in its own
   `shots.ts` (helpers: `scripts/shots.ts`). `scripts/frames.ts` films one game frame by frame.
-- **docs/** - How to add a game, the look, the roadmap. Keep them true when the code changes.
+- **docs/** - How to add a game, the art kit, the look, the roadmap. Keep them true when the code changes.
 
 ## Rules
 
@@ -56,4 +64,8 @@ name every dependency with an install script, allowed or not. Node 26 (`.nvmrc`)
 - **`types.ts` changes additively.** Every game depends on it.
 - **The launcher stays small.** A game's code and its dependencies load only from its `load`
   (`() => import('./game.ts')`), never from `info.ts`.
-- **Look:** `docs/look.md`. The launcher speaks in the ad voice; the header stays quiet.
+- **Look:** `docs/look.md`. The launcher speaks in the ad voice; the header stays quiet; a game looks
+  like the ad, and is held to the checklist there from phone captures.
+- **The kit's budget:** 300k triangles and 100 draw calls in a busy scene, shadows included
+  (`pnpm capture kit` fails over it). Its characters are the site's own; add to the cast in the kit,
+  not in a game.

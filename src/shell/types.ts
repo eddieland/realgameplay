@@ -19,7 +19,15 @@ export interface GameInfo {
   /** The card picture: SVG markup with viewBox 0 0 160 200 (see art.ts). The top 44 units sit under the caption. */
   art: string
   /** The game itself, loaded only when someone opens it. Absent until the game is built. */
-  load?: () => Promise<{ default: MountGame }>
+  load?: () => Promise<GameModule>
+}
+
+/** What a `game.ts` exports. */
+export interface GameModule {
+  default: MountGame
+  /** Fetch what the game needs before it can start; the shell shows Loading meanwhile, and calls it again
+   *  from "Try again". Not a top-level `await`: a module that failed once is never run again. */
+  ready?: () => Promise<unknown>
 }
 
 /** Start a game in `ctx.stage`. Called again (after `destroy`) on restart, unless the game has its own `restart`. */
