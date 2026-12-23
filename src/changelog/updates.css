@@ -32,6 +32,8 @@
   color: var(--yellow);
   transform: rotate(-3deg);
 }
+/* A phone on its side: one line of caption leaves room for the list. */
+@media (max-height: 420px) { .updates-card .caption { font-size: 26px; margin-bottom: 8px; } }
 .updates-list {
   align-self: stretch;
   flex: 1;

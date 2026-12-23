@@ -49,7 +49,7 @@ export function changesIn(log: string, overrides: Overrides): Change[] {
       const text = pr in overrides ? overrides[pr] : wordsOf(title)
       return text ? [{ at: new Date(at).toISOString(), text }] : []
     })
-    .sort((a, b) => (a.at < b.at ? 1 : -1))
+    .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
 }
 
 function readChanges(root: string): Change[] {
@@ -62,6 +62,8 @@ function readChanges(root: string): Change[] {
       // Never wait on a password prompt in a build.
       env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
     })
+  // Outside the try: a mistake in the file fails the build, and is not taken for a build without git.
+  const overrides = JSON.parse(readFileSync(join(root, 'src/changelog/overrides.json'), 'utf8')) as Overrides
   try {
     if (git(['rev-parse', '--is-shallow-repository']).trim() === 'true') {
       try {
@@ -71,7 +73,6 @@ function readChanges(root: string): Change[] {
         // Keep what the clone has.
       }
     }
-    const overrides = JSON.parse(readFileSync(join(root, 'src/changelog/overrides.json'), 'utf8')) as Overrides
     return changesIn(git(['log', '--no-merges', '--format=%cI%x1f%s']), overrides)
   } catch {
     return []

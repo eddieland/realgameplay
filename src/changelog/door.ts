@@ -10,8 +10,9 @@ declare const __NEWEST__: string
 export function addDoor(home: HTMLElement): void {
   const newest = __NEWEST__
   if (!newest) return
-  // A first visit has nothing to compare with, so nothing is new.
-  if (!news.seen) news.seen = newest
+  // A first visit has nothing to compare with, and a blocked storage remembers nothing: then nothing is new.
+  let seen = news.seen || newest
+  news.seen = seen
   const door = html<HTMLButtonElement>(`
     <button class="news" type="button" title="What’s new" aria-haspopup="dialog">
       <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
@@ -22,12 +23,17 @@ export function addDoor(home: HTMLElement): void {
       <span class="sr-only">What’s new<span class="news-fresh">, something since you last looked</span></span>
       <span class="news-dot" aria-hidden="true"></span>
     </button>`)
-  door.dataset.fresh = String(newest > news.seen)
+  door.dataset.fresh = String(newest > seen)
   door.addEventListener('click', async () => {
-    const { openUpdates } = await import('./updates.ts')
-    openUpdates(home, news.seen)
-    news.seen = newest
-    door.dataset.fresh = 'false'
+    const updates = await import('./updates.ts').catch(() => null)
+    // A tab left open while the site was built again has no card to load: the new page has one.
+    if (!updates) return location.reload()
+    // They may have gone into a game meanwhile.
+    if (!home.isConnected) return
+    updates.openUpdates(home, seen, (at) => {
+      seen = news.seen = at
+      door.dataset.fresh = 'false'
+    })
   })
   must(home, '.topbar .source').before(door)
 }

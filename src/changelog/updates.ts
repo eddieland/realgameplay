@@ -7,43 +7,50 @@ import { esc, html, must } from '../shell/dom.ts'
 import type { Change } from './plugin.ts'
 
 const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
+const oldDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 
 /** The list, by the visitor's own day. `seen` is when the newest change they have read was made. */
 function list(changes: Change[], seen: string): string {
   const days = new Map<string, Change[]>()
   for (const c of changes) {
-    const key = day.format(new Date(c.at))
+    const date = new Date(c.at)
+    const key = (date.getFullYear() === new Date().getFullYear() ? day : oldDay).format(date)
     days.set(key, [...(days.get(key) ?? []), c])
   }
   const item = (c: Change) => `<li>${c.at > seen ? '<b class="updates-new">New</b> ' : ''}${esc(c.text)}</li>`
   return [...days].map(([d, cs]) => `<h3>${esc(d)}</h3><ul>${cs.map(item).join('')}</ul>`).join('')
 }
 
-/** Open the card over the launcher. It leaves the page when it is closed. */
-export function openUpdates(home: HTMLElement, seen: string): void {
+/** Open the card over the launcher. It leaves the page when it is closed. `read` is told when the newest change
+ *  was made, once the words are there to read. */
+export function openUpdates(home: HTMLElement, seen: string, read: (newest: string) => void): void {
   if (home.querySelector('.updates')) return
   const card = html<HTMLDialogElement>(`
     <dialog class="updates" aria-labelledby="updates-title">
       <div class="updates-card">
         <h2 id="updates-title" class="caption">We actually updated it</h2>
-        <div class="updates-list" tabindex="0" role="region" aria-label="Changes" aria-live="polite"><p>Loading, for real…</p></div>
+        <div class="updates-list" tabindex="0" role="region" aria-label="Changes"><p role="status">Loading, for real…</p></div>
         <button class="btn" type="button" data-close>Wow. OK</button>
       </div>
     </dialog>`)
   const box = must(card, '.updates-list')
   const load = async () => {
     try {
-      const res = await fetch('/changelog.json')
-      box.innerHTML = list((await res.json()) as Change[], seen)
+      const changes = (await (await fetch('/changelog.json')).json()) as Change[]
+      box.innerHTML = list(changes, seen)
+      if (changes[0]) read(changes[0].at)
     } catch {
-      box.innerHTML = '<p>It didn’t load. The ads never mention that part. <button type="button" data-again>Try again</button></p>'
+      box.innerHTML = '<p role="status">It didn’t load. The ads never mention that part. <button type="button" data-again>Try again</button></p>'
     }
   }
   card.addEventListener('click', (e) => {
     const on = e.target as Element
     // A tap beside the card lands on the dialog itself.
     if (on === card || on.closest('[data-close]')) card.close()
-    else if (on.closest('[data-again]')) void load()
+    else if (on.closest('[data-again]')) {
+      box.focus()
+      void load()
+    }
   })
   card.addEventListener('close', () => card.remove())
   home.append(card)
