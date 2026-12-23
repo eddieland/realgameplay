@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- The art kit's gallery, for development and captures: `pnpm dev`, then /kit.html?scene=run.
+     Only index.html is built for the site, so this page is not in it. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Art kit</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #140f2b; }
+      #stage { position: relative; height: 100%; max-width: 60vh; margin: auto; }
+      nav { position: fixed; bottom: 8px; left: 8px; z-index: 2; font: 14px system-ui; }
+      nav a { color: #fff; margin-right: 8px; }
+    </style>
+  </head>
+  <body>
+    <div id="stage"></div>
+    <script type="module" src="/src/kit/gallery/main.ts"></script>
+  </body>
+</html>

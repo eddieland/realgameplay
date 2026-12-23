@@ -44,3 +44,11 @@ A first list, in launcher order. Each is a mechanic the ads share, made into its
   text, the canvas fit and the frame loop). More sounds in `sfx.ts`.
 - A game's screenshots live in its folder (`shots.ts`), and `pnpm frames <slug>` films a game
   frame by frame with its own bot playing.
+
+## The art kit
+
+- The games should look like the ads they answer: glossy toy 3D with characters who act. `src/kit/` is
+  the shared layer ([art-kit.md](art-kit.md)): Milo, Dumpling, Duke Grumbo and the Nappers, guns, blocks,
+  numbers, effects, a camera and the town of Nod, sculpted in code at build time.
+- Next: Loadout Lane remade on it, then the other games. Still to add as they need them: more of the
+  cast, a second world, gates and gems.

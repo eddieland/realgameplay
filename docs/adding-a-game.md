@@ -63,6 +63,9 @@ What a game gives back (`RunningGame`, all optional): `pause` and `resume` (the 
 help sheet opened), `restart` (otherwise the shell destroys the game and mounts it again), and
 `destroy`.
 
+The art kit (`src/kit/`, [art-kit.md](art-kit.md)) is where a game's look comes from: the cast, the
+stage, the effects. Start there; draw by hand only what truly looks better flat.
+
 Shared helpers in `src/games/`, for games that want them:
 
 - `rng.ts`: `rng(seed)`, a seeded random number generator, and `shuffle`. Build a level from its

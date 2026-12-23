@@ -1,0 +1,144 @@
+// The kit's rules: poses blend without a jump, a bake is the same every time and sane, the
+// quality only ever steps down.
+
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { inflateRawSync } from 'node:zlib'
+
+import type { BufferGeometry, Mesh } from 'three'
+
+import { ACTS, actOf, type ActName } from './acts.ts'
+import { Pet, Toy } from './actor.ts'
+import { ASSETS, bake } from './bake/bake.ts'
+import { hands } from './bake/hands.ts'
+import { make } from './bake/recipes.ts'
+import { CAST } from './cast.ts'
+import { FEEL } from './face.ts'
+import { pack, unpack, type Bundle } from './format.ts'
+import { mixPose, stand } from './pose.ts'
+import { Governor, STEPS } from './quality.ts'
+
+const root = join(import.meta.dirname, '..', '..')
+const dir = await bake(root)
+const open = (name: string): Bundle => unpack(inflateRawSync(readFileSync(join(dir, `${name}.bin`))))
+const tris = (g: BufferGeometry): number => g.index!.count / 3
+
+test('a blend starts and ends exactly on its poses', () => {
+  const a = stand({ lift: 0.3, l: { p: [1, 0, 0], shape: 'fist' } }), b = stand({ lean: 0.5, l: { p: [0, 1, 0], shape: 'open' } })
+  assert.deepEqual(mixPose(a, b, 0).l.p, a.l.p)
+  assert.deepEqual(mixPose(a, b, 1), b)
+  const mid = mixPose(a, b, 0.5)
+  assert.ok(Math.abs(mid.lift - 0.15) < 1e-9 && Math.abs(mid.lean - 0.25) < 1e-9)
+})
+
+test('every act gives a finite pose at any time, for people and pets', () => {
+  const finite = (x: unknown): boolean => (typeof x === 'number' ? Number.isFinite(x) : typeof x !== 'object' || x === null || Object.values(x).every(finite))
+  for (const name of Object.keys(ACTS) as ActName[]) for (const pet of [false, true]) for (const t of [0, 0.01, 0.4, 1, 7.3, 600]) assert.ok(finite(actOf(name, pet).at(t)), `${name} at ${t}`)
+})
+
+test('going from any act to any other, nobody jumps', () => {
+  const hand = open('hands').nodes
+  const milo = new Toy(CAST.milo, open('milo'), hand)
+  const at = (): number[] => {
+    let p: ArrayLike<number> = []
+    milo.object.traverse((o) => {
+      if (o.name === 'limbs') p = (o as Mesh).geometry.getAttribute('position').array
+    })
+    assert.equal(p.length, 18 * 12 * 4 * 3)
+    // The middle of each ring: a ring may turn on its axis, which nobody sees.
+    const out: number[] = []
+    for (let i = 0; i < p.length; i += 36) for (let c = 0; c < 3; c++) out.push(Array.from({ length: 12 }, (_, j) => p[i + j * 3 + c]!).reduce((n, x) => n + x, 0) / 12)
+    return out
+  }
+  for (const [a, b] of [['run', 'cheer'], ['cheer', 'cry'], ['flee', 'fall'], ['fall', 'idle'], ['crawl', 'run']] as const) {
+    milo.play(a)
+    for (let i = 0; i < 40; i++) milo.update(1 / 60)
+    const before = at()
+    milo.play(b)
+    milo.update(1 / 240)
+    const after = at()
+    const jump = Math.max(...before.map((x, i) => Math.abs(x - after[i]!)))
+    assert.ok(jump < 0.06, `${a} to ${b} jumped ${jump.toFixed(2)}`)
+    assert.ok(after.every(Number.isFinite))
+  }
+})
+
+test('a one-shot goes back to what loops, and a fall stays down', () => {
+  const pup = new Pet(CAST.dumpling, open('dumpling'))
+  pup.play('run').play('jump')
+  for (let i = 0; i < 200; i++) pup.update(1 / 60)
+  assert.equal(pup.playing, 'run')
+  pup.play('fall')
+  for (let i = 0; i < 200; i++) pup.update(1 / 60)
+  assert.equal(pup.playing, 'fall')
+})
+
+test('every feeling is a face of its own', () => {
+  const seen = new Set(Object.values(FEEL).map((e) => JSON.stringify(e)))
+  assert.equal(seen.size, Object.keys(FEEL).length)
+})
+
+test('packing keeps a model', () => {
+  const { nodes, grids } = hands()
+  const back = unpack(pack(nodes, grids))
+  for (const [name, g] of Object.entries(nodes)) {
+    const p = g.getAttribute('position'), q = back.nodes[name]!.getAttribute('position')
+    assert.deepEqual([...back.nodes[name]!.index!.array], [...g.index!.array])
+    for (let i = 0; i < p.array.length; i++) assert.ok(Math.abs(p.array[i]! - q.array[i]!) < 1e-3)
+  }
+})
+
+test('a bake is the same bytes every time', () => {
+  for (const name of ['hands', 'guns'] as const) assert.ok(Buffer.from(make(name)).equals(readFileSync(join(dir, `${name}.bin`))), name)
+})
+
+/** Edges that do not have a triangle on both sides, after joining vertices that share a place. */
+function openEdges(g: BufferGeometry): number {
+  const p = g.getAttribute('position'), id = new Map<string, number>(), I = g.index!.array
+  const at = Array.from({ length: p.count }, (_, i) => {
+    const k = `${p.getX(i)},${p.getY(i)},${p.getZ(i)}`
+    if (!id.has(k)) id.set(k, id.size)
+    return id.get(k)!
+  })
+  const edges = new Map<string, number>()
+  for (let i = 0; i < I.length; i += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]] as const) {
+    const u = at[I[i + a]!]!, v = at[I[i + b]!]!
+    if (u === v) continue
+    edges.set(u < v ? `${u},${v}` : `${v},${u}`, (edges.get(u < v ? `${u},${v}` : `${v},${u}`) ?? 0) + (u < v ? 1 : -1))
+  }
+  return [...edges.values()].filter((n) => n !== 0).length
+}
+
+test('the models are sane: closed where they are sculpted, and within their triangles', () => {
+  const most: Record<string, number> = { milo: 18000, grumbo: 21000, dumpling: 7000, nappers: 4600, hands: 4000, words: 26 * 900, guns: 12500, props: 14000, nod: 36000 }
+  for (const name of ASSETS) {
+    const { nodes } = open(name)
+    const sum = Object.values(nodes).reduce((n, g) => n + tris(g), 0)
+    assert.ok(sum <= most[name]!, `${name} has ${sum} triangles`)
+    for (const [n, g] of Object.entries(nodes)) {
+      const v = g.getAttribute('position').count
+      assert.ok(tris(g) > 0 && v > 0 && g.index!.array.every((i) => i < v), `${name}/${n}`)
+    }
+  }
+  for (const [name, node] of [['milo', 'head'], ['grumbo', 'head'], ['dumpling', 'head'], ['hands', 'open'], ['hands', 'fist']] as const) assert.equal(openEdges(open(name).nodes[node]!), 0, `${name}/${node} has a hole`)
+})
+
+test('quality steps down when frames are slow, never up, and forgives a stall', () => {
+  const run = (g: Governor, ms: number, n: number): void => {
+    for (let i = 0; i < n; i++) g.frame(ms)
+  }
+  const good = new Governor()
+  run(good, 16.7, 1000)
+  assert.equal(good.step, 0)
+  for (let i = 0; i < 20; i++) good.frame(900)
+  assert.equal(good.step, 0)
+  const slow = new Governor()
+  run(slow, 26, 100)
+  assert.equal(slow.step, 1)
+  run(slow, 26, 2000)
+  assert.equal(slow.step, STEPS.length - 1)
+  run(slow, 8, 2000)
+  assert.equal(slow.step, STEPS.length - 1)
+})

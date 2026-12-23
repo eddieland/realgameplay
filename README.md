@@ -33,5 +33,6 @@ pnpm capture      # after a build: screenshots in .captures/, fails on errors or
 ## Docs
 
 - [Adding a game](docs/adding-a-game.md): the folder, the contract, the checklist.
+- [The art kit](docs/art-kit.md): the cast, the stage and the effects every game draws with.
 - [The look](docs/look.md): the launcher, the header, and what every game shares.
 - [Roadmap](docs/roadmap.md): the games planned, and what the shell needs next.

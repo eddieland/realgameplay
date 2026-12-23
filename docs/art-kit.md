@@ -1,0 +1,92 @@
+# The art kit
+
+`src/kit/` is the toy box every game draws from: characters who act, a mob, guns, number blocks,
+fat numbers, effects, light, a camera and a town, all original and all modelled in code. A game
+brings the rules. See it with `pnpm dev` at `/kit.html`; copy from `src/kit/gallery/scenes.ts`.
+
+## Start
+
+```ts
+import type { MountGame } from '../../shell/types.ts'
+import { loadKit, SHOTS } from '../../kit/index.ts'
+
+// At the top of game.ts, so the shell shows Loading (or its error) meanwhile.
+const kit = await loadKit({ cast: ['milo', 'grumbo', 'dumpling'], crowd: true, worlds: ['nod'] })
+
+const mount: MountGame = (ctx) => {
+  const stage = kit.stage(ctx) // fills ctx.stage, resizes with it, gone with ctx.signal
+  const milo = kit.actor(stage, 'milo').arm(kit.gun('popgun')).play('run')
+  milo.object.rotation.y = Math.PI // actors face the viewer; turn him down the lane
+  stage.rig.cut(SHOTS.run)
+  stage.caption('HE STOLE <b>DUMPLING!</b>')
+  return stage.play((dt) => {
+    milo.object.position.z -= 7 * dt // the lane runs to -z, without end
+    stage.rig.anchor.copy(milo.object.position)
+  }) // pause, resume and destroy, for the shell
+}
+export default mount
+```
+
+A unit is about a metre: Milo is a unit and a half tall, the lane is seven wide, its top is y = 0.
+
+## The cast
+
+| Name | Who |
+| --- | --- |
+| `milo` | Milo, the hero: courier satchel, a wave of blue hair, never quite the right gun. |
+| `dumpling` | Dumpling, his pup, a steamed bun with ears. What everyone wants. |
+| `grumbo` | Duke Grumbo, who takes things: quilted robe, sleep mask, tusks. Twice Milo's size. |
+| the crowd | The Nappers, the Duke's jam-filled mob in nightcaps. |
+
+- `play(act, { fade, speed, from })`: idle, walk, run, flee, jump, cheer, laugh, loom, hit, fall,
+  crawl, cry, point, thumbs, shoot. Acts blend. One-shots return to the last act that loops; `fall`
+  stays down.
+- `feel(name, changes?)`: calm, joy, want, panic, scream, smug, heartbreak, rage, grit, evil, dizzy.
+  Worn over the act's own face until the next `play`.
+- `look(object | point | null)`, `bump(k)` (squash), `headAt()`.
+- People: `arm(gun)`, `shoot()` (recoil; returns the muzzle), `hold(what)` (carried on a raised hand:
+  `duke.hold(pup.object)`).
+- `actor.object` is a plain three.js object: move, turn and scale it.
+
+## The mob
+
+`const mob = kit.crowd(stage, 200)`, then `mob.mob(40, z, 6)` or `mob.add(x, z)`. Each is a `Body` with
+`x, z, yaw, mood` that the game moves. `mob.launch(body)` sends it flying to land as jam,
+`mob.splat(body, stage.fx)` does it now, `mob.hit(body)` flattens it for a moment. The nearest have
+faces; the rest are cheap.
+
+## Things
+
+- `kit.gun('popgun' | 'fizzer' | 'gobstopper')`, from sad to glorious; `kit.pedestal(stage, gun, x, z)`
+  is one to want.
+- `kit.block(stage, 50, x, z, 'blue')`: `set(n)`, `hit()`, `smash(stage.fx)` and then `stage.remove(block)`.
+- `kit.word(stage, '+60', { size, color })`: `set(text)` bounces; `face(camera)`. Digits and `+-×÷=%!?.,$KMBXHP`.
+- `kit.cursor(stage)`: `to(x, y)` in -1..1 of the stage, `press(on)`, `hide()`.
+
+## Drama
+
+- `stage.caption(html)`, `slow(pace, seconds)`, `flash()`, `lines(k, seconds)`, `vignette(k)`, and
+  `script([[0, …], [0.8, …]])` for beats in story time.
+- `stage.rig`: `cut(shot)`, `move(shot, seconds)` for a push-in, `orbit(rate)`, `shake(k)`, `punch()`.
+  A shot is measured from `rig.anchor`; `SHOTS` has run, face, hero, floor and boss.
+- `stage.fx`: `burst`, `chunks`, `coins(at, n, to?)`, `rain`, `tears`, `splat`, `ring`, `muzzle`,
+  `impact`; and, called each frame, `ball`, `star`, `glow`, `shade`.
+- `dt` is story time, already slowed. The camera runs in real time.
+
+## What it costs
+
+Shapes are baked in Node the first time a build or `pnpm dev` needs them (about 6 s on four cores),
+into `node_modules/.cache/kit`, by a hash of their sources; the same code always gives the same bytes.
+Nothing baked is committed. The three characters, mob, guns, props, letters and the town are about
+670 KB to download, and three.js with the kit about 160 KB gzipped, only with a game that asks.
+
+A busy scene must stay under 300k triangles and 100 draws, shadows included: `stage.cost` says, and
+`pnpm capture kit` checks. Milo costs about 40k with his shadow, the Duke 45k, the town up to 60k, a
+Napper 1.9k near and 0.3k far. When frames run slow the stage lowers its resolution and shadows by itself,
+and never raises them again; `?quality=0` in the address holds it at its best.
+
+## Adding to it
+
+Sculpt in `bake/` (`sdf.ts` for soft shapes, `geo.ts` for lathes and boxes), `thin` it to what it
+needs, name it in `bake/recipes.ts` and `bake/bake.ts`. Files in `bake/` run under plain `node`: types
+that erase, imports with `.ts`. Give it a scene in the gallery and look at the capture.

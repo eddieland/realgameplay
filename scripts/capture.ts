@@ -1,6 +1,7 @@
 // `pnpm capture [name]`: after `pnpm build`, serve dist/, open each shot in headless Chromium,
 // write screenshots to .captures/, and fail on a console error, an exception, or a page that
 // did not draw what it should. `name` is a shot, or a prefix of some (`pnpm capture gates`).
+// `pnpm capture kit [scene]` shoots the art kit's gallery instead (kit.ts).
 // The site's own shots are here; a game's are in `src/games/<slug>/shots.ts`.
 
 import { existsSync, mkdirSync, readdirSync } from 'node:fs'
@@ -9,6 +10,7 @@ import { pathToFileURL } from 'node:url'
 
 import { chromium } from 'playwright'
 
+import { captureKit } from './kit.ts'
 import { serve } from './serve.ts'
 import type { Shot } from './shots.ts'
 
@@ -108,6 +110,7 @@ async function gameShots(): Promise<Shot[]> {
 }
 
 async function main(): Promise<void> {
+  if (process.argv[2] === 'kit') return report(await captureKit(ROOT, OUT, process.argv[3]))
   if (!existsSync(join(DIST, 'index.html'))) throw new Error('Run `pnpm build` first.')
   mkdirSync(OUT, { recursive: true })
   const only = process.argv[2]
@@ -151,10 +154,13 @@ async function main(): Promise<void> {
     await browser.close()
     close()
   }
-  if (failures.length) {
-    console.error(failures.join('\n'))
-    process.exit(1)
-  }
+  report(failures)
+}
+
+function report(failures: string[]): void {
+  if (failures.length === 0) return
+  console.error(failures.join('\n'))
+  process.exit(1)
 }
 
 await main()
