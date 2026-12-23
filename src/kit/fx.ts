@@ -43,16 +43,21 @@ export class Pool {
   }
 }
 
-function dot(stops: [number, number][], rgb = '255,255,255'): THREE.Texture {
-  const k = document.createElement('canvas')
-  k.width = k.height = 128
-  const x = k.getContext('2d')!
-  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64)
-  for (const [at, a] of stops) g.addColorStop(at, `rgba(${rgb},${a})`)
-  x.fillStyle = g
-  x.fillRect(0, 0, 128, 128)
-  const t = new THREE.CanvasTexture(k)
+/** A soft round spot: how solid it is at each distance from the middle (0 to 1). Its pixels are ours, not a
+ *  2D canvas's: a phone that resets its graphics wipes those too, and three would upload the blank. */
+export function dot(stops: [number, number][], rgb: V3 = [255, 255, 255]): THREE.DataTexture {
+  const n = 128, data = new Uint8Array(n * n * 4)
+  for (let i = 0; i < n * n; i++) {
+    const d = Math.min(1, Math.hypot((i % n) + 0.5 - n / 2, Math.floor(i / n) + 0.5 - n / 2) / (n / 2))
+    const at = stops.findIndex(([x]) => x >= d), [x1, a1] = stops[at < 0 ? stops.length - 1 : at]!, [x0, a0] = stops[at > 0 ? at - 1 : 0]!
+    data.set([...rgb, 255 * (at > 0 ? a0 + ((a1 - a0) * (d - x0)) / (x1 - x0) : a1)], i * 4)
+  }
+  const t = new THREE.DataTexture(data, n, n)
   t.colorSpace = THREE.SRGBColorSpace
+  t.magFilter = THREE.LinearFilter
+  t.minFilter = THREE.LinearMipmapLinearFilter
+  t.generateMipmaps = true
+  t.needsUpdate = true
   return t
 }
 
@@ -118,7 +123,7 @@ export class Fx {
       splatA: new Pool(props.splatA!, toy, 30),
       splatB: new Pool(props.splatB!, toy, 30),
       glows: new Pool(new THREE.PlaneGeometry(2, 2), flat(dot([[0, 1], [0.25, 0.55], [1, 0]]), THREE.AdditiveBlending), 24),
-      shades: new Pool(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), flat(dot([[0, 0.85], [0.42, 0.62], [0.75, 0.2], [1, 0]], '46,8,110'), THREE.NormalBlending), 260),
+      shades: new Pool(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), flat(dot([[0, 0.85], [0.42, 0.62], [0.75, 0.2], [1, 0]], [46, 8, 110]), THREE.NormalBlending), 260),
       rings: new Pool(new THREE.PlaneGeometry(2, 2), flat(dot([[0, 0], [0.7, 0], [0.86, 0.8], [0.92, 0.8], [1, 0]]), THREE.AdditiveBlending), 14),
     }
     this.object.add(...Object.values(this.pools).map((x) => x.mesh))

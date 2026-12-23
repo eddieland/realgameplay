@@ -53,7 +53,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
   let pack: Body[] = [], foes: Body[] = []
   let gates = new Map<number, GateToy>(), rollers = new Map<number, Roller>(), mobs = new Map<number, { bodies: Body[]; word: Word; z: number }>()
   let beat: Beat = 'hook'
-  let t = 0, hush = 0, cx = 0, ride = 0, dukeZ = -LEAD, dukeX = 0, puff = 0, sulk = 0
+  let t = 0, hush = 0, cx = 0, ride = 0, dukeZ = -LEAD, dukeX = 0, puff = 0, sulk = 0, drop = 0
   let mood: 'fear' | 'joy' | 'calm' | '' = ''
   let hold = 0, count = 0, downed = 0
   let clash0 = 1, pack0 = 1, foe0 = 1
@@ -718,12 +718,16 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     if (fight) keepIn(theirs.object, theirs.text.length, 0.8, 0.03, 0.9)
     // As he gets near it would leave the picture, first digit first.
     else if (beat !== 'hook') {
-      // Where there is too little room beside his face, it moves down over his chest and stays readable.
+      // Once he stands there is soon too little room beside his face: it moves down over his chest, and
+      // as much nearer as it gets smaller, in front of his fist.
       const wide = 2 * theirs.text.length * 1.15 * 0.45, face = across(dukeX - 1.35, 4.3, dukeZ + 2)
       const all = wide * (across(dukeX + 1, 4.3, dukeZ + 2) - across(dukeX, 4.3, dukeZ + 2))
-      const room = (face + 0.94) / all
-      theirs.object.position.y = lerp(4.3, 2.6, ease.inOutCubic(clamp((0.8 - room) / 0.25, 0, 1)))
+      const tight = dukeZ === end ? clamp((0.8 - (face + 0.94) / all) / 0.25, 0, 1) : 0
+      drop = cut ? tight : damp(drop, tight, 12, dt)
+      theirs.object.position.y = lerp(4.3, 2.6, drop)
       keepIn(theirs.object, theirs.text.length, 1.15, -0.94, Math.max(face, -0.94 + 0.7 * all))
+      theirs.object.position.lerp(rig.camera.position, 0.25 * drop)
+      theirs.object.scale.multiplyScalar(1 - 0.25 * drop)
     }
     theirs.face(rig.camera)
   }
