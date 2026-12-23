@@ -3,6 +3,7 @@
 
 import * as THREE from 'three'
 
+import { calm } from '../games/juice.ts'
 import type { Model } from './format.ts'
 import { toyMaterial } from './material.ts'
 
@@ -20,13 +21,18 @@ export const LOOKS: Record<WorldName, Look> = {
 export class Snowfall {
   readonly object: THREE.InstancedMesh
   private t = 0
-  constructor(n = 130) {
+  private readonly most: number
+  constructor(n = 132) {
+    this.most = n
     const g = new THREE.IcosahedronGeometry(1, 1)
     this.object = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false }), n)
     this.object.frustumCulled = false
   }
   update(dt: number, at: THREE.Vector3): void {
-    this.t += dt
+    // With reduced motion a few flakes, hanging in the air.
+    const still = calm()
+    this.object.count = still ? this.most / 4 : this.most
+    if (!still) this.t += dt
     const wrap = (v: number, size: number): number => ((v % size) + size) % size
     for (let i = 0; i < this.object.count; i++) {
       const a = i * 2.399, w = 14, d = 20, r = 0.028 + 0.03 * ((i * 7) % 5) / 4

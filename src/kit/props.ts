@@ -125,7 +125,6 @@ export class Hand {
   private readonly v = new THREE.Vector3()
   private readonly spin = new THREE.Vector3()
   private flying = false
-  private t = 0
   constructor(props: Model) {
     const glove = mesh(props.hand!)
     const ink = new THREE.Mesh(props.handInk!, new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide, fog: false }))
@@ -133,6 +132,14 @@ export class Hand {
     this.body.position.set(0.075, -0.508, 0)
     this.object.add(this.body)
     this.object.scale.setScalar(5)
+  }
+  /** A finger in somebody's cheek, whichever way they face. Every frame, and it goes where they go. */
+  poke(who: { headAt(out?: THREE.Vector3): THREE.Vector3 }, size = 2.3): this {
+    who.headAt(tmp)
+    this.object.position.set(tmp.x + 0.36, tmp.y - 0.12, tmp.z + 0.3)
+    this.object.rotation.set(-0.25, -0.2, 0.5)
+    this.object.scale.setScalar(size)
+    return this
   }
   /** Lean on whatever is under the finger. */
   press(on: boolean): this {
@@ -144,18 +151,23 @@ export class Hand {
     this.v.set(x, y, z)
     this.spin.set(3, 2, x > 0 ? -7 : 7)
     this.flying = true
+    this.press(false)
     return this
   }
-  /** On its back in the road, beaten. The place is the middle of it. */
+  /** On its back in the road, beaten, tipped a little towards us. The place is the middle of it; scale it first. */
   lie(x: number, z: number, turn = 0.5): this {
-    const s = this.object.scale.x
+    const o = this.object
     this.flying = false
-    this.object.visible = true
-    this.object.rotation.set(-Math.PI / 2 + 0.16, 0, turn, 'XYZ')
-    this.object.position.set(x - Math.sin(turn) * 0.25 * s, 0.1 * s, z - Math.cos(turn) * 0.25 * s)
+    this.press(false)
+    o.visible = true
+    o.rotation.set(-Math.PI / 2 + 0.5, 0, turn)
+    o.position.set(0, 0, 0)
+    o.updateWorldMatrix(true, true)
+    const box = new THREE.Box3().setFromObject(this.body, true), mid = box.getCenter(tmp)
+    o.position.set(x - mid.x, -box.min.y, z - mid.z)
     return this
   }
-  /** Back in the picture, standing up. */
+  /** Upright again and to be seen, wherever it was: put it somewhere, or `poke` someone. */
   stand(): this {
     this.flying = false
     this.object.visible = true
@@ -168,7 +180,6 @@ export class Hand {
     return this
   }
   update(dt: number): void {
-    this.t += dt
     this.down.update(dt)
     this.body.scale.set(1 + 0.05 * this.down.value, 1 - 0.07 * this.down.value, 1)
     if (!this.flying) return

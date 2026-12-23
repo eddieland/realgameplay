@@ -33,6 +33,8 @@ An ad on screen wears its badge, `AD`, with a countdown that never gets to zero.
 4. **You lose: the ad goes the way ads go.** The Duke enjoys it, and the Hand comes back for Milo.
    The card says so, tells you one useful thing, and offers another go.
 
+The kit has all of it (docs/art-kit.md); docs/roadmap.md says which games tell it so far.
+
 ## The nine ads
 
 | Game | His problem | The ad | What the Hand does |

@@ -71,8 +71,8 @@ faces; the rest are cheap.
 - `kit.block(stage, 50, x, z, 'blue')`: `set(n)`, `paint('red')`, `hit()`, `smash(stage.fx)` and then `stage.remove(block)`.
 - `kit.word(stage, '+60', { size, color })`: `set(text)` bounces; `face(camera)`. Digits and `+-×÷=%!?.,$KMBXHP`.
 - `kit.hand(stage)`: the Hand, in the world, a cursor as big as a car. `object` is the tip of its finger:
-  place, turn and scale it. `press(on)`, `knock(x, y, z)` (it goes spinning off), `lie(x, z)` (flat on its
-  back, beaten), `stand()`, `hide()`.
+  place, turn and scale it, or `poke(milo)` each frame. `press(on)`, `knock(x, y, z)` (it goes spinning off), `lie(x, z)` (flat on its
+  back, beaten), `stand()` (upright again: then place it), `hide()`.
 - `kit.cursor(stage)`: the same glove small, on the glass: `to(x, y)` in -1..1 of the stage, `press(on)`, `hide()`.
 - `kit.house(bitten?)`: Milo's house, to carry off (`duke.hold(house)`), with a bite out of it if you like.
 
@@ -107,10 +107,10 @@ and haze). Pick it by the human problem of the ad, not for the scenery.
 Shapes are baked in Node the first time a build or `pnpm dev` needs them (about 6 s on four cores),
 into `node_modules/.cache/kit`, by a hash of their sources; the same code always gives the same bytes.
 Nothing baked is committed. The three characters, mob, guns, props, letters and one set are about
-670 KB to download, and three.js with the kit about 160 KB gzipped, only with a game that asks.
+750 KB to download, and three.js with the kit about 160 KB gzipped, only with a game that asks.
 
 A busy scene must stay under 300k triangles and 100 draws, shadows included: `stage.cost` says, and
-`pnpm capture kit` checks. Milo costs about 40k with his shadow, the Duke 45k, a set up to 60k, a
+`pnpm capture kit` checks. Milo costs about 40k with his shadow, the Duke 45k, a set up to 75k, a
 Napper 2.5k near and 0.3k far. When frames run slow the stage lowers its resolution and shadows by
 itself, and the next run starts from there. It raises them again only where lowering them made nothing
 quicker, as when a phone saving power draws 30 frames a second. `?quality=0` in the address holds it at

@@ -32,7 +32,7 @@ export async function captureKit(root: string, out: string, only?: string): Prom
       const size = await page.evaluate(() => window.kit!.size)
       if (size) await page.setViewportSize({ width: size[0], height: size[1] })
       const cost = await page.evaluate(() => ({ ...window.kit!.moment(), loaded: window.kit!.loaded, opened: window.kit!.opened, sheet: window.kit!.sheet, scenes: window.kit!.scenes }))
-      if (!only && i === 0) scenes = cost.scenes
+      if (!only && i === 0) scenes = [scene, ...cost.scenes.filter((s) => s !== scene)]
       if (!cost.sheet && (cost.triangles > BUDGET.triangles || cost.calls > BUDGET.calls)) problems.push('over the budget')
       problems.push(...cost.wrong)
       const png = await page.screenshot({ path: join(out, `${name}.png`), animations: 'disabled' })

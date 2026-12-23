@@ -119,7 +119,7 @@ const paper = (w: number, h: number, d: number): Geo => rbox(w, h, d, Math.min(0
 }, VINYL, 6)
 
 /** One seen from the road: a page, a red bar, two lines and a total. Whole shapes, so that thinning cannot smear them. */
-const page = (w: number, h: number): Geo => merge(...([[0, 0, 0, w, h, 0.04, '#ffffff'], [0, 0.36, 0.022, w, h * 0.28, 0.02, '#ff2f4e'], [-0.08, 0.06, 0.022, w * 0.66, h * 0.07, 0.02, '#8a94d8'], [-0.08, -0.1, 0.022, w * 0.66, h * 0.07, 0.02, '#8a94d8'], [0.16, -0.31, 0.022, w * 0.5, h * 0.15, 0.02, '#1b1038']] as const).map(([x, y, z, a, b, c, color]) => skin(new THREE.BoxGeometry(a, b, c).translate(x * w, y * h, z), color, VINYL)))
+const page = (w: number, h: number): Geo => merge(skin(new THREE.BoxGeometry(w, h, 0.04), '#ffffff', VINYL), ...([[0, 0.36, 1, 0.28, '#ff2f4e'], [-0.08, 0.06, 0.66, 0.07, '#8a94d8'], [-0.08, -0.1, 0.66, 0.07, '#8a94d8'], [0.16, -0.31, 0.5, 0.15, '#1b1038']] as const).map(([x, y, a, b, color]) => skin(new THREE.PlaneGeometry(a * w, b * h).translate(x * w, y * h, 0.032), color, VINYL)))
 
 function streetLamp(): Geo {
   return merge(
@@ -293,9 +293,9 @@ function stretch(o: Theme): { street: Geo; treats: Geo } {
     // High enough that it never hangs across a face at the end of the lane.
     const sag = (u: number): V3 => [(u - 0.5) * 13, 8.9 - 0.9 * sin(u * PI), z]
     parts.push(sweep([0, 0.25, 0.5, 0.75, 1].map(sag), () => 0.045, '#fff', VINYL, 12, 5))
-    for (let i = 1; i < 12; i++) parts.push(put(thin(o.hung(i), 60, 0.03), { p: sag(i / 12) }))
+    for (let i = 1; i < 12; i++) treats.push(put(thin(o.hung(i), 60, 0.03), { p: sag(i / 12) }))
   }
-  return { street: merge(...parts), treats: thin(merge(...treats), 7000, 0.02) }
+  return { street: merge(...parts), treats: thin(merge(...treats), 6000, 0.02) }
 }
 
 /** Too small to be thinned. */
@@ -307,6 +307,6 @@ function litter(o: Theme): Geo {
 const world = (theme: () => Theme) => (): Bundle => {
   const o = theme(), { street, treats } = stretch(o)
   // The backdrop is laid out around a camera at the origin looking along -z.
-  return { nodes: { near: thin(merge(thin(street, 10500, 0.3), treats, litter(o))), far: thin(merge(street, treats), 5000, 0.9), back: thin(merge(...o.back()), 7000, 0.9) }, grids: {} }
+  return { nodes: { near: thin(merge(thin(street, 8400, 0.3), treats, litter(o))), far: thin(merge(street, treats), 5000, 0.9), back: thin(merge(...o.back()), 7000, 0.9) }, grids: {} }
 }
 export const billsStreet = world(bills), snowStreet = world(snow)

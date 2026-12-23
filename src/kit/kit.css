@@ -31,6 +31,8 @@
 .kit-caption b.good { color: #6dff7a; }
 .kit-caption b.bad { color: #ff5f7f; }
 .kit-caption.pop { animation: kit-pop 0.38s cubic-bezier(0.2, 1.9, 0.4, 1); }
+@keyframes kit-bubble { from { scale: 0.2; } }
+.kit-bubble.pop { animation: kit-bubble 0.3s cubic-bezier(0.2, 1.7, 0.4, 1); }
 @keyframes kit-pop { from { transform: rotate(calc(var(--tilt, -3deg) * -3)) scale(0.2); } }
 /* Milo, muttering: small, white and lower case, where the ad is huge and shouts. */
 .kit-over > .kit-bubble {
@@ -81,6 +83,6 @@
 @keyframes kit-hint { to { transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) {
   .kit-over > .kit-hint { animation: none; }
-  .kit-caption.pop { animation: none; }
+  .kit-caption.pop, .kit-bubble.pop { animation: none; }
   .kit-lines { display: none; }
 }

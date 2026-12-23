@@ -7,7 +7,7 @@ import { join, relative } from 'node:path'
 import { test } from 'node:test'
 import { inflateRawSync } from 'node:zlib'
 
-import { Mesh, type BufferGeometry } from 'three'
+import { Box3, Mesh, Vector3, type BufferGeometry } from 'three'
 
 import { ACTS, actOf, type ActName } from './acts.ts'
 import { Pet, Toy } from './actor.ts'
@@ -19,8 +19,10 @@ import { FEEL } from './face.ts'
 import { pack, unpack, type Bundle } from './format.ts'
 import { dot } from './fx.ts'
 import { mixPose, stand } from './pose.ts'
+import { Hand } from './props.ts'
 import { Governor, STEPS } from './quality.ts'
 import { Word } from './words.ts'
+import { Snowfall } from './world.ts'
 
 const root = join(import.meta.dirname, '..', '..')
 const dir = await bake(root)
@@ -200,4 +202,28 @@ test('shadows and glows are made of pixels the kit keeps, not of a canvas a grap
   assert.ok(Math.abs(at(width / 2)[3]! / 255 - 0.8) < 0.02, 'solid in the middle')
   assert.ok(Math.abs(at(width * 0.75)[3]! / 255 - 0.4) < 0.02, 'half way')
   assert.ok(at(0)[3]! < 4 && data[3] === 0, 'gone at the edge')
+})
+
+test('the Hand pokes, flies off when it is knocked, comes back, and lies on the road rather than in it', () => {
+  const hand = new Hand(open('props').nodes), o = hand.object, head = new Vector3(2, 1, -30)
+  hand.press(true).poke({ headAt: (out = new Vector3()) => out.copy(head) }, 2)
+  assert.ok(o.position.distanceTo(head) < 0.6, 'its finger is at his face')
+  hand.knock()
+  for (let i = 0; i < 300; i++) hand.update(1 / 60)
+  assert.ok(!o.visible, 'gone')
+  for (let i = 0; i < 60; i++) hand.update(1 / 60)
+  o.updateMatrixWorld() // as drawing it would
+  hand.lie(2, -30)
+  const box = new Box3().setFromObject(o, true), mid = box.getCenter(new Vector3())
+  assert.ok(o.visible && Math.abs(box.min.y) < 0.05 && box.max.y < 3.5, `flat on the road: ${box.min.y.toFixed(2)} to ${box.max.y.toFixed(2)}`)
+  assert.ok(Math.hypot(mid.x - 2, mid.z + 30) < 0.05, 'where it was put')
+})
+
+test('snow falls around the camera, however far down the lane it is', () => {
+  const snow = new Snowfall(), at = new Vector3(3, 4, -500), a = snow.object.instanceMatrix.array
+  for (let i = 0; i < 90; i++) snow.update(1 / 60, at)
+  for (let i = 0; i < snow.object.count; i++) {
+    const [x, y, z] = [a[i * 16 + 12]!, a[i * 16 + 13]!, a[i * 16 + 14]!]
+    assert.ok(Math.abs(x - at.x) <= 7.01 && y >= 0 && y <= 10 && z < at.z && z > at.z - 23, `flake ${i} at ${x}, ${y}, ${z}`)
+  }
 })

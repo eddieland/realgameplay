@@ -310,16 +310,8 @@ function ad(kit: Kit, st: Stage, shout: string, home: THREE.Group | null): () =>
   st.say('not the hand! it always loses', milo)
   st.vignette(0.6)
   st.rig.cut({ at: [0.35, 1.0, 5.1], to: [0.05, 1.95, 0], fov: 61, roll: 0.03 })
-  return () => poke(hand, milo)
+  return () => void hand.poke(milo)
 }
-/** A finger in the cheek. */
-function poke(hand: ReturnType<Kit['hand']>, milo: ReturnType<Kit['actor']>): void {
-  milo.headAt(tip)
-  hand.object.position.set(tip.x + 0.36, tip.y - 0.12, tip.z + 0.3)
-  hand.object.rotation.set(-0.25, -0.2, 0.5)
-  hand.object.scale.setScalar(2.3)
-}
-
 /** The launcher's picture (`src/launcher/poster.webp`; `pnpm capture kit poster` makes it again): Milo in a phone, and the Hand
  *  coming in from outside. The wall around the phone is the page's own colour. */
 const poster: Scene = {
@@ -352,13 +344,9 @@ const poster: Scene = {
     st.say('not the hand!', milo)
     const hand = kit.hand(st).press(true)
     st.rig.cut({ at: [0.3, 1.7, 6.6], to: [0.16, 2.02, 0], fov: 41, roll: 0.05 })
-    return () => {
-      poke(hand, milo)
-      hand.object.scale.setScalar(3)
-    }
+    return () => void hand.poke(milo, 3)
   },
 }
-const tip = new THREE.Vector3()
 
 export const SCENES = { evicted, broke, poster, run, panic, hit, fail, win, boss, cast, far, faces, acts, busy } satisfies Record<string, Scene>
 export type SceneName = keyof typeof SCENES

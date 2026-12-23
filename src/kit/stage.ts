@@ -117,7 +117,9 @@ export class Stage {
     this.fit()
     // Resizing a canvas blanks it, so the picture is drawn again before the browser shows it.
     const watch = new ResizeObserver(() => {
-      if (this.fit()) this.draw()
+      if (!this.fit()) return
+      this.place()
+      this.draw()
     })
     watch.observe(o.el)
     // A phone may take the context away from a hidden tab. Three uploads everything again when it
@@ -149,6 +151,7 @@ export class Stage {
     return crowd
   }
   remove(thing: Thing): void {
+    if (thing === this.speaker) this.say('')
     this.things.delete(thing)
     thing.object.removeFromParent()
     thing.dispose?.()
