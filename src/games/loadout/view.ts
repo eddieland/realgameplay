@@ -7,18 +7,19 @@ import * as THREE from 'three'
 import { type Body, type Kit, type Shot, type Stage, type V3, type Word } from '../../kit/index.ts'
 import { calm, clamp, damp, ease, lerp } from '../juice.ts'
 import { gunOf, lookOf } from './arsenal.ts'
-import { power } from './bot.ts'
 import { at, Crate, DEEP, Prize, short, WIDE } from './lane.ts'
 import { reaction } from './reaction.ts'
-import { MAX_TIER, type Run, type RunEvent, SPEED, weapon } from './sim.ts'
+import { MAX_TIER, power, type Run, type RunEvent, weapon } from './sim.ts'
 
 const PI = Math.PI
+/** Seconds of his fire a block may take and still be blue. */
+const TOUGH = 1.9
 /** How far ahead of Milo the Duke runs, which is as far as the lane is built. */
 const LEAD = 24
 /** Working views: over Milo's right shoulder, high enough to see past his hair. */
 const RUN: Shot = { at: [0.85, 4.5, 6.3], to: [0.45, 1.15, -5.2], fov: 52 }
 const LADDER: Shot = { at: [1.6, 4.1, 6.6], to: [1.0, 1.4, -5], fov: 54, roll: -0.03 }
-const CLOSER: Shot = { at: [1.3, 2.3, 4.7], to: [0.15, 1.35, -2], fov: 52, roll: -0.07 }
+const CLOSER: Shot = { at: [0.1, 1.9, 5.7], to: [-0.3, 1.5, -1], fov: 52, roll: -0.05 }
 
 /** Where the picture is in its story. The stage carries it as `data-beat`, for the screenshots. */
 export type Beat = 'hook' | 'demo' | 'run' | 'upgrade' | 'ladder' | 'win' | 'reunion' | 'loss' | 'floor'
@@ -40,11 +41,13 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
   const eye = new THREE.Object3D()
   st.scene.add(eye)
   st.span = 9
+  // The town falls back into cool haze, and the Duke stays in front of it.
+  st.scene.fog = new THREE.Fog('#dccdff', 20, 150)
   const face = reaction(st, milo, el)
 
   let crates = new Map<number, Crate>(), prizes = new Map<number, Prize>()
   let guards: Body[] = []
-  const words: { word: Word; age: number; life: number; at: THREE.Vector3; size: number }[] = []
+  const words: { word: Word; age: number; life: number; at: THREE.Vector3; size: number; ride: boolean }[] = []
   let beat: Beat = 'hook'
   let t = 0
   let x = 0
@@ -58,6 +61,13 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
   let dukeX = 0
   let sulk = 0
   let passed = 0
+  /** How far a block he has just missed has pushed him off his line. */
+  let shove = 0
+  let taught = false
+  /** The Duke, hit by the last shot: how fast he goes, and how high. */
+  let thrown: { t: number; z: number } | null = null
+  /** The digits of a broken block, on their way down. */
+  const digits: { word: Word; v: THREE.Vector3; turn: THREE.Vector3; age: number }[] = []
   let flight: { from: THREE.Vector3; t: number } | null = null
   const muzzle = new THREE.Vector3(), v = new THREE.Vector3()
 
@@ -75,17 +85,23 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
   const slow = (pace: number, seconds: number): void => {
     if (!calm()) st.slow(pace, seconds)
   }
-  const float = (text: string, p: V3, size: number, color: 'gold' | 'green' | 'white' | 'red', life = 0.9): void => {
+  const float = (text: string, p: V3, size: number, color: 'gold' | 'green' | 'white' | 'red', life = 0.9, ride = false): void => {
     let w = words.find((q) => q.age >= q.life)
     if (!w) {
       if (words.length >= 4) w = words.reduce((a, b) => (a.age / a.life > b.age / b.life ? a : b))
-      else words.push((w = { word: kit.word(st, '0', { size: 1, max: 7 }), age: 0, life: 0, at: new THREE.Vector3(), size: 1 }))
+      else words.push((w = { word: kit.word(st, '0', { size: 1, max: 7 }), age: 0, life: 0, at: new THREE.Vector3(), size: 1, ride: false }))
     }
     w.word.set(text, color)
     w.word.bounce(1.2)
     w.word.object.visible = true
     w.at.set(...p)
-    Object.assign(w, { age: 0, life, size })
+    // One that rides keeps its place beside him: left on the road it would fly in our face.
+    if (ride) w.at.sub(milo.object.position)
+    Object.assign(w, { age: 0, life, size, ride })
+    if (ride) for (const o of words) if (o !== w && o.ride && o.age < o.life) {
+      o.age = o.life
+      o.word.object.visible = false
+    }
   }
 
   function arm(tier: number): void {
@@ -103,6 +119,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     for (const p of prizes.values()) p.leave()
     crates = new Map()
     prizes = new Map()
+    for (const d of digits) d.age = 9
     for (const w of words) {
       w.age = w.life
       w.word.object.visible = false
@@ -115,6 +132,12 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     fx.clear()
     st.slow(1, 0)
     st.vignette(0.4)
+    // Whatever scene was on, it is over: its next beat belongs to a run that is gone.
+    st.script([])
+    thrown = null
+    shove = 0
+    taught = run.level > 2 || again
+    milo.show(false, true)
     t = x = nerves = puff = sulk = dukeX = passed = hush = 0
     chase = LEAD
     // Everyone where the story starts, out of sight of where it ended.
@@ -140,6 +163,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     }
     // He has the dog. Milo has a popgun.
     go('hook')
+    milo.show(true, true)
     chase = 4.4
     turn = 0
     duke.object.scale.setScalar(1.12)
@@ -164,6 +188,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
   /** The hand shows how it is done. It is not good at it. */
   function demo(): void {
     go('demo')
+    milo.show(false)
     t = 0
     st.vignette(0.4)
     turn = PI
@@ -175,11 +200,11 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     const u = t % 4.6
     let to = 0, down = true
     if (u < 0.5) down = false
-    else if (u < 1.3) to = lerp(0, 0.62, ease.inOutCubic((u - 0.5) / 0.8))
-    else if (u < 1.9) to = 0.62
-    else if (u < 2.35) to = lerp(0.62, -0.82, ease.inOutCubic((u - 1.9) / 0.45))
-    else if (u < 3.3) to = -0.82 + 0.09 * Math.sin(u * 34)
-    else if (u < 3.8) to = lerp(-0.82, 0, ease.inOutCubic((u - 3.3) / 0.5))
+    else if (u < 1.3) to = lerp(0, 0.5, ease.inOutCubic((u - 0.5) / 0.8))
+    else if (u < 1.9) to = 0.5
+    else if (u < 2.35) to = lerp(0.5, -0.55, ease.inOutCubic((u - 1.9) / 0.45))
+    else if (u < 3.3) to = -0.55 + 0.07 * Math.sin(u * 34)
+    else if (u < 3.8) to = lerp(-0.55, 0, ease.inOutCubic((u - 3.3) / 0.5))
     else down = false
     // Past the end of its swipe the hand loses its grip, and shakes about it.
     if (nerves < 0 && u < 1.9) {
@@ -188,7 +213,8 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       nerves = -1
     }
     hand.press(down)
-    hand.to(-0.16 + to * 0.42, -0.72 + (u > 2.35 && u < 3.3 ? 0.05 * Math.sin(u * 41) : 0) + (down ? 0 : 0.08))
+    // Clear of the reaction card, which has the corner.
+    hand.to(-0.3 + to * 0.42, -0.72 + (u > 2.35 && u < 3.3 ? 0.05 * Math.sin(u * 41) : 0) + (down ? 0 : 0.08))
     if (u > 1.9 && u < 3.3) {
       if (nerves <= 0) milo.feel('scream')
       face.mood('bad')
@@ -218,9 +244,9 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     for (const [i, b] of run.blocks.entries()) {
       const due = b.ladder === undefined ? b.z < upTo : wall >= 0 && i <= wall + 1 && b.z < upTo
       if (!due || b.hp <= 0 || crates.has(b.id) || b.z < run.z - 1) continue
-      crates.set(b.id, new Crate(kit, st, b, b.hp > power(run.tier) * 2.4))
-      // A few Nappers come with it, to get in the way.
-      if (b.ladder === undefined && i % 2 === 0) for (let k = 0; k < 3; k++) mob.add(b.x * WIDE + (b.x > 0 ? -1 : 1) * (1.2 + k * 0.7), at(b.z) - 1.6 - (k % 2) * 0.8, { scale: 0.86 })
+      crates.set(b.id, new Crate(kit, st, b, b.hp > power(run.tier) * TOUGH))
+      // A few Nappers come with it, along the kerb: never in front of a number.
+      if (b.ladder === undefined && i % 2 === 0) for (let k = 0; k < 3; k++) mob.add((i % 4 ? -1 : 1) * (3.05 + (k % 2) * 0.35), at(b.z) - 0.6 - k * 1.0, { scale: 0.86 })
     }
     for (const g of run.guns) if (g.z < upTo && !g.taken && !prizes.has(g.id) && g.z > run.z - 1) prizes.set(g.id, new Prize(kit, st, g))
   }
@@ -244,6 +270,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
           milo.shoot(muzzle)
           if (recoil <= 0 && beat !== 'upgrade') {
             recoil = 0.09
+            kick = 0.05 + 0.012 * run.tier
             fx.muzzle(muzzle, 0.16 + 0.035 * run.tier)
             if (run.tier > 4) rig.shake(0.05)
           }
@@ -271,6 +298,14 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
         case 'equip':
           equip(run, e.tier, e.tier === MAX_TIER)
           break
+        case 'spare':
+          for (const [id, g] of prizes) if (id === e.id) {
+            fx.coins([milo.object.position.x, 0.9, milo.object.position.z - 0.6], 8, milo.object)
+            float(`+${short(e.value)}`, beside(), 0.3, 'gold', 0.7, true)
+            g.leave()
+            prizes.delete(id)
+          }
+          break
         case 'finish':
           go('ladder')
           rig.move(LADDER, calm() ? 0.01 : 0.7)
@@ -290,24 +325,54 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     for (const p of prizes.values()) if (list.some((e) => e.t === 'hit') || p.rule.charge > 0) p.hit()
   }
 
+  /** Over the road at his shoulder: a number there is never on top of another one. */
+  function beside(): V3 {
+    const p = milo.object.position
+    return [p.x + 1.2, 0.95, p.z - 0.5]
+  }
+  /** The number comes apart with the block it was on. */
+  function tumble(text: string, p: V3, size: number): void {
+    if (calm()) return
+    for (const [i, ch] of [...text].slice(0, 4).entries()) {
+      let d = digits.find((q) => q.age > 1)
+      if (!d) {
+        if (digits.length >= 6) return
+        digits.push((d = { word: kit.word(st, '0', { size: 1, max: 1 }), v: new THREE.Vector3(), turn: new THREE.Vector3(), age: 0 }))
+      }
+      const u = i - (Math.min(4, text.length) - 1) / 2
+      d.age = 0
+      d.word.set(ch)
+      d.word.object.visible = true
+      d.word.object.rotation.set(0, 0, 0)
+      d.word.object.scale.setScalar(size)
+      d.word.object.position.set(p[0] + u * size * 0.8, p[1], p[2])
+      d.v.set(u * 3 + Math.sin(t * 9 + i) * 1.5, 6 + (i % 2) * 1.6, -8)
+      d.turn.set(5 + i * 2, u * 4, -u * 6)
+    }
+  }
+
   function broke(run: Run, e: RunEvent & { t: 'break' }): void {
     const c = crates.get(e.id), p: V3 = [e.x * WIDE, 1, at(e.z) - DEEP]
     c?.burst()
     crates.delete(e.id)
+    tumble(short(e.value), [p[0], 1, p[2]], e.ladder === undefined ? 0.6 : 0.9)
+    duke.play('hit')
+    stumble = 1
     const close = e.ladder === undefined && e.z - run.z < 3.2
     pup.feel('joy')
     sulk = 0.9
     if (e.ladder !== undefined) {
       const last = e.ladder >= 6
       fx.coins([x * WIDE, 1.2, p[2] - 1], 14 + e.ladder * 2, milo.object)
-      float(`×${e.ladder + 2}`, [-0.95, 2.6, p[2] + 1], 0.95 + e.ladder * 0.05, last ? 'red' : 'gold', 1.1)
+      // Over his own head: the Duke's face and the next wall's number are both on the right.
+      float(`×${e.ladder + 2}`, [milo.object.position.x - 0.1, 2.2, milo.object.position.z - 0.4], 0.62 + e.ladder * 0.03, last ? 'red' : 'gold', 1.1, true)
       rig.shake(0.35 + e.ladder * 0.05)
       rig.punch(0.6)
       duke.play('hit').feel(last ? 'panic' : 'rage').bump(0.3)
       return
     }
     fx.coins([p[0], 1, p[2] - 2], 7, milo.object)
-    float(`+${short(e.value)}`, [p[0], 2, p[2]], 0.46, 'gold', 0.7)
+    float(`+${short(e.value)}`, beside(), 0.3, 'gold', 0.7, true)
     rig.shake(close ? 0.6 : 0.3)
     duke.feel('rage')
     // Whoever stood behind it goes with it.
@@ -333,17 +398,17 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     el.dataset.gun = String(tier)
     go('upgrade')
     t = 0
-    milo.play('jump').feel(best ? 'want' : 'joy').bump(0.35)
+    milo.show(true).play('jump').feel(best ? 'want' : 'joy').bump(0.35)
     nerves = 1.5
-    turn = -0.55 // round to show us, and back
+    turn = 0.12 // round to show us, and back
     face.mood('good')
     slow(0.22, 0.6)
     st.flash(0.22)
     st.lines(0.7, 0.5)
     rig.punch(0.7)
     if (!calm() && run.z < run.length) rig.move(CLOSER, 0.28, ease.outCubic)
-    fx.ring([p.x, 0.06, p.z], 2, '#ff9a2f', true, 0.35)
-    fx.chunks([p.x, 1, p.z], { count: 12, speed: 5, size: 0.07, push: [0, 2, -9] })
+    fx.ring([p.x, 0.06, p.z], 1.5, '#ff9a2f', true, 0.35)
+    fx.chunks([p.x, 1.2, p.z - 1.2], { count: 12, speed: 4, size: 0.07, push: [0, 2, -9] })
     shout(`<b>${weapon(tier).name}!</b>`, 1.1, -4)
   }
 
@@ -355,8 +420,12 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     const z = milo.object.position.z
     for (const p of prizes.values()) p.leave()
     prizes.clear()
+    // The last wall goes too, whole or not: the shot that breaks it is the one that hits him.
+    for (const c of crates.values()) c.burst()
+    crates = new Map()
+    fx.wreck([milo.object.position.x + 0.8, 1.2, z - 1.4], { color: ['#fff27a', '#ff9d00', '#ff2f78'], frame: '#ff2f78', count: 5, speed: 7, push: [1, 1, -5] })
     milo.play('shoot').feel('joy')
-    st.caption('GIVE HIM <b>BACK!</b>', -4)
+    st.caption(`<b>×${mult}!</b> GIVE HIM BACK!`, -4)
     hush = 0
     slow(0.3, 1.5)
     st.flash(0.5)
@@ -373,17 +442,24 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     flight = { from, t: 0 }
     duke.play('hit').feel('scream', { cross: 0.8 }).bump(0.5)
     fx.impact([duke.object.position.x, 2.2, duke.object.position.z + 1.2], 1.1)
-    fx.coins([duke.object.position.x, 2, duke.object.position.z + 1], 24)
+    fx.coins([duke.object.position.x, 1.2, duke.object.position.z + 1], 12)
     for (const b of mob.bodies) if (b.mood === 'charge') mob.launch(b)
+    thrown = { t: 0, z: duke.object.position.z }
     rig.move({ at: [1.3, 2.3, 6.8], to: [0.9, 2.2, -4], fov: 58, roll: -0.05 }, calm() ? 0.01 : 0.5)
     st.script([
+      // Never mind the gun: catch him.
+      [0.3, () => {
+        milo.arm(null).play('cheer').feel('want').look(pup.object)
+        turn = PI - 0.7
+      }],
       [1.0, () => {
         go('reunion')
         clearLane()
         mob.clear()
         guards = []
         st.flash(1)
-        flight = null
+        flight = thrown = null
+        duke.object.rotation.set(0, 0, 0)
         rig.anchor.x = 0
         milo.object.position.set(0, 0, z)
         x = 0
@@ -482,18 +558,21 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       x = beat === 'demo' ? damp(x, lesson(), 14, dt) : beat === 'hook' ? 0 : t < 0.4 && run.time < 0.5 ? damp(x, run.x, 16, dt) : run.x
       if (beat === 'hook') hand.hide()
       const was = p.x
-      p.set(x * WIDE, 0, at(run.z))
+      p.set(x * WIDE + dodge(run, dt), 0, at(run.z) + kick)
+      kick *= Math.exp(-dt * 16)
       // He leans into it, and looks where he is thrown.
       const side = dt > 0 ? clamp((p.x - was) / dt / 9, -1, 1) : 0
       milo.object.rotation.y = damp(milo.object.rotation.y, turn - side * 0.55, 13, dt)
-      milo.object.rotation.z = damp(milo.object.rotation.z, side * 0.16, 12, dt)
+      milo.object.rotation.z = damp(milo.object.rotation.z, side * 0.3 + shove * 0.25, 12, dt)
+      milo.object.rotation.x = beat === 'run' || beat === 'ladder' ? -0.09 : 0
       // It lags a swerve a little, but never so far that he leaves the picture.
-      const mid = p.x * (beat === 'ladder' ? 1 : 0.88)
+      const mid = p.x * (beat === 'ladder' || beat === 'upgrade' ? 1 : 0.88)
       rig.anchor.x = clamp(damp(rig.anchor.x, mid, 11, dt), mid - 0.55, mid + 0.55)
       rig.anchor.z = p.z
       if (beat === 'upgrade' && t > 0.24) {
         const late = run.z >= run.length
         turn = PI
+        milo.show(false)
         go(late ? 'ladder' : 'run')
         rig.move(late ? LADDER : RUN, calm() ? 0.01 : 0.55)
       }
@@ -505,30 +584,63 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       shots(run)
     }
     for (const c of crates.values()) c.update(dt, live && c.rule.z < run.z - 0.4)
-    for (const g of prizes.values()) g.update(dt, g.rule.tier > run.tier, g.rule.z < run.z - 0.3)
+    for (const g of prizes.values()) g.update(dt, g.rule.tier >= run.tier, g.rule.z - run.z)
+    for (const d of digits) {
+      d.age += dt
+      const o = d.word.object
+      if (!(o.visible = d.age < 1)) continue
+      d.v.y -= 17 * dt
+      o.position.addScaledVector(d.v, dt)
+      if (o.position.y < 0.3) {
+        o.position.y = 0.3
+        d.v.set(d.v.x * 0.6, Math.abs(d.v.y) * 0.4, d.v.z * 0.6)
+        d.turn.multiplyScalar(0.5)
+      }
+      o.rotation.set(o.rotation.x + d.turn.x * dt, o.rotation.y + d.turn.y * dt, o.rotation.z + d.turn.z * dt)
+    }
     for (const w of words) {
       if (w.age >= w.life) continue
       w.age += dt
       const u = w.age / w.life, held = w.life > 5
       w.word.object.visible = u < 1
-      w.word.object.position.set(w.at.x, w.at.y + (held ? 0 : 0.9 * ease.outCubic(u)), w.at.z)
+      w.word.object.position.set(w.at.x, w.at.y + (held ? 0 : (w.ride ? 0.5 : 0.9) * ease.outCubic(u)), w.at.z)
+      if (w.ride) w.word.object.position.add(p)
       w.word.object.scale.setScalar(w.size * (held ? 1 + 0.04 * Math.sin(t * 7) : u > 0.75 ? (1 - u) * 4 : 1))
       w.word.face(rig.camera, 0.1)
     }
+    if (thrown) {
+      // Off his feet and away down the lane.
+      thrown.t += dt
+      const o = duke.object, u = thrown.t
+      o.position.z = thrown.z - 9 * u
+      o.position.y = Math.max(0, 6.5 * u - 6 * u * u)
+      o.rotation.set(-1.1 * ease.outCubic(clamp(u, 0, 1)), 0, 0.5 * u)
+    }
+    if (beat === 'win') milo.object.rotation.y = damp(milo.object.rotation.y, turn, 9, dt)
     if (beat === 'win' && flight) {
       flight.t += dt
       const u = clamp(flight.t / 1.0, 0, 1), o = pup.object
       o.position.set(lerp(flight.from.x, p.x + 0.7, u), lerp(flight.from.y, 1.3, u) + 2.2 * 4 * u * (1 - u) * 0.6, lerp(flight.from.z, p.z - 0.3, u))
       o.rotation.set(0.2, 0, 0.5 * Math.sin(flight.t * 7))
-      v.copy(o.position).setY(o.position.y + 0.6).sub(rig.camera.position).multiplyScalar(1.14).add(rig.camera.position)
+      pup.headAt(v).setY(v.y - 0.25).sub(rig.camera.position).multiplyScalar(1.14).add(rig.camera.position)
       fx.star(v.x, v.y, v.z, 1.15, '#ffd23f')
-      if (recoil <= 0) {
-        recoil = 0.1
-        fx.muzzle(milo.shoot(muzzle), 0.5)
-      }
     }
     if ((beat === 'loss' && t > 0.45) || (beat === 'floor' && dropped?.hit)) stars()
     if (beat === 'floor') floor(run, dt)
+  }
+
+  let kick = 0, stumble = 0
+  /** A block going by takes up room: it shoulders him aside, and he sends it over. */
+  function dodge(run: Run, dt: number): number {
+    let to = 0
+    for (const c of crates.values()) {
+      const b = c.rule, dz = b.z + DEEP / 2 - run.z, dx = (run.x - b.x) * WIDE
+      if (b.ladder !== undefined || b.hp <= 0 || dz > 1.1 || dz < -1.5 || Math.abs(dx) > 1.5) continue
+      const way = dx < 0 ? -1 : 1
+      to = way * (1.5 - Math.abs(dx))
+      if (dz < 0.7) c.shove(-way)
+    }
+    return (shove = damp(shove, to, to ? 24 : 7, dt))
   }
 
   /** What Milo makes of it. We are behind him, so he tells us over his shoulder. */
@@ -536,13 +648,15 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     if (beat === 'hook' || beat === 'demo') return void milo.look(beat === 'demo' ? duke.object : null)
     const ahead = [...crates.values()].filter((c) => c.rule.ladder === undefined && Math.abs(c.rule.x - run.x) < 0.33 && c.rule.z > run.z).sort((a, b) => a.rule.z - b.rule.z)[0]
     const gap = ahead ? ahead.rule.z - run.z : 99
-    if (ahead && gap < 7 && ahead.rule.hp > power(run.tier) * (gap / SPEED) * 0.8 && nerves <= 0) {
+    if (ahead && gap < 7 && ahead.rule.hp > power(run.tier) * (gap / run.speed) * 0.8 && nerves <= 0) {
       milo.feel('scream')
       nerves = 0.35
       face.mood('bad')
     } else if (nerves <= 0) {
       nerves = 0.3
-      milo.feel(run.tier >= 5 ? 'smug' : 'grit')
+      // Not one face for the whole road.
+      const mood = Math.floor(st.time / 1.7) % 4
+      milo.feel(mood === 1 ? 'joy' : mood === 3 ? 'want' : 'grit')
       face.mood('calm')
     }
     // Close enough to feel the draught.
@@ -552,11 +666,20 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       shout('TOO <b class="bad">CLOSE!</b>', 0.9, 3)
       slow(0.3, 0.4)
       rig.punch(0.7)
-      milo.feel('panic')
+      rig.shake(0.35)
+      fx.wreck([c.rule.x * WIDE, 0.7, at(c.rule.z)], { count: 2, speed: 4, size: 0.13 })
+      milo.feel('panic').bump(0.4)
       fx.burst([milo.object.position.x, 1.6, milo.object.position.z], { count: 8, color: '#8fe0ff', size: 0.06, speed: 3 })
       face.mood('bad')
       nerves = 0.9
     }
+    // The trick of the game, said once, when there is something to do it to.
+    if (!taught && beat === 'run' && [...prizes.values()].some((g) => g.rule.z - run.z < 9 && g.rule.z > run.z + 3)) {
+      taught = true
+      shout('SHOOT IT <b class="good">FIRST!</b>', 1.3)
+    }
+    for (const c of crates.values()) c.tough(c.rule.hp > power(run.tier) * (c.rule.hp < c.rule.max ? TOUGH * 0.6 : TOUGH))
+    for (const c of crates.values()) if (c.rule.ladder !== undefined) c.clearOf(milo.object.position.x)
     const prize = [...prizes.values()].find((g) => g.rule.tier > run.tier && g.rule.z > run.z && g.rule.z < run.z + 12)
     if (beat === 'upgrade') milo.look(rig.camera)
     else if (prize && beat === 'run') {
@@ -586,7 +709,17 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     chase = damp(chase, want, beat === 'demo' ? 5 : run.z >= run.length ? 7 : 3, dt)
     dukeX = damp(dukeX, to, 3, dt)
     o.position.set(dukeX, 0, at(run.z) - chase)
-    o.rotation.y = 0.12 * Math.sin(st.time * 1.3)
+    // He runs from Milo, looking back over his shoulder; now and then he turns to enjoy it.
+    stumble *= Math.exp(-dt * 2.6)
+    if (beat === 'run' || beat === 'upgrade' || beat === 'demo') {
+      const at = Math.floor(st.time / 1.5) % 6, taunt = at === 1 ? 'laugh' : at === 3 ? 'loom' : at === 5 ? 'point' : null
+      if (duke.playing !== 'hit' && duke.playing !== (taunt ?? 'run')) duke.play(taunt ?? 'run').feel(at === 3 ? 'rage' : 'evil')
+      o.rotation.y = damp(o.rotation.y, taunt ? 0 : -0.45, 7, dt)
+    } else o.rotation.y = damp(o.rotation.y, 0.12 * Math.sin(st.time * 1.3), 7, dt)
+    duke.look(milo.object)
+    o.rotation.z = 0.22 * stumble * Math.sin(st.time * 13)
+    // A light of their own, so that a small picture still finds them.
+    fx.glow(o.position.x, 2.9 * o.scale.x, o.position.z - 1.6, 4.2 * o.scale.x, '#fff2c8', beat === 'upgrade' ? 0.08 : 0.24)
     o.scale.setScalar(damp(o.scale.x, big, 4, dt))
     if (sulk <= 0 && sulk > -0.1) {
       sulk = -1
@@ -609,7 +742,23 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     const p = milo.object.position
     for (const b of mob.bodies) {
       if (b.mood !== 'charge' || guards.includes(b)) continue
+      const near = p.z - b.z
       if (beat !== 'demo') b.z += 1.9 * dt
+      // Close enough: with a big gun coming they think again; otherwise they go for him.
+      if (near > -0.4 && near < 5.5 && beat !== 'demo') {
+        const s = b.x > p.x ? 1 : -1
+        if (run.tier >= 5 && Math.sin(b.phase * 7) > 0) {
+          mob.launch(b, s * 3.5, 6, -7)
+          continue
+        }
+        b.yaw = damp(b.yaw, Math.atan2(p.x - b.x, Math.max(0.6, near)), 9, dt)
+        if (near < 3.2) {
+          // Head first, and short.
+          fx.burst([b.x, 0.5, b.z], { count: 3, color: '#ffffff', size: 0.06, speed: 2 })
+          mob.launch(b, -s * Math.min(4.5, Math.max(1, Math.abs(b.x - p.x) - 0.9) * 2.4), 4.2, -run.speed * 0.45)
+          continue
+        }
+      }
       if (b.z > p.z + 6) b.mood = 'gone'
       else if (Math.abs(b.x - p.x) < 0.75 && Math.abs(b.z - p.z) < 0.8) {
         // Bowled over.

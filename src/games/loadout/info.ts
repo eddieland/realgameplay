@@ -38,8 +38,8 @@ export const info: GameInfo = {
   caption: 'ONLY 1% GET THE GOLD GUN',
   howTo: [
     'Drag left and right to change lanes. You fire on your own.',
-    'Shoot a block down to zero to break it. Its number is its health. Red ones are too tough for your gun.',
-    'Run over a gun to swap up. The green number is its power: shoot the gun first and it goes up.',
+    'Shoot a block down to zero to break it, or go round it. Its number is its health. Red ones are too tough for your gun.',
+    'Run over a gun to swap up. The green number is its power: shoot the gun first and it goes up. One weaker than yours pays gold instead.',
     'Break the Duke’s walls at the end. Every one multiplies your score.',
   ],
   colors: { sky: '#ff9ccf', ground: '#8a5cf0', accent: '#ffd23f' },

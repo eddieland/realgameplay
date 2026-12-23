@@ -1,7 +1,7 @@
 // Loadout Lane in the stage: the level flow, the input, the sound, and the rules run at a fixed step
 // inside the kit's story time (slow motion slows the rules too). The picture is view.ts.
 
-import { loadKit, type Stage } from '../../kit/index.ts'
+import { type Kit, loadKit, type Stage } from '../../kit/index.ts'
 import type { MountGame } from '../../shell/types.ts'
 import { levelFlow } from '../flow.ts'
 import { buzz, clamp } from '../juice.ts'
@@ -10,7 +10,10 @@ import { bot } from './bot.ts'
 import { EDGE, newRun, type Run, type RunEvent, start, STEP, step, weapon } from './sim.ts'
 import { makeView } from './view.ts'
 
-const kit = await loadKit({ cast: ['milo', 'grumbo', 'dumpling'], crowd: true, worlds: ['nod'] })
+let kit: Kit
+export const ready = async (): Promise<void> => {
+  kit = await loadKit({ cast: ['milo', 'grumbo', 'dumpling'], crowd: true, worlds: ['nod'] })
+}
 
 const fmt = (n: number) => n.toLocaleString('en-US')
 
@@ -30,6 +33,7 @@ const mount: MountGame = (ctx) => {
   let targetX = 0
   let keys = 0
   let acc = 0
+  let held = false
   let playing = false
   /** The ending being acted out; the card comes after it, or at once if the player has seen enough. */
   let ending: (() => void) | null = null
@@ -85,6 +89,9 @@ const mount: MountGame = (ctx) => {
           sfx.play('equip')
           buzz(30)
           break
+        case 'spare':
+          sfx.play('coin')
+          break
         case 'finish':
           sfx.play('boom')
           break
@@ -97,8 +104,11 @@ const mount: MountGame = (ctx) => {
         case 'lost': {
           sfx.play('fail')
           buzz(60)
-          const { name } = weapon(run.tier)
-          ending = () => flow.lose({ note: `The ${name} wasn’t enough. Shoot a gun before you grab it: every hit makes it stronger.`, delay: 0 })
+          const { name } = weapon(run.tier), far = run.z / run.length
+          const note = run.time < 4 ? 'Blocks stop you dead. Drag to a lane that is open, or shoot one down to zero before you reach it.'
+            : run.tier === 1 ? 'You never got past the Popgun. Run over a gun to grab it, and shoot it first to make it stronger.'
+            : `The ${name} wasn’t enough for that one. Red blocks are too tough: go round them, or shoot the next gun before you grab it.`
+          ending = () => flow.lose({ title: far < 0.15 ? 'Bonk!' : far < 0.6 ? 'Flattened!' : 'So close!', note, delay: 0 })
           break
         }
       }
@@ -106,8 +116,9 @@ const mount: MountGame = (ctx) => {
     ctx.header.score(run.score)
   }
 
-  // Input: drag anywhere on the stage, or the arrow keys.
-  let drag: { id: number; x0: number; t0: number } | null = null
+  // Input: drag anywhere on the stage, or the arrow keys. Any finger steers by how far it moves, so
+  // one that only rests on the glass changes nothing.
+  const fingers = new Map<number, number>()
   const on = <K extends keyof HTMLElementEventMap>(type: K, fn: (e: HTMLElementEventMap[K]) => void) => el.addEventListener(type, fn, { signal })
   on('pointerdown', (e) => {
     if ((e.target as Element).closest('button')) return
@@ -115,24 +126,21 @@ const mount: MountGame = (ctx) => {
     if (ending && since > 1.2) return over()
     begin()
     if (run.phase !== 'running') return
-    drag = { id: e.pointerId, x0: e.clientX, t0: targetX }
+    fingers.set(e.pointerId, e.clientX)
     el.setPointerCapture?.(e.pointerId)
   })
   on('pointermove', (e) => {
-    if (!drag || e.pointerId !== drag.id) return
-    const span = Math.max(1, el.clientWidth * 0.42)
-    const want = drag.t0 + (e.clientX - drag.x0) / span
-    targetX = clamp(want, -EDGE, EDGE)
-    // Past the edge the finger takes its start along, so turning back answers at once.
-    if (want !== targetX) drag.x0 = e.clientX - (targetX - drag.t0) * span
+    const was = fingers.get(e.pointerId)
+    if (was === undefined) return
+    fingers.set(e.pointerId, e.clientX)
+    // Past the edge nothing is saved up, so turning back answers at once.
+    targetX = clamp(targetX + (e.clientX - was) / Math.max(1, el.clientWidth * 0.42), -EDGE, EDGE)
   })
-  const release = (e: PointerEvent): void => {
-    if (drag && e.pointerId === drag.id) drag = null
-  }
+  const release = (e: PointerEvent): void => void fingers.delete(e.pointerId)
   on('pointerup', release)
   on('pointercancel', release)
   document.addEventListener('keydown', (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (held || e.metaKey || e.ctrlKey || e.altKey) return
     if (e.key === 'ArrowLeft' || e.key === 'a') keys = -1
     else if (e.key === 'ArrowRight' || e.key === 'd') keys = 1
     else return
@@ -170,11 +178,15 @@ const mount: MountGame = (ctx) => {
 
   return {
     pause() {
+      held = true
       running.pause()
-      drag = null
+      fingers.clear()
       keys = 0
     },
-    resume: running.resume,
+    resume() {
+      held = false
+      running.resume()
+    },
     restart() {
       over() // a level already won stays won
       flow.restart()

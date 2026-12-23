@@ -7,8 +7,7 @@ import type { Kit, NumberBlock, Pedestal, Stage, Word } from '../../kit/index.ts
 import { clamp, ease } from '../juice.ts'
 import { rng } from '../rng.ts'
 import { lookOf, dress } from './arsenal.ts'
-import { power } from './bot.ts'
-import { type Block, type Gun, upgradeCost } from './sim.ts'
+import { type Block, type Gun, power, upgradeCost } from './sim.ts'
 
 /** The rules' road is 2 wide; this one is 6. */
 export const WIDE = 3
@@ -50,13 +49,15 @@ export class Crate {
   private readonly crack: THREE.Mesh
   private readonly size: THREE.Vector3
   private readonly far: number
-  private readonly hard: boolean
+  private hard: boolean
   private readonly stage: Stage
   private t = 0
   private landed = false
   private shown = -1
   private stagger = 0
   private gone = 0
+  private way = 0
+  private over = 0
 
   constructor(kit: Kit, stage: Stage, rule: Block, hard: boolean) {
     this.rule = rule
@@ -71,10 +72,8 @@ export class Crate {
     this.crack = new THREE.Mesh(g, ink)
     this.crack.position.z = 0.625
     this.thing.word.object.parent!.add(this.crack)
-    // Milo runs on the left of the picture: a wall's number stands clear of his hair.
-    if (wall) this.thing.word.object.position.x = 0.48
     this.say()
-    this.thing.object.position.y = 9
+    this.thing.object.position.y = 3
     this.thing.object.scale.copy(this.size)
   }
   get down(): boolean {
@@ -83,11 +82,28 @@ export class Crate {
   private say(): void {
     if (this.rule.hp === this.shown) return
     this.shown = this.rule.hp
-    const w = this.thing.word, text = short(this.rule.hp), k = Math.min(0.92, 2.9 / Math.max(1, text.length))
+    const w = this.thing.word, text = short(this.rule.hp), k = Math.min(0.9, (this.rule.ladder === undefined ? 1.95 : 3.4) / Math.max(1, text.length))
     w.set(text)
     w.object.scale.set((k * this.size.y) / this.size.x, k, k)
     const hurt = 1 - this.rule.hp / this.rule.max, all = this.crack.geometry.getAttribute('position').count
     this.crack.geometry.setDrawRange(0, Math.floor((all * clamp(hurt * 1.15, 0, 1)) / 6) * 6)
+  }
+  /** Red is too tough for the gun he has now, whatever he had when it landed. */
+  tough(on: boolean): void {
+    if (on === this.hard || this.rule.ladder !== undefined) return
+    this.hard = on
+    this.thing.paint(on ? 'red' : 'blue')
+    if (this.landed) this.thing.hit(0.8)
+  }
+  /** Shoulder-charged: it rocks away from him and goes over. */
+  shove(way: number): void {
+    if (this.way) return
+    this.way = way
+    this.thing.hit(1.5)
+  }
+  /** A wall's number stands clear of whoever is running at it. */
+  clearOf(x: number): void {
+    this.thing.word.object.position.x = clamp(x + 1.25, -1.5, 1.6) / this.size.x
   }
   hit(k: number): void {
     this.thing.hit(k)
@@ -99,8 +115,10 @@ export class Crate {
     this.t += dt
     if (behind) this.gone = Math.min(1, this.gone + dt * 8)
     const o = this.thing.object, u = this.t / 0.34
+    // It comes from no higher than the words at the top of the picture.
+    const pop = this.landed ? 1 : clamp(0.3 + u, 0, 1)
     if (!this.landed) {
-      o.position.y = 8 * (1 - ease.inQuad(clamp(u, 0, 1)))
+      o.position.y = 2.6 * (1 - ease.inQuad(clamp(u, 0, 1)))
       if (u >= 1) {
         this.landed = true
         this.thing.hit(1.6)
@@ -111,8 +129,14 @@ export class Crate {
     const hurt = 1 - this.rule.hp / this.rule.max
     this.stagger *= Math.exp(-dt * 9)
     const fat = 1 + 0.16 * hurt * hurt + 0.03 * hurt * Math.sin(this.t * 26)
-    o.scale.set(this.size.x * (this.rule.ladder === undefined ? fat : 1), this.size.y * fat * (1 - 0.98 * this.gone), this.size.z * fat)
-    o.rotation.z = 0.05 * this.stagger * (0.3 + hurt) * Math.sin(this.t * 60)
+    o.scale.set(pop * this.size.x * (this.rule.ladder === undefined ? fat : 1), pop * this.size.y * fat * (1 - 0.98 * this.gone), pop * this.size.z * fat)
+    if (this.rule.slide) o.position.x = this.rule.x * WIDE
+    if (this.way) {
+      this.over = Math.min(1, this.over + dt * 3.2)
+      o.position.x = this.rule.x * WIDE + this.way * 1.5 * ease.outCubic(this.over)
+      o.position.y = 0.35 * Math.sin(this.over * Math.PI)
+    }
+    o.rotation.z = -this.way * 1.35 * ease.inQuad(this.over) + 0.05 * this.stagger * (0.3 + hurt) * Math.sin(this.t * 60)
     o.rotation.y = 0.04 * this.stagger * Math.sin(this.t * 47)
     if (!this.gone) this.stage.fx.shade(o.position.x, o.position.z, this.rule.ladder === undefined ? 1.25 : 2.6)
   }
@@ -120,7 +144,8 @@ export class Crate {
     // Away from us, not in our face: we are running into where it was.
     const o = this.thing.object.position, wall = this.rule.ladder !== undefined, bits = BITS[wall ? 'gold' : this.hard ? 'red' : 'blue'], { fx } = this.stage
     for (const dx of wall ? [-2, 0, 2] : [0]) {
-      fx.chunks([o.x + dx, 0.9, o.z], { color: bits, count: wall ? 11 : 20, speed: 5.5, size: 0.2, push: [0, 2.5, -9] })
+      fx.wreck([o.x + dx, 1, o.z], { color: bits, frame: wall ? '#ff2f78' : '#ffffff', count: wall ? 4 : 6, speed: 4.5, push: [0, 0.6, -7] })
+      fx.chunks([o.x + dx, 0.9, o.z], { color: bits, count: wall ? 4 : 6, speed: 5.5, size: 0.13, push: [0, 2.5, -9] })
       fx.impact([o.x + dx, 0.95, o.z + 0.3], 0.8, bits)
     }
     fx.ring([o.x, 0.06, o.z], wall ? 3.4 : 1.8, bits[1], true, 0.35)
@@ -139,6 +164,7 @@ export class Prize {
   private readonly kit: Kit
   private readonly stage: Stage
   private readonly word: Word
+  private spare = false
   private readonly x: number
   private readonly z: number
   private kick = 0
@@ -151,9 +177,10 @@ export class Prize {
     this.x = rule.x * WIDE
     this.z = at(rule.z) - 0.25
     this.stand = this.build()
-    this.word = kit.word(stage, this.text(), { size: 0.38, color: 'green', max: 5 })
+    this.word = kit.word(stage, this.text(), { size: 0.42, color: 'green', max: 6 })
   }
   private text(): string {
+    if (this.spare) return `+${short(power(this.rule.tier))}`
     const { tier, charge } = this.rule, a = power(tier), b = power(tier + 1)
     return short(a + (b - a) * clamp(charge / upgradeCost(tier), 0, 1))
   }
@@ -174,17 +201,24 @@ export class Prize {
     this.kick = 1
     this.word.set(this.text())
     this.word.bounce(1.6)
-    this.stage.fx.ring([this.x, 1.1, this.z + 0.4], 1.7, '#ffe23d', false, 0.4)
+    this.stage.fx.ring([this.x, 1.35, this.z + 0.4], 1.25, '#ffe23d', false, 0.4)
     this.stage.fx.chunks([this.x, 1.3, this.z], { count: 10, speed: 4.5, size: 0.08, color: ['#ffe23d', '#ffffff', '#ff5fb4'] })
   }
-  update(dt: number, better: boolean, behind: boolean): void {
-    if (behind) this.left += dt * 6
+  /** `gap` is how far ahead of him it is: the number is gone by the time it would fill the picture. */
+  update(dt: number, better: boolean, gap: number): void {
+    if (gap < -0.3) this.left += dt * 6
+    // No better than his own: not green, not big, and worth its number in money.
+    if (this.spare === better) {
+      this.spare = !better
+      this.word.set(this.text(), better ? 'green' : 'gold')
+    }
     this.t += dt
     this.kick *= Math.exp(-dt * 7)
-    const pop = Math.max(0.01, ease.outBack(clamp(this.t / 0.35, 0, 1)) * (1 - clamp(this.left, 0, 1))), k = 0.74 * pop * (1 + 0.28 * this.kick)
+    const pop = Math.max(0.01, ease.outBack(clamp(this.t / 0.35, 0, 1)) * (1 - clamp(this.left, 0, 1))), k = (better ? 0.74 : 0.5) * pop * (1 + 0.28 * this.kick)
     this.stand.object.scale.set(k, k * (1 + 0.15 * this.kick), k)
-    this.word.object.position.set(this.x, 2.0 + 0.2 * this.kick, this.z)
-    this.word.object.scale.setScalar((better ? 1 : 0.8) * pop)
+    // On the road in front of it: over its head there is always some block's number behind.
+    this.word.object.position.set(this.x, 0.42 + 0.12 * this.kick, this.z + 0.95)
+    this.word.object.scale.setScalar(Math.max(0.01, (better ? 1 : 0.72) * pop * clamp((gap - 0.8) / 2.2, 0, 1)))
     this.word.face(this.stage.rig.camera, 0.05)
   }
   leave(): void {
