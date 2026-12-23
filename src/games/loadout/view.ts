@@ -487,7 +487,9 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       const side = dt > 0 ? clamp((p.x - was) / dt / 9, -1, 1) : 0
       milo.object.rotation.y = damp(milo.object.rotation.y, turn - side * 0.55, 13, dt)
       milo.object.rotation.z = damp(milo.object.rotation.z, side * 0.16, 12, dt)
-      rig.anchor.x = damp(rig.anchor.x, p.x * (beat === 'ladder' ? 1 : 0.76), 9, dt)
+      // It lags a swerve a little, but never so far that he leaves the picture.
+      const mid = p.x * (beat === 'ladder' ? 1 : 0.88)
+      rig.anchor.x = clamp(damp(rig.anchor.x, mid, 11, dt), mid - 0.55, mid + 0.55)
       rig.anchor.z = p.z
       if (beat === 'upgrade' && t > 0.24) {
         const late = run.z >= run.length
