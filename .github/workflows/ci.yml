@@ -14,10 +14,41 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Types, tests, the build, and screenshots of the launcher and the game pages in headless
-  # Chromium that fail on a console error, an exception, or a page that drew the wrong thing. Then
-  # the same for the art kit's gallery, which also fails over the kit's budget.
+  # Types, tests and the build. It also names what there is to screenshot: the site's own pages, the
+  # art kit's gallery, and every game that has shots.
   check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      sets: ${{ steps.shots.outputs.sets }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Installs the pnpm that package.json's packageManager names.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - id: shots
+        run: echo "sets=$(ls src/games/*/shots.ts | xargs -n1 dirname | xargs -n1 basename | jq -Rnc '["site", "kit", inputs]')" >> "$GITHUB_OUTPUT"
+
+  # Screenshots in headless Chromium that fail on a console error, an exception, or a page that drew
+  # the wrong thing; the kit's also fail over its budget. A 3D picture is slow to draw without a
+  # graphics card, so every game has a machine of its own.
+  captures:
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        shots: ${{ fromJSON(needs.check.outputs.sets) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -33,16 +64,15 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm test
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm capture
-      - run: pnpm capture kit
+      - run: pnpm capture "$SHOTS"
+        env:
+          SHOTS: ${{ matrix.shots }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: captures
+          name: captures-${{ matrix.shots }}
           path: .captures/
           include-hidden-files: true
           if-no-files-found: ignore
@@ -69,7 +99,7 @@ jobs:
   # The one check the org ruleset requires. It passes when every job in `needs` passes. Add each new job to `needs`.
   ci-passed:
     if: ${{ always() }}
-    needs: [check, workflows]
+    needs: [check, captures, workflows]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
