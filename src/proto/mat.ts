@@ -88,7 +88,7 @@ export function toy(o: ToyOpts = {}): THREE.MeshPhysicalMaterial {
       vMat=${p ? `vec4(${p.rough.toFixed(3)},${(p.metal ?? 0).toFixed(3)},${(p.sss ?? 0).toFixed(3)},${(p.clear ?? 0).toFixed(3)})` : 'aMat'}; vRest=position;
       ${o.limbs ? 'transformed=limb(position,1.);' : ''}`)
     f = rep(f, '#include <common>', `#include <common>
-      varying vec4 vMat; varying vec3 vRest; uniform vec3 uRimDir,uRimCol,uCoolDir,uCoolCol; uniform float uTime; float gInside=0.; vec3 gGlow=vec3(0.);
+      varying vec4 vMat; varying vec3 vRest; uniform vec3 uRimDir,uRimCol,uCoolDir,uCoolCol; uniform float uTime; float gInside=0., gStrand=0.; vec3 gGlow=vec3(0.);
       ${o.face ? 'uniform vec4 uMouth,uOpen,uBlush,uNose; uniform vec2 uWob; uniform float uFront; uniform vec3 uIn;' : ''}
       ${o.eye ? 'uniform vec4 uGaze,uWet; uniform vec3 uIris,uIris2,uWhite;' : ''}`)
     if (o.face) f = rep(f, '#include <color_fragment>', `#include <color_fragment>
@@ -137,7 +137,19 @@ export function toy(o: ToyOpts = {}): THREE.MeshPhysicalMaterial {
         float k=floor(-vMat.y+.5), q=k<1.5?vRest.y*9.2:k<2.5?abs(vRest.x)*10.5:k<3.5?vRest.y*16.7:(abs(vRest.x)-.47)*8.+.25, w=fwidth(q);
         float s=smoothstep(.25-w,.25+w,abs(fract(q)-.5)); float lum=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b));
         vec3 a=k<2.5?vec3(1.,.92,.78):k<3.5?vec3(1.,.9,.76):vec3(1.,.52,.01), b=k<2.5?vec3(.025,.012,.2):k<3.5?vec3(1.,.07,.1):vec3(.02,.006,.15);
-        diffuseColor.rgb=mix(a,b,s)*lum;
+        if(k<4.5) diffuseColor.rgb=mix(a,b,s)*lum;
+        else { // hair: fine strands that follow each lock
+          float fr=smoothstep(-.05,.12,vRest.z), pony=smoothstep(-.40,-.56,vRest.z);
+          float a1=atan(vRest.z-.02,vRest.y-1.52)*15., a2=atan(vRest.x,1.98-vRest.y)*11., a3=vRest.x*24.+(vRest.y-1.9)*3.;
+          float c=mix(mix(a2,a3,pony),a1,fr);
+          gStrand=.55*sin(c)+.3*sin(c*2.7+1.3)+.2*sin(c*5.9+.4); gStrand*=1.-smoothstep(1.2,2.6,fwidth(c)*5.9);
+          diffuseColor.rgb*=1.+.13*gStrand;
+        }
+      }`)
+    if (!p) f = rep(f, '#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      if(vMat.y<-4.5){
+        vec3 px=dFdx(vViewPosition), py=dFdy(vViewPosition); vec3 r1=cross(py,normal), r2=cross(normal,px); float dt=dot(px,r1);
+        float h=gStrand*.0075; vec3 g=sign(dt)*(dFdx(h)*r1+dFdy(h)*r2); normal=normalize(abs(dt)*normal+g*faceDirection);
       }`)
     f = rep(f, '#include <roughnessmap_fragment>', 'float roughnessFactor=vMat.x;')
     f = rep(f, '#include <metalnessmap_fragment>', 'float metalnessFactor=max(0.,vMat.y);')

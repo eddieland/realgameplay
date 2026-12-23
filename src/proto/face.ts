@@ -17,7 +17,7 @@ const E = (o: Partial<Expr>): Expr => ({ ...EXPR, ...o })
 export const FACES = {
   calm: E({ smile: 0.25, bot: 0.03 }),
   joy: E({ lidU: 0.04, lidL: 0.34, eyeH: 1.06, iris: 1.14, pupil: 1.25, shine: 1, browY: 0.75, browArch: 1, mw: 1.32, top: 0.05, bot: 0.78, smile: 0.46, exp: 0.42, teethU: 1, tongue: 1, jaw: 0.75, cheek: 1, blush: 1 }),
-  panic: E({ lidU: -0.1, eyeW: 1.1, eyeH: 1.24, eyeAsym: 0.1, iris: 0.62, pupil: 0.62, browY: 1.2, browTilt: 0.95, browArch: 0.5, mw: 1.12, top: 0.32, bot: 0.92, smile: -0.35, exp: 0.4, wob: 0.07, teethU: 0.75, teethL: 0.55, tongue: 0.9, jaw: 1.35, blush: 0.4, my: -0.02 }),
+  panic: E({ lidU: -0.1, eyeW: 1.1, eyeH: 1.24, eyeAsym: 0.1, iris: 0.62, pupil: 0.62, browY: 1.2, browTilt: 0.95, browArch: 0.5, mw: 1.12, top: 0.32, bot: 0.92, smile: -0.35, exp: 0.4, wob: 0.07, teethU: 0.75, tongue: 0.9, jaw: 1.35, blush: 0.4, my: -0.02 }),
   gasp: E({ lidU: -0.05, eyeW: 1.05, eyeH: 1.16, iris: 0.8, pupil: 0.75, browY: 1.05, browTilt: 0.5, browArch: 1, mw: 0.62, top: 0.34, bot: 0.62, smile: 0, exp: 0.5, tongue: 0.6, jaw: 0.9 }),
   smug: E({ lidU: 0.46, lidL: 0.26, lidAsym: 0.1, gx: 0.25, iris: 0.95, browY: 0.2, browTilt: -0.2, browArch: 0.8, browAsym: 0.75, mw: 1.15, top: 0.02, bot: 0.3, smile: 0.42, skew: 0.2, mx: 0.1, exp: 0.6, teethU: 0.9, cheek: 0.75, blush: 0.8 }),
   fierce: E({ lidU: 0.3, lidL: 0.24, lidTilt: 0.55, iris: 0.9, pupil: 0.85, browY: -0.25, browTilt: -1, browArch: 0.35, mw: 1.3, top: 0.13, bot: 0.24, smile: 0.05, skew: 0.14, exp: 0.28, teethU: 1, teethL: 1, jaw: 0.15, cheek: 0.55, blush: 0.75 }),
@@ -25,7 +25,7 @@ export const FACES = {
   squashed: E({ lidU: 0.04, lidL: 0.1, lidAsym: 0.3, eyeW: 1.22, eyeH: 0.95, eyeAsym: 0.24, iris: 0.56, pupil: 0.55, gx: 0.12, cross: 0.3, tears: 1, browY: 0.5, browTilt: 1, mw: 0.92, top: 0.2, bot: 0.36, smile: -0.5, exp: 0.4, wob: 0.13, teethU: 0.5, tongue: 1, jaw: 0.1, cheek: 1.7, puff: 1, blush: 1.3, nose: 0.6 }),
   gloat: E({ lidU: 0.34, lidL: 0.3, lidTilt: 0.3, iris: 0.85, browY: 0.1, browTilt: -0.7, browArch: 0.7, browAsym: 0.25, mw: 1.3, top: 0.06, bot: 0.66, smile: 0.6, exp: 0.4, teethU: 1, teethL: 0.5, tongue: 0.9, jaw: 0.8, cheek: 0.9 }),
   sneer: E({ lidU: 0.44, lidL: 0.2, lidTilt: 0.3, iris: 0.85, gy: -0.12, browY: 0, browTilt: -0.55, browArch: 0.7, browAsym: 0.6, mw: 1.25, top: 0.03, bot: 0.4, smile: 0.45, skew: 0.14, mx: 0.05, exp: 0.5, teethU: 0.9, teethL: 0.4, jaw: 0.1, cheek: 0.7 }),
-  shock: E({ lidU: -0.1, eyeW: 1.12, eyeH: 1.32, eyeAsym: 0.14, iris: 0.5, pupil: 0.6, browY: 1.5, browTilt: 0.5, browArch: 1, mw: 0.85, top: 0.35, bot: 0.8, smile: -0.1, exp: 0.42, teethU: 0.5, teethL: 0.5, tongue: 1, jaw: 1.3, cheek: -0.2 }),
+  shock: E({ lidU: -0.1, eyeW: 1.12, eyeH: 1.32, eyeAsym: 0.14, iris: 0.5, pupil: 0.6, browY: 1.5, browTilt: 0.5, browArch: 1, mw: 0.85, top: 0.35, bot: 0.8, smile: -0.1, exp: 0.42, teethU: 0.5, tongue: 1, jaw: 1.3, cheek: -0.2 }),
   dazed: E({ lidU: 0.42, lidL: 0.1, lidAsym: 0.35, eyeAsym: 0.12, iris: 0.6, pupil: 0.7, cross: 0.45, browY: 0.7, browTilt: 0.8, browAsym: 0.5, mw: 1.1, top: 0.05, bot: 0.3, smile: -0.2, skew: -0.25, wob: 0.16, teethU: 0.6, tongue: 1, jaw: 0.4 }),
 }
 export type FaceName = keyof typeof FACES
@@ -173,7 +173,7 @@ export class Face {
     for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
       const isGap = i % COLS === 0
       const t = Math.min(this.s.tooth.n - 1, Math.floor(i / COLS))
-      const k = isGap ? gap : t === this.s.tooth.gold ? gold : c
+      const k = isGap ? gap : t === this.s.tooth.gold && !low ? gold : c
       col.push(k.r, k.g, k.b)
       if (i + 1 < cols && j + 1 < rows) { const a = i * rows + j, b = a + 1, d = a + rows, e = d + 1; low ? idx.push(a, d, b, b, d, e) : idx.push(a, b, d, b, e, d) }
     }
@@ -258,12 +258,12 @@ export class Face {
     })
     const top = c(0) + T, low = this.skin(new THREE.Vector3(mx, c(0) - B, s.zAt(mx, c(0) - B))).y
     this.bag.position.set(mx, (top + U * 0.3 + low) / 2, s.zAt(mx, my) - U * 0.5)
-    this.bag.scale.set(w * 1.02, (top + U * 0.3 - low) / 2, U * 1.0)
+    this.bag.scale.set(w * 0.97, (top + U * 0.3 - low) / 2, U * 1.0)
     this.bag.visible = T + B > U * 0.18
     const tp = this.skin(new THREE.Vector3(mx, c(0) - B * 0.95, s.zAt(mx, c(0) - B * 0.8)))
     this.tongue.visible = T + B > U * 0.18
-    this.tongue.position.set(tp.x, tp.y + B * 0.12 * e.tongue, tp.z - U * 0.6)
-    this.tongue.scale.set(w * 0.6, Math.max(0.02, B * 0.4 * (0.6 + 0.5 * e.tongue)), U * 0.4)
+    this.tongue.position.set(tp.x, tp.y + B * 0.3 + U * 0.05, tp.z - U * 0.62)
+    this.tongue.scale.set(w * 0.6, Math.max(U * 0.05, B * 0.36 * (0.6 + 0.45 * e.tongue)), U * 0.4)
 
     // Eyes
     this.eyes.forEach((y, i) => {

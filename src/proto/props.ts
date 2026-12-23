@@ -69,9 +69,9 @@ export function makeCage(): THREE.Group {
   const add = (g: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0) => gs.push(g.applyMatrix4(M.makeRotationX(rx).setPosition(x, y, z)))
   const R = 0.52, top = -0.42, bot = -1.3
   for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a)
+    const a = ((i + 0.5) / 12) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a)
     const cv = new THREE.CatmullRomCurve3([[R * c, bot, R * s], [R * c, top, R * s], [R * 0.8 * c, top + 0.22, R * 0.8 * s], [0.04 * c, top + 0.36, 0.04 * s]].map((p) => new THREE.Vector3(...(p as V))))
-    gs.push(new THREE.TubeGeometry(cv, 14, 0.026, 7))
+    gs.push(new THREE.TubeGeometry(cv, 12, 0.021, 6))
   }
   add(new THREE.TorusGeometry(R, 0.055, 10, 40), 0, bot, 0, Math.PI / 2); add(new THREE.TorusGeometry(R, 0.04, 10, 40), 0, top, 0, Math.PI / 2)
   add(new THREE.CylinderGeometry(R, R * 1.04, 0.09, 40), 0, bot - 0.03, 0); add(new THREE.SphereGeometry(0.09, 16, 12), 0, top + 0.38, 0); add(new THREE.TorusGeometry(0.11, 0.032, 10, 24), 0, -0.02 + 0.03, 0)
@@ -144,7 +144,7 @@ export class Pool {
 const bare = (parts: Part[], ao = 0.2) => { const g = sculpt(parts, { ao }); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); return g }
 export const GEO = {
   chunk: () => bare([{ k: 0.1, cell: 0.115, color: 0xffffff, rough: 0.12, sss: 0.8, clear: 1, prims: [ell(0, [0, 0, 0], [0.2, 0.15, 0.17]), ell(0, [0.12, 0.08, 0.03], [0.11, 0.1, 0.1]), ell(0, [-0.1, -0.04, 0.09], [0.1, 0.09, 0.1])] }]),
-  drop: () => bare([{ k: 0.08, cell: 0.06, color: 0xffffff, rough: 0.06, sss: 0.3, clear: 1, prims: [ell(0, [0, 0, 0], [0.13, 0.13, 0.13]), cap(0, [0, 0.05, 0], [0, 0.3, 0], 0.1, 0.01)] }]),
+  drop: () => bare([{ k: 0.08, cell: 0.045, color: 0xffffff, rough: 0.06, sss: 0.3, clear: 1, prims: [ell(0, [0, 0, 0], [0.13, 0.13, 0.13]), cap(0, [0, 0.05, 0], [0, 0.3, 0], 0.1, 0.01)] }]),
   puddle: () => bare([{ k: 0.14, cell: 0.085, color: 0xffffff, rough: 0.08, sss: 0.7, clear: 1, prims: [ell(0, [0, 0, 0], [0.5, 0.06, 0.45]), ...Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * 6.283 + (i % 2) * 0.2, d = 0.55 + ((i * 7) % 5) * 0.07, r = 0.09 + ((i * 3) % 4) * 0.025; return [cap(0, [Math.cos(a) * 0.35, 0, Math.sin(a) * 0.35], [Math.cos(a) * d, 0, Math.sin(a) * d], 0.05, 0.035), ell(0, [Math.cos(a) * d, 0, Math.sin(a) * d], [r, 0.055, r])] }).flat()] }]),
   puff: () => bare([{ k: 0.12, cell: 0.13, color: 0xffffff, rough: 0.8, sss: 0.6, prims: [ell(0, [0, 0, 0], [0.32, 0.3, 0.3]), ell(0, [0.24, 0.06, 0.05], [0.2, 0.19, 0.2]), ell(0, [-0.22, 0.02, 0.08], [0.22, 0.2, 0.2]), ell(0, [0.03, 0.22, -0.03], [0.22, 0.2, 0.22]), ell(0, [0.05, -0.1, 0.2], [0.2, 0.18, 0.18])] }], 0.3),
   heart: () => bare([{ k: 0.07, cell: 0.05, color: 0xff2f62, rough: 0.12, sss: 0.7, clear: 1, prims: both((s) => [cap(0, [0.1 * s, 0.08, 0], [0, -0.14, 0], 0.115, 0.035)]) }]),

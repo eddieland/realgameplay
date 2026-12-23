@@ -242,8 +242,8 @@ export class Story {
       hx = lerp(0.6, 0.12, ss(t, 4.75, 5.1)); hz = lerp(HERO_Z, -8.9, ss(t, 4.75, 5.1))
       hy = 0.8 * S(PI * k(t, 4.8, 5.1))
       yaw = PI - 0.12
-      hp.headR = [0.0, -1.12, 0.12]
-      hp.chestR[1] = -0.3
+      hp.headR = [0.02, -1.3, 0.12]
+      hp.chestR[1] = -0.42
       he = mix(FACES.fierce, FACES.joy, 0.28 + 0.25 * shot, { lidTilt: 0.35, browTilt: -0.7, teethL: 0.7, gx: -0.35, jaw: 0.7, bot: 0.6, top: 0.12 })
     } else if (win) {
       // Reunited.
@@ -308,7 +308,7 @@ export class Story {
       // Replanted: back in the ground where he grew.
       const q = t - 6.75
       caged = false
-      bx = 0.55; bz = -17.0; by = -1.25 + 0.12 * ring(q, 18, 4); byaw = -0.3; bs = 1.05
+      bx = 0.98; bz = -17.0; by = -0.9 + 0.12 * ring(q, 18, 4); byaw = -0.3; bs = 1.05
       bp = this.bpose(t, 0)
       bp.headR = [0.04, 0.12 * S(t * 2.4), 0.16 + 0.08 * S(t * 3.1)]
       bp.hand = [[1.5, 1.75, 0.75], [-1.5, 1.72, 0.7]]; bp.elbow = [[1, 0.6, -0.4], [-1, 0.6, -0.4]]; bp.curl = [0.5, 0.5]
@@ -321,7 +321,7 @@ export class Story {
         bp.sq = u > 0 ? 1.12 : 0.8; bp.foot = [[0.8, 0.5, 0.5], [-0.8, 0.5, 0.5]]; bp.hand[1] = [-1.9, 2.4, 0.4]
       } else {
         const b = 0.32 * Math.exp(-q * 4.5) * C(q * 17)
-        bx = -0.1; bz = HERO_Z - 0.85; by = -0.12; bs = 1.02; byaw = 0.04
+        bx = -0.1; bz = HERO_Z - 0.95; by = 0.3; bs = 1.02; byaw = 0.04
         bp.sq = 0.9 - b; bp.headSq = 1 - b * 0.6
         bp.hips = [0, 0.72, 0]
         bp.foot = [[1.05, 0.32, 0.95], [-1.05, 0.32, 0.95]]; bp.footR = [-0.55, -0.55]; bp.knee = [[0.7, 1, 0.4], [-0.7, 1, 0.4]]
@@ -410,11 +410,14 @@ export class Story {
         continue
       }
       z += -19.2 + w * 1.75
+      if (t > 3.4 && i < 3) { // the keenest ones are already at her heels
+        x = [-1.3, 1.42, -1.75][i]!; z = HERO_Z - [1.5, 1.75, 2.9][i]! + (w - 3.4) * 0.6
+      }
       if (win && t >= HIT) {
         const td = 0.05 + Math.max(0, (-10.5 - z)) * 0.05 + rnd(i, 7) * 0.12, u = t - HIT - td
         if (u > 0) {
           if (t > 6.75) { if (i % 4 === 0) this.dead.push({ x: x * 1.25, y: 0, z: z * 0.6 - 7.2, t: 9, i }); continue }
-          const vx = x * 1.1 + (rnd(i, 8) - 0.5) * 4.0, vy = 6.2 + rnd(i, 9) * 5.4, vz = -1.0 - rnd(i, 10) * 3 + (i % 6 === 0 ? 5 : 0)
+          const vx = x * 1.1 + (rnd(i, 8) - 0.5) * 4.0, vy = 6.2 + rnd(i, 9) * 5.4, vz = -1.0 - rnd(i, 10) * 3 + (i % 4 === 0 ? 6 : 0)
           const X = x + vx * u, Y = 0.35 + vy * u - 8.5 * u * u, Z = z + vz * u
           this.dead.push({ x, y: 0.6, z, t: u, i })
           if (Y < 0) { this.dead.push({ x: X, y: 0, z: Z, t: u, i: i + 50 }); continue }
@@ -434,7 +437,7 @@ export class Story {
       }
       // Pour round the blocks, then lean in with arms out.
       const near = c01((z + 14) / 3)
-      if (z > BLOCK_Z - 1.2 && z < BLOCK_Z + 1) x = Math.abs(x) < 1.1 ? x * 0.15 : Math.sign(x) * 2.05
+      if (t < 3.4 && z > BLOCK_Z - 1.2 && z < BLOCK_Z + 1) x = Math.abs(x) < 1.1 ? x * 0.15 : Math.sign(x) * 2.05
       list.push({ x, y, z, yaw, tilt: [0.14 + 0.16 * near, 0, 0], s, phase: ph, run: 1, raise: 0.9 + near * 1.4 + 0.5 * S(ph * 0.5), wob: 1, shock: false })
     }
     for (const b of list) if (b.y < 1.5) this.pool.blob.put(b.x, 0.025, b.z, [0.5 * b.s * (1 - b.y * 0.4), 1, 0.45 * b.s * (1 - b.y * 0.4)])
@@ -455,6 +458,12 @@ export class Story {
       const z = -(born - 1.7) * 4.1 + 0.2
       pool.puff.put(h.x + (rnd(i + born * 50) - 0.5) * 0.5, 0.12 + u * 0.7, z + u * 0.7, (0.55 * u + 0.12) * (1 - ss(u, 0.35, 0.7)), [u * 3, i, 0], 0xffe9c4)
     }
+    // a trail of coins to the right answer
+    if (t > 1.7 && t < 3.4) for (let i = 0; i < 9; i++) {
+      const z = -3.6 - i * 0.85, x = lerp(-0.75, 1.12, ss(i, 0.5, 6)), got = c01((h.z + 0.35 - z) * -2.2 + 1)
+      if (h.z > z - 0.1) pool.coin.put(x, 0.45 + 0.08 * S(t * 6 - i * 0.7), z, 0.95, [0, t * 3.4 - i * 0.5, 0])
+      else if (got > 0) pool.coin.put(x, 0.5 + (1 - got) * 1.6, z, 0.95 * got, [0, t * 20, 0])
+    }
     // the Popper: pips that do not do much
     if (t > 2.05 && t < 3.4) for (let i = 0; i < 4; i++) {
       const u = ((t - 2.05) % 0.13) / 0.13, d = (u + i) / 4
@@ -473,19 +482,19 @@ export class Story {
     if (cry > 0) for (let i = 0; i < 26; i++) {
       const s = i % 2 ? 1 : -1, e = eyes[i % 2 ? 0 : 1]!, u = (t * 1.5 + i / 26) % 1, dir = s * (0.75 + 0.5 * rnd(i))
       const x = dir * u * 0.95, y = 0.05 + 1.25 * u - 2.3 * u * u, a = Math.atan2(1.25 - 4.6 * u, dir * 0.95)
-      pool.drop.put(e.x + right.x * x, e.y + y, e.z + right.z * x + 0.1, [(0.3 + 0.2 * u) * cry, (0.62 - 0.1 * u) * cry, (0.3 + 0.2 * u) * cry], [0, 0, a + PI / 2 + PI], 0x7fd4ff)
+      pool.drop.put(e.x + right.x * x, e.y + y, e.z + right.z * x + 0.1, [(0.3 + 0.2 * u) * cry, (0.62 - 0.1 * u) * cry, (0.3 + 0.2 * u) * cry], [0, 0, a + PI / 2 + PI], 0x55c4ff)
     }
     if ((hook && t < 1.2) || (t > 3.45 && t < 4.75) || (!win && t < 5.5 && t > 4.7)) {
       const hd = clem.face.group.localToWorld(v3(0, 1.62, 0.1))
       for (let i = 0; i < 12; i++) {
         const u = (t * 1.5 + i / 12) % 1, a = -0.25 + (i / 11) * (PI + 0.5), r = 0.52 + 0.5 * u
-        pool.drop.put(hd.x + right.x * C(a) * r, hd.y + S(a) * r * 0.85 + 0.1 - 0.3 * u * u, hd.z + right.z * C(a) * r + 0.12, 0.5 * S(PI * u), [0, 0, a - PI / 2 + PI], 0x9fe2ff)
+        pool.drop.put(hd.x + right.x * C(a) * r, hd.y + S(a) * r * 0.85 + 0.1 - 0.3 * u * u, hd.z + right.z * C(a) * r + 0.12, 0.5 * S(PI * u), [0, 0, a - PI / 2 + PI], 0x6fd2ff)
       }
     }
 
     // ---- the hit
     if (win && t > 4.95 && t < 6) for (let i = 0; i < 40; i++) {
-      const u = t - 4.98, vx = (rnd(i) - 0.5) * 7, vy = 2 + rnd(i, 2) * 5, y = 0.3 + rnd(i, 4) * 1.1 + vy * u - 9 * u * u
+      const u = t - 4.98, vx = (rnd(i) - 0.5) * 7, vy = 1 + rnd(i, 2) * 3.6, y = 0.3 + rnd(i, 4) * 1.1 + vy * u - 9 * u * u
       if (u > 0 && y > 0.05) pool.shard.put(1.12 + (rnd(i, 5) - 0.5) * 1.5 + vx * u, y, BLOCK_Z + (rnd(i, 3) - 0.2) * 5 * u, 0.5 + rnd(i, 6) * 0.8, [u * 9 + i, u * 6, i], [0x9a5aff, 0x5a2af0, 0xc79aff][i % 3])
     }
     const fire = t - HIT
@@ -535,7 +544,7 @@ export class Story {
       for (let i = 0; i < 90; i++) { const u = ((t - 6.75) * 0.33 + rnd(i, 2)) % 1; pool.paper.put((rnd(i) - 0.5) * 4.4 + 0.25 * S(t * 3 + i), 5 - u * 5, -9.6 - rnd(i, 3) * 5.5, 0.75, [t * 4 + i, t * 3 + i * 2, i], [0xff3f62, 0x28c8ff, 0xffd21f, 0x7ae83a, 0xb05aff][i % 5]) }
       for (let i = 0; i < 7; i++) { const u = ((t - 6.75) * 0.7 + i / 7) % 1; pool.heart.put(h.x + 0.35 + (i % 2 ? 0.55 : -0.95) + 0.12 * S(u * 9 + i), 1.35 + u * 1.5, h.z + 0.35, 0.95 * S(PI * Math.min(1, u * 1.15)) + 0.001, [0, 0.4 * S(t * 4 + i), 0.25 * S(t * 3 + i)]) }
       // birds would be the usual thing: he sees little carrots. Coins will do.
-      for (let i = 0; i < 5; i++) { const a = t * 3.2 + (i / 5) * 6.283; pool.coin.put(b.x + C(a) * 1.15, 2.7 + 0.12 * S(a * 2), b.z + 0.1 + S(a) * 0.95, 0.95, [0, a * 2, 0]) }
+      for (let i = 0; i < 5; i++) { const a = t * 3.2 + (i / 5) * 6.283; pool.coin.put(b.x + C(a) * 1.5, 3.0 + 0.12 * S(a * 2), b.z - 0.1 + S(a) * 1.1, 0.95, [0, a * 2, 0]) }
       const q = t - 6.75
       if (q < 0.8) for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283; pool.puff.put(b.x + C(a) * (1.3 + q * 1.8), 0.25 + q * 0.5, b.z + S(a) * (1.3 + q * 1.8), (0.7 + 0.5 * rnd(i)) * (1 - q / 0.8), [i, 0, 0], 0xe8b07a) }
     }
@@ -571,17 +580,17 @@ export class Story {
       const u = back(ss(t, 3.4, 3.8), 1.2), d = ss(t, 3.8, 4.75)
       from = V(lerp(1.2, 0.3, u) - 0.1 * d, lerp(2.5, 2.55, u), HERO_Z + lerp(4.6, 3.6, u) - 0.3 * d); at = V(0.12, lerp(1.2, 1.78, u), HERO_Z - 1); fov = 50; roll = 0.06 * u
       sh = 0.012
-      if (!win && t > 5.3) { const q = ss(t, 5.35, 5.8); from.y -= 0.55 * q; from.z += 0.5 * q; at.y += 0.75 * q; fov += 6 * q }
+      if (!win && t > 5.3) { const q = ss(t, 5.35, 5.8); from.y -= 0.9 * q; from.z += 0.5 * q; at.y += 0.75 * q; fov += 6 * q }
     } else if (win && t < 6.75) {
       const u = ss(t, 4.75, 5.1), f = t - HIT
-      from = V(lerp(0.4, 1.5, u), lerp(1.5, 2.0, u), lerp(-5.1, -5.0, u) + 0.3 * ss(t, 5.3, 6.6)); at = V(0.0, 1.62, -12.2); fov = 52; roll = 0.05
+      from = V(lerp(0.4, 1.95, u), lerp(1.5, 2.1, u), lerp(-5.1, -5.0, u) + 0.3 * ss(t, 5.3, 6.6)); at = V(0.08, 1.68, -12.2); fov = 52; roll = 0.05
       sh = f > 0 ? 0.035 + 0.05 * Math.exp(-(f % 0.24) * 14) : 0.01
     } else if (win) {
       const u = back(ss(t, 6.75, 7.2), 1.3), d = ss(t, 7.2, 9.6)
       from = V(0.2 - 0.2 * d, lerp(3.6, 3.35, u), -12.2 + lerp(6.2, 4.1, u) + 0.35 * d); at = V(0.14, lerp(1.0, 1.42, u), -13.2); fov = 46; roll = -0.03
     } else {
       const q = t - SLAM, d = ss(t, SLAM + 0.1, SLAM + 0.7), e = ss(t, 7.0, 9.5)
-      from = V(lerp(0.3, 0.8, d) - 0.2 * e, lerp(0.8, 2.3, d) - 0.12 * e, HERO_Z + lerp(3.6, 6.4, d) - 0.6 * e); at = V(0.42, lerp(1.7, 1.72, d) - 0.1 * e, HERO_Z - 0.6); fov = 48; roll = 0.03
+      from = V(lerp(0.3, 0.8, d) - 0.2 * e, lerp(0.8, 2.3, d) - 0.12 * e, HERO_Z + lerp(3.6, 6.4, d) - 0.6 * e); at = V(0.34, lerp(1.7, 1.92, d) - 0.1 * e, HERO_Z - 0.6); fov = 48; roll = 0.03
       sh = 0.3 * Math.exp(-q * 5)
     }
     st.rim.set(0.5, 0.6, -1); st.cool.set(-1, 0.15, -0.35)
@@ -609,29 +618,29 @@ export class Story {
     foe.visible = me.visible = false
     for (const p of pop) p.visible = false
     this.cap.style.display = close ? 'none' : ''
-    const say = (html: string, t0: number, rot: number) => {
+    const say = (html: string, t0: number, rot: number, big = 1) => {
       const u = t - t0
       this.cap.innerHTML = html
-      this.cap.style.transform = `rotate(${rot}deg) scale(${(u < 0.3 ? back(c01(u / 0.3), 2.4) : 1 + 0.015 * S(t * 7)).toFixed(3)})`
+      this.cap.style.transform = `rotate(${rot}deg) scale(${((u < 0.3 ? back(c01(u / 0.3), 2.4) : 1 + 0.015 * S(t * 7)) * big).toFixed(3)})`
     }
     const Y = (s: string, c = '#ffd21f') => `<span style="color:${c}">${s}</span>`
     if (t < 1.7) say(`He took my<br>${Y('PUPPY!')}`, -0.2, -3)
     else if (t < 3.4) say(`Get the ${Y('BIG', '#7ae83a')} one!`, 1.7, 2)
-    else if (win ? t < 4.75 : t < SLAM) say(t < 4.7 || win ? `${Y('RUN?!', '#ff4a5e')}` : `No. No no ${Y('NO', '#ff4a5e')}`, t < 4.7 ? 3.4 : 4.7, -4)
-    else if (win && t < 6.75) say(`Eat ${Y('MASH!', '#7ae83a')}`, HIT - 0.1, -4)
-    else if (win) say(t < 9 ? `Good ${Y('BOY!')}` : `Your ${Y('turn')}`, t < 9 ? 6.85 : 9, 2)
+    else if (win ? t < 4.75 : t < SLAM) say(t < 4.7 || win ? `${Y('RUN?!', '#ff4a5e')}` : `No. No no ${Y('NO', '#ff4a5e')}`, t < 4.7 ? 3.4 : 4.7, -4, t < 4.7 ? 1.45 : 1)
+    else if (win && t < 6.75) say(`Eat ${Y('MASH!', '#7ae83a')}`, HIT - 0.1, -4, 1.15)
+    else if (win) say(t < 9 ? `Good ${Y('BOY!')}` : `Your ${Y('turn')}`, t < 9 ? 6.85 : 9, 2, 1.2)
     else say(`One. More.<br>${Y('INCH.', '#ff4a5e')}`, SLAM + 0.5, 2)
     if (close) return
     if (t > 1.7 && t < 3.4) {
       foe.position.set(-1.5, 2.25, h.z - 9.5); foe.say('x500', INK.red, 0.95)
     } else if (win && t >= HIT && t < 6.75) {
       const f = t - HIT, n = Math.max(0, 5000 - Math.floor(f / 0.12) * 437)
-      foe.position.set(b.x - 0.1, 4.55 + b.y * 0.8, b.z); foe.say(String(n), INK.red, 1.25 * (1 + 0.25 * Math.exp(-(f % 0.12) * 20)), 0.05 * S(t * 40))
-      pop.forEach((p, i) => { const u = (f * 1.5 + i / 3) % 1; if (f > 0.15) { p.position.set([-1.35, 1.3, -0.7][i]! + 0.3 * S(i * 5 + Math.floor(f * 1.5 + i / 3)), 1.9 + u * 1.7 + i * 0.35, -11.6 - i); p.say(['-437', '-99', '-250'][i]!, i === 1 ? INK.white : INK.gold, 0.68 * back(Math.min(1, u * 5)) * (1 - ss(u, 0.75, 1)), 0.16 * (i - 1)) } })
+      foe.position.set(b.x - 2.0, 3.75, b.z + 0.6); foe.say(String(n), INK.red, 1.2 * (1 + 0.25 * Math.exp(-(f % 0.12) * 20)), 0.05 * S(t * 40))
+      pop.forEach((p, i) => { const u = (f * 1.5 + i / 3) % 1; if (f > 0.15) { p.position.set([1.45, -1.0, 0.95][i]! + 0.25 * S(i * 5 + Math.floor(f * 1.5 + i / 3)), [2.5, 1.9, 1.0][i]! + u * 1.3, -11.6 - i * 0.6); p.say(['-437', '-99', '-250'][i]!, i === 1 ? INK.white : INK.gold, 0.56 * back(Math.min(1, u * 5)) * (1 - ss(u, 0.75, 1)), 0.16 * (i - 1)) } })
     } else if (win && t > 6.95) {
       me.position.set(h.x + 0.42, 0.22 + 0.04 * S(t * 5), h.z + 0.8); me.say('+5000', INK.gold, 0.42 * back(ss(t, 6.95, 7.2), 2.6))
     } else if (!win && t > SLAM + 0.4) {
-      foe.position.set(b.x + 0.0, 3.72, b.z + 0.9); foe.say('1 HP', INK.red, 0.62 * (1 + 0.08 * S(t * 8)), 0.04 * S(t * 3))
+      foe.position.set(b.x + 1.42, 3.5, b.z + 0.9); foe.say('1 HP', INK.red, 0.56 * (1 + 0.08 * S(t * 8)), 0.04 * S(t * 3))
     }
   }
 

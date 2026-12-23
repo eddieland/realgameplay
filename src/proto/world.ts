@@ -22,7 +22,7 @@ const veg = {
     { k: 0.1, cell: 0.13, color: (x, y, z, n) => mixc(0x0c7a34, 0x4fd83a, 0.35 + 0.45 * n[1] + 0.25 * ss(1.2, 2.3, y) + 0.05 * Math.sin(x * 30 + z * 23)), rough: 0.55, sss: 0.5, clear: 0.25,
       disp: (x, y, z) => -0.05 * Math.abs(Math.sin(x * 13) * Math.sin(y * 13 + 1) * Math.sin(z * 13 + 2)),
       prims: [ell(0, [0, 1.85, 0], [0.55, 0.5, 0.55]), ell(0, [0.55, 1.5, 0.12], [0.42, 0.36, 0.42]), ell(0, [-0.55, 1.45, 0], [0.42, 0.36, 0.42]), ell(0, [0.05, 1.45, -0.5], [0.4, 0.36, 0.4]), ell(0, [0.02, 1.42, 0.45], [0.42, 0.34, 0.38])] },
-  ], { ao: 0.6 })),
+  ], { ao: 0.6, lod: 1.25 })),
   pumpkin: () => clean(sculpt([
     { k: 0.05, cell: 0.12, color: (x, y, z) => mixc(0xe04a00, 0xffa51e, ss(0, 0.8, y) * 0.7 + 0.3 * Math.abs(Math.cos(Math.atan2(z, x) * 4))), rough: 0.25, sss: 0.4, clear: 0.9, prims: Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * 6.283; return ell(0, [Math.cos(a) * 0.3, 0.38, Math.sin(a) * 0.3], [0.32, 0.4, 0.32]) }) },
     { k: 0.05, cell: 0.08, color: 0x4a9a2a, rough: 0.5, prims: [cap(0, [0, 0.7, 0], [0.04, 0.9, 0.02], 0.09, 0.06), cap(0, [0.04, 0.9, 0.02], [0.16, 1.0, 0.04], 0.06, 0.05)] },
@@ -30,10 +30,10 @@ const veg = {
   carrot: () => clean(sculpt([
     { k: 0.05, cell: 0.11, color: (_x, y) => mixc(0xff5a0a, 0xff9d2e, ss(-0.1, 0.6, y)), rough: 0.3, sss: 0.5, clear: 0.7, disp: (_x, y) => 0.012 * Math.sin(y * 24), prims: [cap(0, [0, -0.3, 0], [0, 0.42, 0], 0.2, 0.3)] },
     { k: 0.05, cell: 0.1, color: (_x, y) => mixc(0x14903a, 0xaef03e, ss(0.6, 1.7, y)), rough: 0.45, sss: 0.6, clear: 0.4, prims: [[0, 1.5, 0], [0.35, 1.35, 0.1], [-0.35, 1.3, -0.05], [0.08, 1.2, 0.35], [-0.1, 1.25, -0.35]].flatMap(([x, y, z]) => [cap(0, [0, 0.6, 0], [x! * 0.7, y! * 0.9, z! * 0.7], 0.05, 0.06), ell(0, [x!, y!, z!], [0.14, 0.26, 0.14])]) },
-  ], { ao: 0.3 })),
+  ], { ao: 0.3, lod: 1.25 })),
   cabbage: () => clean(sculpt([
     { k: 0.03, cell: 0.115, color: (x, y, z) => mixc(0x1f9c4a, 0xd4f76a, ss(0.1, 0.75, y) * 0.8 + 0.2 * Math.sin(Math.atan2(z, x) * 14)), rough: 0.4, sss: 0.7, clear: 0.5, prims: [ell(0, [0, 0.4, 0], [0.36, 0.34, 0.36]), ...Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * 6.283; return ell(0, [Math.cos(a) * 0.38, 0.28, Math.sin(a) * 0.38], [0.09, 0.32, 0.3], [0, -a, 0.6], { k: 0.02 }) })] },
-  ], { ao: 0.35 })),
+  ], { ao: 0.35, lod: 1.2 })),
 }
 
 function keep(): THREE.BufferGeometry {
