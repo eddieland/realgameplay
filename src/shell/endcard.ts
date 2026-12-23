@@ -84,7 +84,8 @@ export function makeEndCard(): ShellEndCard {
       const dur = calm ? 0 : Math.min(900, 300 + Math.abs(total) * 4)
       const tick = (now: number) => {
         if (mine !== token) return
-        const k = dur === 0 ? 1 : Math.min(1, (now - t0) / dur)
+        // A frame's time can be a little before t0: never count down from zero.
+        const k = dur === 0 ? 1 : Math.max(0, Math.min(1, (now - t0) / dur))
         out.textContent = fmt(total * (1 - (1 - k) ** 3))
         if (k < 1) raf = requestAnimationFrame(tick)
       }
@@ -110,6 +111,8 @@ export function makeEndCard(): ShellEndCard {
     hold(on) {
       if (on === held) return
       held = on
+      // Back from the help sheet with the card already up: the keyboard returns to its button.
+      if (!on && !el.hidden) el.querySelector<HTMLElement>('[data-go]')?.focus({ preventScroll: true })
       if (!coming) return
       if (on) {
         window.clearTimeout(timer)
