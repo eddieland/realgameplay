@@ -12,6 +12,8 @@ export interface Scene {
   /** What it may cost, if not the kit's budget. */
   sheet?: boolean
   open(kit: Kit, stage: Stage): (dt: number) => void
+  /** Looks at the picture right after it is drawn, and says what is wrong with it. */
+  check?(stage: Stage): string[]
 }
 
 const PI = Math.PI
@@ -224,6 +226,24 @@ const boss: Scene = {
   },
 }
 
+/** A long way down the lane, where nothing may have run out. */
+const far: Scene = {
+  at: 0.5,
+  open(kit, st) {
+    const milo = kit.actor(st, 'milo', 0, -400).arm(kit.gun('popgun')).play('run')
+    milo.object.rotation.y = PI
+    st.rig.anchor.copy(milo.object.position)
+    st.rig.cut(SHOTS.run)
+    return () => {}
+  },
+  check(st) {
+    const gl = st.renderer.getContext(), top = new Uint8Array(4)
+    gl.readPixels(gl.drawingBufferWidth / 2, gl.drawingBufferHeight - 4, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, top)
+    const [r, g, b] = top as unknown as [number, number, number]
+    return b > 150 && b > r && b > g ? [] : [`the sky is rgb(${r}, ${g}, ${b})`]
+  },
+}
+
 /** Everyone in a row. */
 const cast: Scene = {
   at: 0.7,
@@ -263,5 +283,5 @@ const sheet = (names: readonly ['milo' | 'grumbo', string, string?][], play: (a:
 const faces = sheet([['milo', 'calm'], ['milo', 'joy'], ['milo', 'panic'], ['milo', 'scream'], ['milo', 'smug'], ['milo', 'heartbreak'], ['milo', 'rage'], ['milo', 'dizzy']], (a, w) => (a as { feel(w: string): void }).feel(w))
 const acts = sheet([['milo', 'run'], ['milo', 'flee'], ['milo', 'cheer'], ['milo', 'fall'], ['milo', 'cry'], ['milo', 'point'], ['grumbo', 'laugh'], ['grumbo', 'loom']], (a, w) => (a as { play(w: string): void }).play(w))
 
-export const SCENES = { run, panic, hit, fail, win, boss, cast, faces, acts, busy } satisfies Record<string, Scene>
+export const SCENES = { run, panic, hit, fail, win, boss, cast, far, faces, acts, busy } satisfies Record<string, Scene>
 export type SceneName = keyof typeof SCENES

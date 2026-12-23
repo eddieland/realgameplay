@@ -6,13 +6,13 @@ import { spring } from '../games/juice.ts'
 import type { Bundle, Model } from './format.ts'
 import type { Fx } from './fx.ts'
 import type { Gun } from './guns.ts'
-import { toyMaterial } from './material.ts'
+import { keep, toyMaterial } from './material.ts'
 import { INK } from './surface.ts'
 import { Word } from './words.ts'
 
 let solid: THREE.Material | undefined
 const mesh = (g: THREE.BufferGeometry): THREE.Mesh => {
-  const m = new THREE.Mesh(g, (solid ??= toyMaterial()))
+  const m = new THREE.Mesh(g, (solid ??= keep(toyMaterial())))
   m.castShadow = m.receiveShadow = true
   return m
 }

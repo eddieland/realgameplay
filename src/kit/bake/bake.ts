@@ -3,21 +3,23 @@
 
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 
 const run = promisify(execFile)
 
 export const ASSETS = ['milo', 'grumbo', 'dumpling', 'nappers', 'hands', 'words', 'guns', 'props', 'nod'] as const
 
-/** Page-side files the recipes read; bake/ itself is always counted. */
-const SHARED = ['cast.ts', 'face.ts', 'format.ts', 'material.ts', 'surface.ts', 'world.ts']
-
+/** `one.ts`, which bakes, and every file of ours it runs, however far down the imports. */
 export function sources(kit: string): string[] {
-  const own = readdirSync(join(kit, 'bake')).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')).sort().map((f) => join(kit, 'bake', f))
-  return [...own, ...SHARED.map((f) => join(kit, f))]
+  const files = new Set([join(kit, 'bake', 'one.ts')])
+  // A set hands out what is added to it on the way.
+  for (const f of files) {
+    for (const [, from] of readFileSync(f, 'utf8').matchAll(/^(?:import|export)\s(?!type\b)[^'"]*['"](\.[^'"]+)['"]/gm)) files.add(join(dirname(f), from!))
+  }
+  return [...files]
 }
 
 /** The folder with a `<asset>.bin` for each asset, baked now if it was not there. */

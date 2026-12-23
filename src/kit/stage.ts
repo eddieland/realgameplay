@@ -5,16 +5,20 @@ import * as THREE from 'three'
 
 import './kit.css'
 import { calm } from '../games/juice.ts'
+import { CannotPlay } from '../shell/cannot.ts'
 import type { RunningGame } from '../shell/types.ts'
 import { Actor } from './actor.ts'
 import { Rig } from './camera.ts'
 import type { Crowd } from './crowd.ts'
 import { Fx } from './fx.ts'
 import type { Bundle } from './format.ts'
-import { clock } from './material.ts'
+import { clock, letGo } from './material.ts'
 import { Governor, STEPS } from './quality.ts'
 import { sky, studio } from './studio.ts'
 import { World } from './world.ts'
+
+// How well this device draws is learned once, not again at every restart.
+const learned = new Governor()
 
 /** Anything the stage can look after. */
 export interface Thing {
@@ -52,7 +56,7 @@ export class Stage {
   private readonly sun = new THREE.DirectionalLight('#fff0d2', 2.35)
   private readonly things = new Set<Thing>()
   private readonly crowds = new Set<Crowd>()
-  private readonly governor = new Governor()
+  private readonly governor: Governor
   private readonly el: HTMLElement
   private readonly held: number | undefined
   private slowTo = 1
@@ -64,12 +68,14 @@ export class Stage {
   private beats: { t: number; list: Beat[] } | null = null
   private raf = 0
   private last = 0
+  private begun = false
   private gone = false
 
   constructor(o: StageOptions) {
     this.el = o.el
     this.held = o.quality
-    this.governor.step = o.quality ?? 0
+    this.governor = o.quality === undefined ? learned : new Governor(o.quality)
+    this.governor.rest()
     this.root.className = 'kit'
     const over = document.createElement('div')
     over.className = 'kit-over'
@@ -80,9 +86,9 @@ export class Stage {
       return [k, d]
     })) as unknown as Stage['over']
     this.root.append(this.canvas, over)
-    o.el.append(this.root)
 
-    const r = (this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' }))
+    const r = (this.renderer = open(this.canvas))
+    o.el.append(this.root)
     r.toneMapping = THREE.NeutralToneMapping
     r.shadowMap.enabled = true
     r.shadowMap.type = THREE.PCFShadowMap
@@ -107,10 +113,20 @@ export class Stage {
       if (this.fit()) this.draw()
     })
     watch.observe(o.el)
-    o.signal.addEventListener('abort', () => {
+    // A phone may take the context away from a hidden tab. Three uploads everything again when it
+    // comes back, but the studio was drawn there and is gone. (Added after three's own listener.)
+    this.canvas.addEventListener('webglcontextrestored', () => {
+      scene.environment?.dispose()
+      scene.environment = studio(r)
+      this.draw()
+    }, { signal: o.signal })
+    const leave = () => {
       watch.disconnect()
       this.dispose()
-    }, { once: true })
+    }
+    // A game that waited for something may open its stage after the player has left.
+    if (o.signal.aborted) leave()
+    else o.signal.addEventListener('abort', leave, { once: true })
   }
 
   /** Put it in the scene and keep it updated. An actor standing in the scene gets a soft shadow under
@@ -179,6 +195,7 @@ export class Stage {
       const ms = this.last ? now - this.last : 0
       this.last = now
       if (ms && this.held === undefined && this.governor.frame(ms)) this.fit(true)
+      this.begun = true
       this.step(Math.min(0.05, ms / 1000))
       if (!this.gone) this.draw()
     }
@@ -186,12 +203,21 @@ export class Stage {
       cancelAnimationFrame(this.raf)
       this.raf = 0
     }
+    const pause = () => {
+      stop()
+      if (this.begun) return
+      // Paused before the first frame (help was open while it loaded): one picture, not an empty stage.
+      this.begun = true
+      this.step(0)
+      this.draw()
+    }
     go()
-    return { pause: stop, resume: go, destroy: stop }
+    return { pause, resume: go, destroy: stop }
   }
 
   /** Move everything on by `dt` real seconds, without drawing. */
   step(dt: number): void {
+    if (this.gone) return
     if (this.slowFor > 0) this.slowFor -= dt
     else this.slowTo = 1
     this.pace += (this.slowTo - this.pace) * (1 - Math.exp(-dt * (this.slowTo < this.pace ? 40 : 7)))
@@ -221,6 +247,7 @@ export class Stage {
     this.over.lines.style.opacity = this.linesK > 0.01 ? this.linesK.toFixed(3) : '0'
   }
   draw(): void {
+    if (this.gone) return
     this.renderer.info.reset()
     this.renderer.render(this.scene, this.rig.camera)
   }
@@ -277,20 +304,29 @@ export class Stage {
     if (this.gone) return
     this.gone = true
     cancelAnimationFrame(this.raf)
-    for (const t of this.things) t.dispose?.()
-    for (const c of this.crowds) c.dispose()
-    // The shapes and materials are shared with the next run; this lets go of this renderer's copies.
+    // Before the things take themselves out of the scene. The materials every stage shares go by name:
+    // one may have been on something the game took away earlier.
     this.scene.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return
       o.geometry.dispose()
       for (const m of [o.material].flat() as THREE.Material[]) m.dispose()
     })
+    letGo()
+    for (const t of this.things) t.dispose?.()
+    for (const c of this.crowds) c.dispose()
     this.fx.dispose()
     this.scene.environment?.dispose()
     this.sun.shadow.map?.dispose()
     this.renderer.dispose()
     this.renderer.forceContextLoss()
     this.root.remove()
+  }
+}
+function open(canvas: HTMLCanvasElement): THREE.WebGLRenderer {
+  try {
+    return new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+  } catch (err) {
+    throw new CannotPlay('This game needs WebGL, and this browser does not offer it.', { cause: err })
   }
 }
 const at = new THREE.Vector3(), size = new THREE.Vector3(), dir = new THREE.Vector3(), sizes = new THREE.Vector2()

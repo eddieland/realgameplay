@@ -10,6 +10,18 @@ export const rim = {
   uRimK: { value: 1 },
 }
 
+// The materials that outlive a stage. Three hangs a listener on each for every renderer that drew it,
+// and the listener holds the renderer.
+const kept = new Set<THREE.Material>()
+export function keep<T extends THREE.Material>(m: T): T {
+  kept.add(m)
+  return m
+}
+/** Make every renderer forget them. One that is still running just sets them up again. */
+export function letGo(): void {
+  for (const m of kept) m.dispose()
+}
+
 const VERT_HEAD = `attribute vec4 aMat; varying vec4 vMat;`
 const FRAG_HEAD = `varying vec4 vMat; uniform vec3 uRimA; uniform vec3 uRimB; uniform float uRimK;`
 const RIM = `

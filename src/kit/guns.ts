@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 
 import type { Model } from './format.ts'
-import { toyMaterial } from './material.ts'
+import { keep, toyMaterial } from './material.ts'
 import type { V3 } from './surface.ts'
 
 export interface GunSpec {
@@ -34,11 +34,11 @@ export class Gun {
   constructor(kind: GunName, model: Model) {
     this.kind = kind
     this.spec = GUNS[kind]
-    const body = new THREE.Mesh(model[kind]!, (solid ??= toyMaterial()))
+    const body = new THREE.Mesh(model[kind]!, (solid ??= keep(toyMaterial())))
     body.castShadow = true
     this.object.add(body)
     if (kind === 'gobstopper') {
-      const globe = new THREE.Mesh(model.glass!, (glass ??= toyMaterial({ transparent: true, opacity: 0.2, depthWrite: false }, { key: 'glass' })))
+      const globe = new THREE.Mesh(model.glass!, (glass ??= keep(toyMaterial({ transparent: true, opacity: 0.2, depthWrite: false }, { key: 'glass' }))))
       globe.renderOrder = 4
       this.object.add(globe)
     }

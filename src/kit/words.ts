@@ -5,7 +5,7 @@ import * as THREE from 'three'
 
 import { spring } from '../games/juice.ts'
 import type { Bundle } from './format.ts'
-import { toyMaterial } from './material.ts'
+import { keep, toyMaterial } from './material.ts'
 import { INK } from './surface.ts'
 
 /** Top and bottom of the letters. */
@@ -25,34 +25,42 @@ export class Word {
   readonly object = new THREE.Group()
   private readonly mesh: THREE.Mesh
   private readonly glyphs: Bundle
-  private readonly max: number
+  private room = 0
   private readonly pop = spring(1, 260, 13)
   private said = ''
   private color: WordColor
   private readonly size: number
 
-  /** `size` is the height of a capital in the world, about; `max` the longest text it will hold. */
+  /** `size` is the height of a capital in the world, about; `max` how long a text to make room for
+   *  at once: a longer one gets its room when it comes. */
   constructor(glyphs: Bundle, text: string, o: { size?: number; color?: WordColor; max?: number } = {}) {
     this.glyphs = glyphs
-    this.max = Math.max(o.max ?? 6, text.length)
     this.color = o.color ?? 'white'
     this.size = (o.size ?? 1) / 0.72
-    let v = 0, n = 0
-    for (const g of Object.values(glyphs.nodes)) {
-      v = Math.max(v, g.getAttribute('position').count)
-      n = Math.max(n, g.index!.count)
-    }
-    const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v * this.max * 3), 3))
-    g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(v * this.max * 3), 3, true))
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(v * this.max * 3), 3))
-    g.setAttribute('aMat', new THREE.BufferAttribute(new Uint8Array(v * this.max * 4), 4, true))
-    g.setIndex(new THREE.BufferAttribute(new Uint16Array(n * this.max), 1))
-    this.mesh = new THREE.Mesh(g, (mat ??= toyMaterial({ fog: false }, { key: 'word' })))
+    this.mesh = new THREE.Mesh(undefined, (mat ??= keep(toyMaterial({ fog: false }, { key: 'word' }))))
+    this.grow(o.max ?? 6)
     this.mesh.frustumCulled = false
     this.object.add(this.mesh)
     this.set(text)
     this.update(0)
+  }
+
+  /** Room for this many letters. */
+  private grow(room: number): void {
+    this.room = room
+    let v = 0, n = 0
+    for (const g of Object.values(this.glyphs.nodes)) {
+      v = Math.max(v, g.getAttribute('position').count)
+      n = Math.max(n, g.index!.count)
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v * room * 3), 3))
+    g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(v * room * 3), 3, true))
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(v * room * 3), 3))
+    g.setAttribute('aMat', new THREE.BufferAttribute(new Uint8Array(v * room * 4), 4, true))
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array(n * room), 1))
+    this.mesh.geometry.dispose()
+    this.mesh.geometry = g
   }
 
   get text(): string {
@@ -65,11 +73,12 @@ export class Word {
     if (this.said) this.pop.kick(4.5)
     this.said = text
     this.color = color
+    const chars = [...text]
+    if (chars.length > this.room) this.grow(chars.length)
     const g = this.mesh.geometry
     const P = g.getAttribute('position').array, N = g.getAttribute('normal').array, C = g.getAttribute('color').array, M = g.getAttribute('aMat').array, I = g.index!.array
     const top = tmpA.set(INKS[color][0]), low = tmpB.set(INKS[color][1]), ink = tmpC.set(INK)
     const names = Object.keys(this.glyphs.nodes), widths = this.glyphs.grids.widths!
-    const chars = [...text].slice(0, this.max)
     const wide = (ch: string): number => (ch === ' ' ? 0.24 : (widths[names.indexOf(ch)] ?? 0) + TRACK)
     let x = -(chars.reduce((s, ch) => s + wide(ch), 0) - TRACK) / 2, v = 0, n = 0
     for (const ch of chars) {

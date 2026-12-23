@@ -31,8 +31,8 @@ name every dependency with an install script, allowed or not. Node 26 (`.nvmrc`)
   page without a reload. `vercel.json` sends every path to `index.html`.
 - **src/router.ts** - Paths to pages, and the slugs a game may not take.
 - **src/launcher/** - The launcher (`home.ts`): the hero and one card per game; the missing page.
-- **src/shell/** - Everything around a game. `types.ts` is the contract (`GameInfo`, `MountGame`,
-  `GameContext`); `play.ts` a game's page (header, stage, help sheet, restart, sound, pausing);
+- **src/shell/** - Everything around a game. `types.ts` is the contract (`GameInfo`, `GameModule`,
+  `MountGame`, `GameContext`); `play.ts` a game's page (header, stage, help sheet, restart, sound, pausing);
   `header.ts` the common header; `endcard.ts` the end card (`ctx.end`); `placeholder.ts` the page
   of a game that is not built yet; `saved.ts` the browser's storage.
 - **src/games/** - One folder per game, named by its slug: `info.ts` (a `GameInfo`, plain data)
@@ -46,7 +46,7 @@ name every dependency with an install script, allowed or not. Node 26 (`.nvmrc`)
   (`bake/plugin.ts`, cached in `node_modules/.cache/kit`), and the page only unpacks them. Never
   import `bake/` from the page, or the kit from `info.ts` or the launcher.
 - **kit.html, src/kit/gallery/** - The kit's scenes, for development (`pnpm dev`, `/kit.html`) and
-  captures. Not part of the built site.
+  captures. Not part of the built site. `/kit.html?game` is the docs' example in the shell.
 - **scripts/capture.ts** - The only thing that looks at the page. Run it after any visual change
   and open the screenshots in `.captures/`. The site's shots are in it; a game's are in its own
   `shots.ts` (helpers: `scripts/shots.ts`). `scripts/frames.ts` films one game frame by frame.
