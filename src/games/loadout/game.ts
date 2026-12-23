@@ -21,7 +21,7 @@ const mount: MountGame = (ctx) => {
     stage = kit.stage(ctx)
   } catch (err) {
     console.warn('No WebGL', err)
-    el.innerHTML = '<p class="stage-note">Loadout Lane is drawn in 3D, and this browser has WebGL switched off or missing. Try another browser, or turn on hardware acceleration.</p>'
+    el.innerHTML = '<p class="stage-note lo-note">Loadout Lane is drawn in 3D, and this browser has WebGL switched off or missing. Try another browser, or turn on hardware acceleration.</p>'
     return {}
   }
 

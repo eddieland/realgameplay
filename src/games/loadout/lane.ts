@@ -56,6 +56,7 @@ export class Crate {
   private landed = false
   private shown = -1
   private stagger = 0
+  private gone = 0
 
   constructor(kit: Kit, stage: Stage, rule: Block, hard: boolean) {
     this.rule = rule
@@ -71,7 +72,7 @@ export class Crate {
     this.crack.position.z = 0.625
     this.thing.word.object.parent!.add(this.crack)
     // Milo runs on the left of the picture: a wall's number stands clear of his hair.
-    if (wall) this.thing.word.object.position.x = 0.36
+    if (wall) this.thing.word.object.position.x = 0.48
     this.say()
     this.thing.object.position.y = 9
     this.thing.object.scale.copy(this.size)
@@ -93,8 +94,10 @@ export class Crate {
     this.stagger = 1
     this.say()
   }
-  update(dt: number): void {
+  /** `behind` him it sinks away: from there on it would only be in the picture's way. */
+  update(dt: number, behind = false): void {
     this.t += dt
+    if (behind) this.gone = Math.min(1, this.gone + dt * 8)
     const o = this.thing.object, u = this.t / 0.34
     if (!this.landed) {
       o.position.y = 8 * (1 - ease.inQuad(clamp(u, 0, 1)))
@@ -108,10 +111,10 @@ export class Crate {
     const hurt = 1 - this.rule.hp / this.rule.max
     this.stagger *= Math.exp(-dt * 9)
     const fat = 1 + 0.16 * hurt * hurt + 0.03 * hurt * Math.sin(this.t * 26)
-    o.scale.set(this.size.x * (this.rule.ladder === undefined ? fat : 1), this.size.y * fat, this.size.z * fat)
+    o.scale.set(this.size.x * (this.rule.ladder === undefined ? fat : 1), this.size.y * fat * (1 - 0.98 * this.gone), this.size.z * fat)
     o.rotation.z = 0.05 * this.stagger * (0.3 + hurt) * Math.sin(this.t * 60)
     o.rotation.y = 0.04 * this.stagger * Math.sin(this.t * 47)
-    this.stage.fx.shade(o.position.x, o.position.z, this.rule.ladder === undefined ? 1.25 : 2.6)
+    if (!this.gone) this.stage.fx.shade(o.position.x, o.position.z, this.rule.ladder === undefined ? 1.25 : 2.6)
   }
   burst(): void {
     // Away from us, not in our face: we are running into where it was.
@@ -140,6 +143,7 @@ export class Prize {
   private readonly z: number
   private kick = 0
   private t = 0
+  private left = 0
   constructor(kit: Kit, stage: Stage, rule: Gun) {
     this.kit = kit
     this.stage = stage
@@ -173,13 +177,14 @@ export class Prize {
     this.stage.fx.ring([this.x, 1.1, this.z + 0.4], 1.7, '#ffe23d', false, 0.4)
     this.stage.fx.chunks([this.x, 1.3, this.z], { count: 10, speed: 4.5, size: 0.08, color: ['#ffe23d', '#ffffff', '#ff5fb4'] })
   }
-  update(dt: number, better: boolean): void {
+  update(dt: number, better: boolean, behind: boolean): void {
+    if (behind) this.left += dt * 6
     this.t += dt
     this.kick *= Math.exp(-dt * 7)
-    const pop = ease.outBack(clamp(this.t / 0.35, 0, 1)), k = 0.74 * pop * (1 + 0.28 * this.kick)
+    const pop = Math.max(0.01, ease.outBack(clamp(this.t / 0.35, 0, 1)) * (1 - clamp(this.left, 0, 1))), k = 0.74 * pop * (1 + 0.28 * this.kick)
     this.stand.object.scale.set(k, k * (1 + 0.15 * this.kick), k)
     this.word.object.position.set(this.x, 2.0 + 0.2 * this.kick, this.z)
-    this.word.object.scale.setScalar(better ? 1 : 0.8)
+    this.word.object.scale.setScalar((better ? 1 : 0.8) * pop)
     this.word.face(this.stage.rig.camera, 0.05)
   }
   leave(): void {

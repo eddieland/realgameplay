@@ -17,7 +17,7 @@ const PI = Math.PI
 const LEAD = 24
 /** Working views: over Milo's right shoulder, high enough to see past his hair. */
 const RUN: Shot = { at: [0.85, 4.5, 6.3], to: [0.45, 1.15, -5.2], fov: 52 }
-const LADDER: Shot = { at: [1.35, 3.5, 6.5], to: [0.75, 1.6, -5], fov: 54, roll: -0.03 }
+const LADDER: Shot = { at: [1.6, 4.1, 6.6], to: [1.0, 1.4, -5], fov: 54, roll: -0.03 }
 const CLOSER: Shot = { at: [1.3, 2.3, 4.7], to: [0.15, 1.35, -2], fov: 52, roll: -0.07 }
 
 /** Where the picture is in its story. The stage carries it as `data-beat`, for the screenshots. */
@@ -147,9 +147,9 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     milo.play('flee').feel('scream')
     st.vignette(0.65)
     st.caption(run.level === 1 ? 'HE STOLE <b>DUMPLING!</b>' : run.level % 2 ? 'HE TOOK HIM <b class="bad">AGAIN!</b>' : 'NOT THE <b>DOG!</b>', -2)
-    const a: Shot = { at: [0.45, 1.05, 5.0], to: [0.12, 1.8, 0], fov: 58, roll: 0.05 }
+    const a: Shot = { at: [0.45, 1.05, 5.0], to: [0.15, 1.85, 0], fov: 61, roll: 0.05 }
     rig.cut(a)
-    if (!calm()) rig.move({ at: [0.35, 1.0, 4.2], to: [0.12, 1.85, 0], fov: 58, roll: -0.03 }, 1.5)
+    if (!calm()) rig.move({ at: [0.38, 1.0, 4.4], to: [0.15, 1.9, 0], fov: 61, roll: -0.03 }, 1.5)
     st.script([
       [0.7, () => milo.feel('panic')],
       [1.15, () => milo.feel('scream')],
@@ -335,7 +335,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     t = 0
     milo.play('jump').feel(best ? 'want' : 'joy').bump(0.35)
     nerves = 1.5
-    turn = 0.1 // round to show us, and back
+    turn = -0.55 // round to show us, and back
     face.mood('good')
     slow(0.22, 0.6)
     st.flash(0.22)
@@ -404,13 +404,13 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
         st.vignette(0.3)
         rig.cut({ at: [0.35, 1.0, 4.9], to: [0.5, 1.55, 0], fov: 56, roll: 0.05 })
         if (!calm()) rig.move({ at: [0.45, 1.15, 4.4], to: [0.48, 1.5, 0], fov: 55, roll: -0.03 }, 2.2)
-        fx.rain([0, 0, z], 34)
-        fx.coins([0, 0.5, z - 0.4], 26)
+        fx.rain([0, 0, z - 0.5], 26)
+        fx.coins([0.3, 0.8, z - 1.6], 24)
         float(`×${mult}`, [1.25, 2.95, z - 0.5], 0.62, 'gold', 9)
       }],
       [2.1, () => {
-        fx.rain([0, 0, z], 20)
-        fx.coins([0.9, 0.4, z], 14)
+        fx.rain([0, 0, z - 0.5], 20)
+        fx.coins([1.4, 0.6, z - 1.4], 14)
       }],
       [3.0, over],
     ])
@@ -447,7 +447,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
         rig.anchor.x = 0
         milo.arm(null)
         milo.object.position.set(0, 0, z)
-        milo.object.rotation.y = 0.5
+        milo.object.rotation.y = 0.3
         milo.play('crawl', { fade: 0 })
         duke.object.position.set(-0.75, 0, z - 5.4)
         duke.object.rotation.y = 0.15
@@ -487,7 +487,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       const side = dt > 0 ? clamp((p.x - was) / dt / 9, -1, 1) : 0
       milo.object.rotation.y = damp(milo.object.rotation.y, turn - side * 0.55, 13, dt)
       milo.object.rotation.z = damp(milo.object.rotation.z, side * 0.16, 12, dt)
-      rig.anchor.x = damp(rig.anchor.x, p.x * 0.62, 9, dt)
+      rig.anchor.x = damp(rig.anchor.x, p.x * (beat === 'ladder' ? 1 : 0.76), 9, dt)
       rig.anchor.z = p.z
       if (beat === 'upgrade' && t > 0.24) {
         const late = run.z >= run.length
@@ -502,8 +502,8 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
       nappers(run, dt)
       shots(run)
     }
-    for (const c of crates.values()) c.update(dt)
-    for (const g of prizes.values()) g.update(dt, g.rule.tier > run.tier)
+    for (const c of crates.values()) c.update(dt, live && c.rule.z < run.z - 0.4)
+    for (const g of prizes.values()) g.update(dt, g.rule.tier > run.tier, g.rule.z < run.z - 0.3)
     for (const w of words) {
       if (w.age >= w.life) continue
       w.age += dt
@@ -546,7 +546,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     // Close enough to feel the draught.
     for (const c of crates.values()) if (c.rule.ladder === undefined && c.rule.z <= run.z && c.rule.z > passed) {
       passed = c.rule.z
-      if (Math.abs(c.rule.x - run.x) > 0.52) continue
+      if (Math.abs(c.rule.x - run.x) > 0.47) continue
       shout('TOO <b class="bad">CLOSE!</b>', 0.9, 3)
       slow(0.3, 0.4)
       rig.punch(0.7)
@@ -568,7 +568,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     const o = duke.object
     const wall = run.blocks.find((b) => b.ladder !== undefined && b.hp > 0)
     if (beat === 'hook') {
-      o.position.set(-1.15, 0, -chase)
+      o.position.set(-1.05, 0, -chase)
       o.rotation.y = 0
       place()
       return
@@ -641,7 +641,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     const p = milo.object.position
     if (puff <= 0) {
       puff = 0.14
-      fx.tears(milo.headAt(v), 1, 0.5)
+      fx.tears(milo.headAt(v), 1, 0.3)
     }
     if (!dropped) return
     dropped.t += dt
