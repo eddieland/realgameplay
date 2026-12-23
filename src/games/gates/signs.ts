@@ -6,7 +6,7 @@ export const EYE = 4.5, BACK = 7.2
 /** The top of a gate's bar, half a number with its ink, and the top of the eyes on the bar. */
 export const TALL = 2.15, HALF = 0.6, EYES = TALL + 0.54
 /** A row that is not the next one holds its numbers up over the bar, with the eyes on top of them. */
-export const UP = 2.5
+export const UP = 2.85
 const LOW = 1.12
 
 /** The lowest a thing can hang and still be seen over Milo, if he is right in front of it: over his curl

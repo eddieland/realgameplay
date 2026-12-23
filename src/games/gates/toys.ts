@@ -11,7 +11,7 @@ import type { Fx } from '../../kit/fx.ts'
 import { keep, toyMaterial } from '../../kit/material.ts'
 import { CANDY, GLOW, GOLD, INK, LACQUER, type Mat, VINYL, type V3 } from '../../kit/surface.ts'
 import { clamp, damp, spring } from '../juice.ts'
-import { hang, scale, TALL } from './signs.ts'
+import { hang, scale, TALL, UP } from './signs.ts'
 import { GATE, type Gate, good, type Hazard } from './sim.ts'
 
 type Paint = string | ((p: THREE.Vector3, out: THREE.Color) => void)
@@ -237,14 +237,15 @@ export class GateToy {
     const to = this.st.rig.anchor, near = to.z - o.position.z
     this.y = damp(this.y, hang(near, this.next, Math.abs(to.x / 0.72 - o.position.x) < GATE), 12, dt)
     this.post.castShadow = this.next
-    const out = clamp((this.y - 1.2) / 0.6, 0, 1), up = this.next ? 0 : clamp((this.y - 1.6) / 0.9, 0, 1)
-    this.word.object.position.set(0, this.y, 0.2 + 0.25 * out)
+    const out = clamp((this.y - 1.2) / 0.6, 0, 1), up = this.next ? 0 : clamp((this.y - 1.6) / (UP - 1.6), 0, 1)
+    // A gate stretches as it is fed. Its number does too, but no higher up: there is another behind it.
+    this.word.object.position.set(0, this.y / Math.max(1, s), 0.2 + 0.25 * out)
     this.word.object.scale.setScalar(Math.min(1, 3.3 / Math.max(1, this.word.text.length)) * scale(near))
     this.show()
     const dx = clamp((to.x - o.position.x) * 0.05, -0.1, 0.1), blink = this.t % 2.7 < 0.1 ? 0.12 : 1, mad = this.side === 'bad'
     for (const [i, e] of this.eyes.entries()) {
       const side = i ? 1 : -1, b = e.ball.position
-      b.y = damp(b.y, TALL + 0.24 + 0.85 * up, 12, dt)
+      b.y = damp(b.y, TALL + 0.24 + (UP - 1.65) * up, 12, dt)
       e.ball.scale.y = 0.3 * blink
       e.pupil.scale.set(mad ? 0.09 : 0.14, (mad ? 0.1 : 0.17) * blink, 0.06)
       e.pupil.position.set(b.x + dx - side * 0.03, b.y - 0.07, b.z + 0.17)

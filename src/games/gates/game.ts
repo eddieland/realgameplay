@@ -104,7 +104,7 @@ const mount: MountGame = (ctx) => {
         case 'lost': {
           sfx.play('fail')
           buzz(60)
-          const note = e.early ? 'Nobody left to carry you. If a red number is bigger than your crowd, stay out of it.' : `${fmt(e.short)} Nappers too many. A red number smaller than your crowd is a bargain: line up early and feed it.`
+          const note = e.early ? 'Nobody left to carry you. If a red number is a lot bigger than your crowd, stay out of it.' : `${fmt(e.short)} Nappers too many. A red number smaller than your crowd is a bargain: line up early and feed it.`
           const title = e.early ? 'Flattened!' : e.short <= run.foes0 * 0.15 ? 'So close!' : 'Not even close!'
           ending = () => flow.lose({ title, note, delay: 0 })
           break

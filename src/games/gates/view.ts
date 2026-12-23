@@ -717,7 +717,14 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     theirs.object.scale.setScalar(fight ? 0.7 : 1)
     if (fight) keepIn(theirs.object, theirs.text.length, 0.8, 0.03, 0.9)
     // As he gets near it would leave the picture, first digit first.
-    else if (beat !== 'hook') keepIn(theirs.object, theirs.text.length, 1.15, -0.94, across(dukeX - 1.35, 4.3, dukeZ + 2))
+    else if (beat !== 'hook') {
+      // Where there is too little room beside his face, it moves down over his chest and stays readable.
+      const wide = 2 * theirs.text.length * 1.15 * 0.45, face = across(dukeX - 1.35, 4.3, dukeZ + 2)
+      const all = wide * (across(dukeX + 1, 4.3, dukeZ + 2) - across(dukeX, 4.3, dukeZ + 2))
+      const room = (face + 0.94) / all
+      theirs.object.position.y = lerp(4.3, 2.6, ease.inOutCubic(clamp((0.8 - room) / 0.25, 0, 1)))
+      keepIn(theirs.object, theirs.text.length, 1.15, -0.94, Math.max(face, -0.94 + 0.7 * all))
+    }
     theirs.face(rig.camera)
   }
 
