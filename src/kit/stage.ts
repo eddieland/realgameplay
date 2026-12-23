@@ -200,7 +200,8 @@ export class Stage {
     at.project(this.rig.camera)
     const x = ((at.x + 1) / 2) * w, y = ((1 - at.y) / 2) * h, half = b.offsetWidth / 2, edge = w * 0.03
     const left = Math.max(edge + half, Math.min(w - edge - half, x - w * 0.2))
-    b.style.transform = `translate(${(left - half).toFixed(1)}px, ${Math.max(h * 0.05, y - b.offsetHeight).toFixed(1)}px)`
+    // Not `transform`: its pop is a `scale`, which would scale the place too.
+    b.style.translate = `${(left - half).toFixed(1)}px ${Math.max(h * 0.05, y - b.offsetHeight).toFixed(1)}px`
     b.style.setProperty('--tail', `${Math.max(16, Math.min(b.offsetWidth - 16, x - left + half)).toFixed(1)}px`)
   }
   /** Slow the story down (0.25 is a hit worth watching) for this many real seconds. */

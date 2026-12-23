@@ -54,5 +54,6 @@ A first list, in launcher order. Each is a mechanic the ads share, made into its
   Milo's face has a picture of its own (`loadout/reaction.ts`), and a win and a loss are scenes. The
   `film` event on its stage steps the clock by hand, so its screenshots are of exact moments.
   Later levels run faster, slide blocks between lanes and close whole rows, and no lane is safe from end to end.
+- The premise ([premise.md](premise.md)) ties them together. The table above says which games tell it.
 - Next: the other games. Still to add as they need them: more of the
   cast, more sets, gates and gems.
