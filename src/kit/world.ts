@@ -21,6 +21,7 @@ export class World {
     const mesh = (g: THREE.BufferGeometry): THREE.Mesh => {
       const m = new THREE.Mesh(g, mat)
       m.receiveShadow = true
+      m.scale.z = 1.0008 // a hair long, so no light shows between two stretches
       this.object.add(m)
       return m
     }
