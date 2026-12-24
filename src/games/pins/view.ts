@@ -39,7 +39,7 @@ const BOARD: Shot = { at: [0, 6.6, 16.2], to: [0, 5.75, 0], fov: 50 }
 const TALLER = 1.3
 const SHOUTS: Record<Why, readonly [string, string]> = {
   lava: ['<b class="bad">TOO SPICY!</b>', 'EXTRA <b class="bad">CRISPY.</b>'],
-  napper: ['<b class="bad">THIEF!</b>', 'HE ATE <b class="bad">EVERYTHING.</b>'],
+  napper: ['<b class="bad">HE’S UP!</b>', 'RUDE <b class="bad">AWAKENING.</b>'],
   burnt: ['<b class="bad">BURNT!</b>', 'VERY <b class="bad">WELL DONE.</b>'],
   eaten: ['<b class="bad">NOT ENOUGH LEFT!</b>', 'HE ATE <b class="bad">YOUR DINNER.</b>'],
   stuck: ['<b class="bad">OH NO!</b>', 'KITCHEN <b class="bad">CLOSED.</b>'],
@@ -197,8 +197,8 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     duke.play('laugh', { fade: 0 }).feel('want')
     st.caption(level > LEVELS.length ? 'SAME OVEN. <b class="bad">BACKWARDS!</b>' : level === 1 ? 'SO <b class="bad">HUNGRY!</b>' : ['DINNER <b>TIME?</b>', 'HUNGRY <b class="bad">AGAIN!</b>', '99% <b class="bad">BURN IT!</b>'][level % 3]!, -2)
     mutter(level === 1 ? 'just dinner. please' : 'not him again', 9)
-    rig.cut(close(ad))
-    if (!calm()) rig.move(close(ad, 1.05), 1.4)
+    rig.cut(close(ad, 0.92))
+    if (!calm()) rig.move(close(ad, 0.97), 1.4)
     st.script([
       [0.8, () => milo.play('flee').feel('panic')],
       [1.55, () => {
@@ -364,7 +364,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     duke.play('laugh').feel('joy')
     scorn = 9
     shout(['99% <b class="bad">FAIL!</b>', 'CAN <b>YOU</b> DO BETTER?'][Math.floor(st.time) % 2]!, 9, 3)
-    props.steam(run.level.milo[0], run.level.milo[1] + 1.9, 0.1, 5, '#8b7a96', 0.2)
+    props.steam(run.level.milo[0], run.level.milo[1] + 2.3, -0.9, 5, '#8b7a96', 0.2)
     rig.shake(0.6)
   }
 
@@ -426,7 +426,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
     duke.play('laugh').feel('joy')
     if (spicy) {
       smoke = 1
-      props.steam(x, y + 1.9, 0.1, 5, '#8b7a96', 0.2)
+      props.steam(x, y + 2.3, -0.9, 5, '#8b7a96', 0.2)
       props.spark(x, y + 0.8, 0.6, 20)
     }
     rig.move(close(run, 0.9), calm() ? 0.01 : 0.7)
@@ -444,7 +444,7 @@ export function makeView(kit: Kit, st: Stage, el: HTMLElement, over: () => void)
         st.vignette(0.6)
         rig.cut(close(run, 1.02))
         if (!calm()) rig.move(close(run, 1.18), 1.8)
-        mutter({ lava: 'i can taste colours', napper: 'that was mine', burnt: 'i’d still eat it', eaten: 'that was mine', stuck: 'hello? waiter?' }[why], 9)
+        mutter({ lava: 'i can taste colours', napper: 'he sat on my dinner plans', burnt: 'i’d still eat it', eaten: 'that was mine', stuck: 'hello? waiter?' }[why], 9)
       }],
       // The way ads go: back it comes.
       [1.6, () => {
