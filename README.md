@@ -11,7 +11,7 @@ These are original games in the genre, not copies of any one game (see [AGENTS.m
 
 ![The launcher](docs/launcher.png)
 
-Vercel deploys `main` and builds a preview for every pull request.
+Vercel deploys `main`, and builds a preview of a pull request that has the label `preview`.
 
 ## Run it
 
