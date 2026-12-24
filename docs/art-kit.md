@@ -55,7 +55,8 @@ A unit is about a metre: Milo is a unit and a half tall, the lane is seven wide,
 - `look(object | point | null)`, `bump(k)` (squash), `headAt()`.
 - People: `arm(gun)`, `shoot()` (recoil; returns the muzzle), `hold(what)` (carried on a raised hand:
   `duke.hold(pup.object)`), `show(on)` (the gun up beside the head, clear of the face), `wear(what)` (on the
-  head: the Duke's `toque`), `soot(true)` (burnt, all but the eyes).
+  head: the Duke's `toque`), `singe(true)` (hair and clothes to a
+  crisp; never the skin: a brown face painted black is not a joke we make). `leap` caps how high it jumps, under a low ceiling.
 - `actor.object` is a plain three.js object: move, turn and scale it.
 
 ## The mob
@@ -64,7 +65,7 @@ A unit is about a metre: Milo is a unit and a half tall, the lane is seven wide,
 `x, z, yaw, mood` that the game moves. `mob.launch(body)` sends it flying to land as jam,
 `mob.splat(body, stage.fx)` does it now, `mob.hit(body)` flattens it for a moment. The nearest have
 faces; the rest are cheap. A camera that stands further off than 11 m raises `mob.sharp`, or nobody has one.
-`mood: 'rest'` only breathes.
+`mood: 'rest'` sleeps, eyes shut, and only breathes.
 
 ## Things
 

@@ -246,3 +246,7 @@ export const LEVELS: readonly Level[] = [
     wrong: ['bridge', 'low'],
   },
 ]
+
+const mirrored = LEVELS.map(flip)
+/** The level a player who has come this far is on: all of them, all of them in a mirror, and again. */
+export const levelAt = (n: number): Level => [...LEVELS, ...mirrored][(n - 1) % (LEVELS.length * 2)]!

@@ -15,6 +15,7 @@ export const info: GameInfo = {
     'Get dinner down to Milo, and keep the lava off him.',
   ],
   colors: { sky: '#2b2450', ground: '#4a3f86', accent: '#ffd23f' },
+  load: () => import('./game.ts'),
   art: svg(
     '#2b2450',
     `<path d="M22 50 H138 V190 H22 Z" fill="#ffffff" fill-opacity="0.12" ${O}/>` +

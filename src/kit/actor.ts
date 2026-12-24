@@ -16,8 +16,8 @@ import { mixPose, stand, type HandShape, type Pose } from './pose.ts'
 import { shade, step, type V3 } from './surface.ts'
 
 const TOY = keep(toyMaterial())
-/** What lava leaves of a character. */
-const SOOT = keep(toyMaterial({ color: '#5b4656' }))
+/** What lava leaves of hair and clothes. */
+const CRISP = keep(toyMaterial({ color: '#5b4656' }))
 const part = (g: THREE.BufferGeometry, cast: boolean, m: THREE.Material = TOY): THREE.Mesh => {
   const o = new THREE.Mesh(g, m)
   o.castShadow = cast
@@ -42,6 +42,8 @@ export abstract class Actor {
   readonly spec: ToySpec | PetSpec
   /** Radius of the soft shadow under it. */
   readonly shadow: number
+  /** The highest it may jump, in its own scale: for a low ceiling. */
+  leap = Infinity
   protected readonly pivot = new THREE.Group()
   protected abstract readonly head: THREE.Object3D
   protected readonly flop: Spring = spring(0, 140, 7)
@@ -244,7 +246,7 @@ export class Toy extends Actor {
   private readonly torso = new THREE.Group()
   private readonly hair = new THREE.Group()
   private hat: THREE.Object3D | null = null
-  private readonly skin: THREE.MeshPhysicalMaterial
+  private readonly cloth: THREE.Mesh[] = []
   private readonly hands: [THREE.Mesh, THREE.Mesh]
   private readonly feet: [THREE.Mesh, THREE.Mesh]
   private readonly limbs: THREE.Mesh
@@ -258,13 +260,14 @@ export class Toy extends Actor {
   constructor(spec: ToySpec, bundle: Bundle, hands: Model) {
     super(spec, bundle)
     const { nodes } = bundle
-    this.head.add(part(nodes.head!, true, (this.skin = headMaterial(this.face))), this.face.mesh)
+    this.head.add(part(nodes.head!, true, headMaterial(this.face)), this.face.mesh)
     if (nodes.gear) this.head.add(part(nodes.gear, true))
     if (nodes.hair) {
       const m = part(nodes.hair, true), v = spec.hairPivot
       m.position.set(-v[0], -v[1], -v[2])
       this.hair.position.set(...v)
       this.hair.add(m)
+      this.cloth.push(m)
       this.head.add(this.hair)
     }
     let own = painted.get(spec)
@@ -272,7 +275,9 @@ export class Toy extends Actor {
     this.shapes = own
     this.hands = [part(own.relax, false), part(own.relax, false)]
     this.feet = [part(nodes.foot!, false), part(nodes.foot!, false)]
-    this.torso.add(part(nodes.body!, true), this.head, ...this.hands)
+    const body = part(nodes.body!, true)
+    this.cloth.push(body)
+    this.torso.add(body, this.head, ...this.hands)
 
     const n = ROWS * SEG * 4
     this.P = new Float32Array(n * 3)
@@ -325,16 +330,9 @@ export class Toy extends Actor {
     this.squish.kick(-0.6 * this.gun.spec.kick)
     return this.gun.muzzle(out)
   }
-  /** Burnt, all but the eyes; or clean again. What it holds or wears stays as it was. */
-  soot(on: boolean): this {
-    const burn = (o: THREE.Object3D): void => {
-      if (o === this.hat || this.held.includes(o)) return
-      for (const c of o.children) burn(c)
-      if (!(o instanceof THREE.Mesh)) return
-      if (o.material === (on ? TOY : SOOT)) o.material = on ? SOOT : TOY
-      else if (o.material === this.skin) this.skin.color.copy(on ? SOOT.color : TOY.color)
-    }
-    burn(this.pivot)
+  /** Hair and clothes gone to a crisp; or as good as new. Never the skin: a face painted black is no joke. */
+  singe(on: boolean): this {
+    for (const o of this.cloth) o.material = on ? CRISP : TOY
     return this
   }
   /** Put something on its head. `at` is from the middle of the head, which is about 0.8 across, in its own scale;
@@ -369,7 +367,7 @@ export class Toy extends Actor {
   protected shape(p: Pose, e: Expr): void {
     const s = this.spec, k = s.reach / 0.48
     const sq = clamp(p.squash + this.squish.value * 0.06, 0.55, 1.6), inv = 1 / Math.sqrt(sq)
-    this.pivot.position.y = p.lift * s.scale
+    this.pivot.position.y = Math.min(p.lift, this.leap) * s.scale
     this.pivot.rotation.set(p.tilt, p.yaw, p.roll, 'YXZ')
     const up = this.gun ? this.up : 0, armed = this.gun ? 1 - up : 0
     this.torso.position.set(p.hipX, s.hipY * (0.4 + 0.6 * sq) + p.hip, 0)
@@ -495,7 +493,7 @@ export class Pet extends Actor {
 
   protected shape(p: Pose, e: Expr): void {
     const sq = clamp(p.squash + this.squish.value * 0.06, 0.5, 1.6), inv = 1 / Math.sqrt(sq), s = this.spec.scale
-    this.pivot.position.y = p.lift * s
+    this.pivot.position.y = Math.min(p.lift, this.leap) * s
     this.pivot.scale.set(inv * s, sq * s, inv * s)
     this.pivot.rotation.set(p.tilt + p.lean, p.yaw + this.headTurn.x, p.roll + p.sway, 'YXZ')
     const flap = clamp(p.flap - this.nod.value * 0.8, -0.3, 1.9)
