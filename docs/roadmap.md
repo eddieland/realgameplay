@@ -56,14 +56,34 @@ A first list, in launcher order. Each is a mechanic the ads share, made into its
   Later levels run faster, slide blocks between lanes and close whole rows, and no lane is safe from end to end.
 - Still to add as the games need it: more sets, more props.
 
+## Pin Panic
+
+- Fifteen levels by hand (`pins/levels.ts`), each new idea alone before it is mixed; from level 16 the same
+  ones in a mirror. More levels are the first thing to add if people get that far.
+- What holds a level honest, in tests: every listed order wins, and every order that wins is listed; pulling
+  at random loses at least half the time (level 1 cannot be lost); the solution wins with 1.6 to 6 seconds
+  between pulls (faster than that can lose, and should where a pin must wait); a hash of the last state of
+  each level, so that a change to the rules cannot slip through. **After a change to the rules or a level**, read
+  the new hash from the failing test, and play the level before you believe it.
+- The rules use only `+ - * /` and square roots. `Math.sin`, `pow` and `hypot` differ between browsers, and a
+  pile of eighty bodies turns the last bit into another ending.
+- One grid of distances (`pins/field.ts`) is both what things bump into and what the picture is built from.
+- Liquid is a trick worth keeping: at most about 130 bodies dabbed on a small picture, and one pane of glass that
+  reads it (`pins/liquid.ts`). It costs two small draws and one pane, however much of it there is.
+- Frame time, main thread only, at 390 by 844 with the drawing itself left out (this was measured in a cloud
+  container, which has no graphics card): level 15, the busiest, 3.3 ms, and 16 ms with the processor slowed
+  four times; Gate Rush level 6 and Loadout Lane level 6 are 16 and 15 the same way. The rules are 0.1 ms of it. Faces and limbs
+  are most of the rest, which `kit/smooth.ts` cut by a third. **Not measured: a real phone**, above all what
+  the liquid's pane costs to fill.
+
 ## The premise
 
 - One story over all of it ([premise.md](premise.md)): the ads are the world, Milo is stuck in them, and the
-  Hand plays him. Loadout Lane, Gate Rush and the launcher tell it; the table above says so per game. The
-  other seven have their cards and pitches in it already, and wait for their game.
+  Hand plays him. Loadout Lane, Gate Rush, Pin Panic and the launcher tell it; the table above says so per game. The
+  other six have their cards and pitches in it already, and wait for their game.
 - **For the next session.** Start at premise.md, then "How it tells the premise" in
-  [adding-a-game.md](adding-a-game.md). The kit has a set for each of the two games
-  (`bills`, `snow`); every next game needs its own (`src/kit/bake/`), and the Duke's part in it.
+  [adding-a-game.md](adding-a-game.md). The kit has a set for each of the three games
+  (`bills`, `snow`, the `kitchen`); every next game needs its own (`src/kit/bake/`), and the Duke's part in it.
 - How the opening pictures were tested: two readers who knew nothing were each shown one phone picture and
   asked for one sentence on what is going on. It must name his problem, who is behind it, and the hand that
   plays badly. Give each reader a fresh context and one picture; a reader who has seen the docs, or the next

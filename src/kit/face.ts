@@ -5,6 +5,7 @@
 import * as THREE from 'three'
 
 import { clock, keep, toyMaterial } from './material.ts'
+import { smooth } from './smooth.ts'
 import { step, type Mat } from './surface.ts'
 
 export interface Expr {
@@ -386,7 +387,7 @@ export class Face {
       }
     }
     for (const a of ['position', 'color', 'aMat']) this.geo.getAttribute(a).needsUpdate = true
-    this.geo.computeVertexNormals()
+    smooth(this.geo)
   }
 
   private readonly col = new THREE.Color()

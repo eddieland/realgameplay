@@ -7,7 +7,8 @@ import { join, relative } from 'node:path'
 import { test } from 'node:test'
 import { inflateRawSync } from 'node:zlib'
 
-import { Box3, Mesh, Vector3, type BufferGeometry } from 'three'
+import { Box3, IcosahedronGeometry, Mesh, Vector3, type BufferGeometry } from 'three'
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 import { ACTS, actOf, type ActName } from './acts.ts'
 import { Pet, Toy } from './actor.ts'
@@ -21,6 +22,7 @@ import { dot } from './fx.ts'
 import { mixPose, stand } from './pose.ts'
 import { Hand } from './props.ts'
 import { Governor, STEPS } from './quality.ts'
+import { smooth } from './smooth.ts'
 import { Word } from './words.ts'
 import { Snowfall } from './world.ts'
 
@@ -142,6 +144,16 @@ test('the models are sane: closed where they are sculpted, and within their tria
     }
   }
   for (const [name, node] of [['milo', 'head'], ['grumbo', 'head'], ['dumpling', 'head'], ['hands', 'open'], ['hands', 'fist']] as const) assert.equal(openEdges(open(name).nodes[node]!), 0, `${name}/${node} has a hole`)
+})
+
+test('smooth gives the normals three.js gives', () => {
+  const g = mergeVertices(new IcosahedronGeometry(1, 3).deleteAttribute('uv').deleteAttribute('normal')), P = g.getAttribute('position')
+  for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i) * 1.7, P.getY(i) + 0.2 * P.getX(i) ** 2, P.getZ(i) * 0.6)
+  const theirs = g.clone()
+  theirs.computeVertexNormals()
+  smooth(g)
+  const a = g.getAttribute('normal').array, b = theirs.getAttribute('normal').array
+  assert.ok(a.length === b.length && a.every((n, i) => Math.abs(n - b[i]!) < 1e-5))
 })
 
 /** A device: what a frame takes at each step of the quality. */
