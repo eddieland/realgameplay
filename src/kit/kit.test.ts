@@ -131,7 +131,7 @@ function openEdges(g: BufferGeometry): number {
 }
 
 test('the models are sane: closed where they are sculpted, and within their triangles', () => {
-  const most: Record<string, number> = { milo: 18000, grumbo: 21000, dumpling: 7000, nappers: 6000, hands: 4000, words: 26 * 900, guns: 12500, props: 24000, bills: 36000, snow: 36000 }
+  const most: Record<string, number> = { milo: 18000, grumbo: 21000, dumpling: 7000, nappers: 6000, hands: 4000, words: 26 * 900, guns: 12500, props: 24000, bills: 36000, snow: 36000, kitchen: 36000 }
   for (const name of ASSETS) {
     const { nodes } = open(name)
     const sum = Object.values(nodes).reduce((n, g) => n + tris(g), 0)

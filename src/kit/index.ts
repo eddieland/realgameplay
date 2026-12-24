@@ -11,7 +11,8 @@ import { CAST, type CastName } from './cast.ts'
 import { Crowd } from './crowd.ts'
 import { unpack, type Bundle } from './format.ts'
 import { Gun, type GunName } from './guns.ts'
-import { Cursor, Hand, house, NumberBlock, Pedestal, type BlockColor } from './props.ts'
+import type { Piece } from './kitchen.ts'
+import { Cursor, Hand, house, NumberBlock, Pedestal, solid, type BlockColor } from './props.ts'
 import { Stage } from './stage.ts'
 import { Word, type WordColor } from './words.ts'
 import type { WorldName } from './world.ts'
@@ -23,6 +24,7 @@ export { CAST, type CastName } from './cast.ts'
 export type { Body, Crowd } from './crowd.ts'
 export { FEEL, type Feeling } from './face.ts'
 export { GUNS, type Gun, type GunName } from './guns.ts'
+export { DISHES, type Piece } from './kitchen.ts'
 export type { Cursor, Hand, NumberBlock, Pedestal } from './props.ts'
 export type { Stage } from './stage.ts'
 export { CANDY, type V3 } from './surface.ts'
@@ -61,17 +63,21 @@ export interface Kit {
   hand(stage: Stage): Hand
   /** Milo's house, whole or with a bite out of it. It is on no stage until something holds it. */
   house(bitten?: boolean): THREE.Group
+  /** Something from the Duke's kitchen, on no stage until something holds it. Ask for `kitchen` first. */
+  piece(name: Piece): THREE.Mesh
 }
 
 export interface KitNeeds {
   cast?: readonly CastName[]
   crowd?: boolean
   worlds?: readonly WorldName[]
+  /** The oven, its pins, dinner, and the cook's hat. */
+  kitchen?: boolean
 }
 
 /** Fetch what the game needs; the second time it is already there. */
 export async function loadKit(needs: KitNeeds): Promise<Kit> {
-  const names = new Set<AssetName>(['props', 'guns', 'words', 'hands', ...(needs.cast ?? []), ...(needs.worlds ?? []), ...(needs.crowd ? (['nappers'] as const) : [])])
+  const names = new Set<AssetName>(['props', 'guns', 'words', 'hands', ...(needs.cast ?? []), ...(needs.worlds ?? []), ...(needs.crowd ? (['nappers'] as const) : []), ...(needs.kitchen ? (['kitchen'] as const) : [])])
   const got = new Map(await Promise.all([...names].map(async (n) => [n, await get(n)] as const)))
   const has = (n: AssetName): Bundle => {
     const b = got.get(n)
@@ -107,5 +113,6 @@ export async function loadKit(needs: KitNeeds): Promise<Kit> {
     cursor: (stage) => stage.add(new Cursor(has('props').nodes, stage.rig.camera)),
     hand: (stage) => stage.add(new Hand(has('props').nodes)),
     house: (bitten) => house(has('props').nodes, bitten),
+    piece: (name) => solid(has('kitchen').nodes[name]!),
   }
 }

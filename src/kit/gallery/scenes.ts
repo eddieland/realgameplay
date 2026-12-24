@@ -3,14 +3,14 @@
 
 import * as THREE from 'three'
 
-import type { Kit, Stage, WorldName } from '../index.ts'
-import { SHOTS } from '../index.ts'
+import type { Kit, Piece, Stage, WorldName } from '../index.ts'
+import { DISHES, SHOTS } from '../index.ts'
 
 export interface Scene {
   /** The second the screenshot is taken at. */
   at: number
-  /** The set, if not the street of bills. */
-  world?: WorldName
+  /** The set, if not the street of bills; `null` for none. */
+  world?: WorldName | null
   /** The picture's own shape, if it is not a phone's: in CSS pixels. */
   size?: readonly [number, number]
   /** What it may cost, if not the kit's budget. */
@@ -348,5 +348,49 @@ const poster: Scene = {
   },
 }
 
-export const SCENES = { evicted, broke, poster, run, panic, hit, fail, win, boss, cast, far, faces, acts, busy } satisfies Record<string, Scene>
+/** The Duke's kitchen, a wall of its front filled in with whatever is on the menu. */
+const kitchen: Scene = {
+  at: 0.7,
+  world: null,
+  open(kit, st) {
+    const g = new THREE.Group(), front = new THREE.Mesh(new THREE.BoxGeometry(7.6, 10.2, 0.2).translate(0, 5.1, -1), new THREE.MeshLambertMaterial({ color: '#3a2470' }))
+    const put = (name: Piece, x: number, y: number, z = 0, s = 1): THREE.Mesh => {
+      const m = kit.piece(name)
+      m.position.set(x, y, z)
+      m.scale.setScalar(s)
+      g.add(m)
+      return m
+    }
+    g.add(front)
+    put('frame', 0, 0).castShadow = false
+    put('wall', 0, 0).castShadow = false
+    for (let i = 0; i < 24; i++) put(DISHES[i % 6]!, -2.4 + (i % 6) * 0.96, 3.4 + Math.floor(i / 6) * 0.62, 0, i < 6 ? 0.45 : 0.27).rotation.z = i * 0.7 - (i < 6 ? i * 0.7 : 0)
+    for (const [i, y] of [7.4, 8.6].entries()) {
+      const s = i ? 1 : -1, pin = new THREE.Group(), rod = kit.piece('pinRod'), tip = kit.piece('pinTip'), ring = kit.piece('pinRing')
+      tip.scale.setScalar(0.12)
+      rod.scale.set(0.12, 3.2, 0.12)
+      rod.position.y = 0.2
+      ring.position.y = 3.5
+      pin.add(rod, tip, ring)
+      pin.position.set(-s * 0.4, y, 0.3)
+      pin.rotation.z = -s * PI / 2
+      g.add(pin)
+    }
+    st.scene.add(g)
+    const duke = kit.actor(st, 'grumbo', 1.1, -2.95).play('laugh').wear(kit.piece('toque'), [0, 0.42, 0])
+    duke.object.position.y = 8.8
+    const milo = kit.actor(st, 'milo', 0, 0).play('idle').feel('want').hold(kit.piece('fork'), 'left')
+    milo.object.scale.setScalar(1.3)
+    milo.object.position.y = 0.6
+    const mob = kit.crowd(st)
+    mob.sharp = 30
+    mob.add(-2, 0, { y: 0.6, mood: 'rest' })
+    mob.add(2, 0, { y: 0.6 })
+    st.span = 9
+    st.rig.cut({ at: [0, 6.6, 16.2], to: [0, 5.75, 0], fov: 50 })
+    return () => {}
+  },
+}
+
+export const SCENES = { evicted, broke, poster, kitchen, run, panic, hit, fail, win, boss, cast, far, faces, acts, busy } satisfies Record<string, Scene>
 export type SceneName = keyof typeof SCENES

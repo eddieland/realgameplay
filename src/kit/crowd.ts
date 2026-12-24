@@ -14,8 +14,8 @@ export interface Body {
   z: number
   yaw: number
   scale: number
-  /** What it is up to. `launch` sets `fly`; it lands as a splat. */
-  mood: 'charge' | 'flee' | 'fly' | 'gone'
+  /** What it is up to. At `rest` it only breathes. `launch` sets `fly`; it lands as a splat. */
+  mood: 'charge' | 'flee' | 'fly' | 'rest' | 'gone'
   phase: number
   tint: THREE.Color
   vx: number
@@ -28,12 +28,16 @@ export interface Body {
 }
 
 const TINTS = ['#ffffff', '#ffd0e0', '#ffc0a0', '#ffffff', '#ffe0ff'].map((c) => new THREE.Color(c))
+/** One at rest is this much thinner from front to back: nobody sees it, but the shader does, and keeps it still. */
+const SLIM = 0.96
 const JAM = ['#ff2f6e', '#ff5aa0', '#ff2f9a']
 const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3()
 
 export class Crowd {
   readonly object = new THREE.Group()
   readonly bodies: Body[] = []
+  /** Nearer to the camera than this they have faces. */
+  sharp = 11
   private readonly meshes: Record<'charge' | 'chargeFar' | 'flee' | 'fleeFar', THREE.InstancedMesh>
   private readonly random = rng(99)
   private readonly max: number
@@ -44,15 +48,17 @@ export class Crowd {
     const mat = toyMaterial({ side: THREE.DoubleSide }, {
       key: 'crowd',
       vert: `#ifdef USE_INSTANCING
-        { // Jelly: the higher up, the further behind. Feet shuffle, fists shake.
+        { // Jelly: the higher up, the further behind. Feet shuffle, fists shake; not at rest (see SLIM).
+          float up = step(0.98, length(instanceMatrix[2].xyz) / length(instanceMatrix[0].xyz));
+          float still = 0.15 + 0.85 * up;
           float ph = instanceMatrix[3].x * 2.3 + float(gl_InstanceID) * 1.7;
           float h = max(0.0, position.y - 0.1);
-          transformed.x += sin(uTime * 10.0 + ph) * 0.08 * h * h;
-          transformed.z += cos(uTime * 8.0 + ph) * 0.06 * h * h;
+          transformed.x += sin(uTime * mix(2.0, 10.0, up) + ph) * 0.08 * h * h * still;
+          transformed.z += cos(uTime * mix(2.0, 8.0, up) + ph) * 0.06 * h * h * still;
           float foot = 1.0 - smoothstep(0.08, 0.24, position.y);
-          transformed.z += foot * sign(position.x) * sin(uTime * 15.0 + ph) * 0.16;
+          transformed.z += up * foot * sign(position.x) * sin(uTime * 15.0 + ph) * 0.16;
           float arm = smoothstep(0.42, 0.56, abs(position.x)) * (1.0 - smoothstep(0.9, 1.0, position.y));
-          transformed.y += arm * sin(uTime * 17.0 + ph + sign(position.x)) * 0.09;
+          transformed.y += up * arm * sin(uTime * 17.0 + ph + sign(position.x)) * 0.09;
         }
         #endif`,
     })
@@ -70,7 +76,7 @@ export class Crowd {
   }
 
   get alive(): number {
-    return this.bodies.reduce((n, b) => n + (b.mood === 'charge' || b.mood === 'flee' ? 1 : 0), 0)
+    return this.bodies.reduce((n, b) => n + (b.mood === 'gone' || b.mood === 'fly' ? 0 : 1), 0)
   }
 
   add(x: number, z: number, o: Partial<Body> = {}): Body {
@@ -128,20 +134,21 @@ export class Crowd {
           continue
         }
         sq *= 1.12
-      } else {
+      } else if (b.mood === 'rest') sq *= 0.86 + 0.05 * Math.sin(this.t * 2.2 + b.phase)
+      else {
         hop = Math.abs(Math.sin(this.t * (b.mood === 'flee' ? 11 : 7.5) + b.phase))
         sq *= 0.88 + 0.22 * hop
       }
-      const scared = b.mood !== 'charge'
+      const scared = b.mood === 'flee' || b.mood === 'fly'
       const d = Math.hypot(b.x - eye.x, b.y - eye.y, b.z - eye.z)
       let k: keyof typeof n = scared ? 'flee' : 'charge'
-      if (d > 11 || n[k] >= this.meshes[k].instanceMatrix.count) k = `${k}Far` as const
+      if (d > this.sharp || n[k] >= this.meshes[k].instanceMatrix.count) k = `${k}Far` as const
       const mesh = this.meshes[k], i = n[k]
       if (i >= mesh.instanceMatrix.count) continue
       n[k]++
       const w = b.scale / Math.sqrt(sq), y = b.y + hop * 0.32 * b.scale
-      const rock = Math.sin(this.t * 7.5 + b.phase) * 0.13
-      mesh.setMatrixAt(i, m.compose(p.set(b.x, y, b.z), q.setFromEuler(e.set(b.mood === 'fly' ? b.spin : 0.1 * hop - 0.1, b.yaw, b.mood === 'fly' ? b.spin * 0.6 : rock, 'YXZ')), s.set(w, b.scale * sq, w)))
+      const rock = b.mood === 'rest' ? 0.12 : Math.sin(this.t * 7.5 + b.phase) * 0.13
+      mesh.setMatrixAt(i, m.compose(p.set(b.x, y, b.z), q.setFromEuler(e.set(b.mood === 'fly' ? b.spin : 0.1 * hop - 0.1, b.yaw, b.mood === 'fly' ? b.spin * 0.6 : rock, 'YXZ')), s.set(w, b.scale * sq, b.mood === 'rest' ? w * SLIM : w)))
       mesh.setColorAt(i, b.tint)
       fx.shade(b.x, b.z, 0.62 * b.scale * Math.max(0.3, 1.1 - y * 0.25))
     }

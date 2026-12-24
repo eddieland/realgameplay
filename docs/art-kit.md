@@ -54,7 +54,8 @@ A unit is about a metre: Milo is a unit and a half tall, the lane is seven wide,
   Worn over the act's own face until the next `play`.
 - `look(object | point | null)`, `bump(k)` (squash), `headAt()`.
 - People: `arm(gun)`, `shoot()` (recoil; returns the muzzle), `hold(what)` (carried on a raised hand:
-  `duke.hold(pup.object)`), `show(on)` (the gun up beside the head, clear of the face).
+  `duke.hold(pup.object)`), `show(on)` (the gun up beside the head, clear of the face), `wear(what)` (on the
+  head: the Duke's `toque`), `soot(true)` (burnt, all but the eyes).
 - `actor.object` is a plain three.js object: move, turn and scale it.
 
 ## The mob
@@ -62,7 +63,8 @@ A unit is about a metre: Milo is a unit and a half tall, the lane is seven wide,
 `const mob = kit.crowd(stage, 200)`, then `mob.mob(40, z, 6)` or `mob.add(x, z)`. Each is a `Body` with
 `x, z, yaw, mood` that the game moves. `mob.launch(body)` sends it flying to land as jam,
 `mob.splat(body, stage.fx)` does it now, `mob.hit(body)` flattens it for a moment. The nearest have
-faces; the rest are cheap.
+faces; the rest are cheap. A camera that stands further off than 11 m raises `mob.sharp`, or nobody has one.
+`mood: 'rest'` only breathes.
 
 ## Things
 
@@ -87,6 +89,19 @@ faces; the rest are cheap.
 
 A new one is a `Theme` in `bake/world.ts` (what stands along the kerb) and a `Look` in `world.ts` (its sky
 and haze). Pick it by the human problem of the ad, not for the scenery.
+
+## The kitchen
+
+`loadKit({ kitchen: true })` brings the Duke's: not a street but a stone oven cut open, seen from the
+front, for a game that stands up (`kit.stage(ctx, { world: null })`). `kit.piece(name)` is one mesh of it:
+
+- Six dishes (`DISHES`: burger, donut, drumstick, pizza, cheese, cupcake), each about a ball of radius 1 with
+  its good side to +z; 400 to 850 triangles, to be drawn by the dozen (`new Pool(piece.geometry, …)`, `fx.ts`).
+- A pin in three pieces, so one can be any length: `pinTip`, `pinRod` (a metre, to be stretched), `pinRing`.
+- `frame` (cobbles left and right, a floor, a copper hearth at y = 10.3) goes around a front 7.44 wide and
+  10.2 high; `wall` is the kitchen behind it. `fork` and `toque` are for Milo's hand and the Duke's head.
+
+The scene `kitchen` in the gallery has all of it in its place.
 
 ## Drama
 
