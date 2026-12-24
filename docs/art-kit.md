@@ -95,8 +95,8 @@ and haze). Pick it by the human problem of the ad, not for the scenery.
 `loadKit({ kitchen: true })` brings the Duke's: not a street but a stone oven cut open, seen from the
 front, for a game that stands up (`kit.stage(ctx, { world: null })`). `kit.piece(name)` is one mesh of it:
 
-- Six dishes (`DISHES`: burger, donut, drumstick, pizza, cheese, cupcake), each in a ball of radius 1 with
-  its good side to +z; about 500 triangles, to be drawn by the dozen (`new Pool(piece.geometry, …)`, `fx.ts`).
+- Six dishes (`DISHES`: burger, donut, drumstick, pizza, cheese, cupcake), each about a ball of radius 1 with
+  its good side to +z; 400 to 850 triangles, to be drawn by the dozen (`new Pool(piece.geometry, …)`, `fx.ts`).
 - A pin in three pieces, so one can be any length: `pinTip`, `pinRod` (a metre, to be stretched), `pinRing`.
 - `frame` (cobbles left and right, a floor, a copper hearth at y = 10.3) goes around a front 7.44 wide and
   10.2 high; `wall` is the kitchen behind it. `fork` and `toque` are for Milo's hand and the Duke's head.

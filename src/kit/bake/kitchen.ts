@@ -67,7 +67,7 @@ function pizza(): THREE.BufferGeometry {
   const half = 0.5, wedge: Sdf = (x, y, z) => max(abs(x) * cos(half) - (y + 0.95) * sin(half), hypot(x, y + 0.95) - 1.62, abs(z) - 0.12) * 0.9
   const drip: Sdf = (x, y, z) => blend(0.05, (a, b, c) => max(wedge(a, b, c - 0.1) + 0.02, 0.0 - c), limb([-0.35, 0.05, 0.12], [-0.4, -0.28, 0.1], 0.08), limb([0.12, -0.7, 0.12], [0.1, -0.98, 0.1], 0.07))(x, y, z)
   const crust: V3[] = Array.from({ length: 7 }, (_, i) => { const a = -0.56 + (i / 6) * 1.12; return [sin(a) * 1.62, cos(a) * 1.62 - 0.95, 0] })
-  const slice = (x: number, y: number): THREE.BufferGeometry => put(turn([[0, 0.05], [0.17, 0.05], [0.2, 0.02], [0.2, -0.03]], '#e8372c', LACQUER, 14, 1), { p: [x, y, 0.27], r: [PI / 2, 0, 0] })
+  const slice = (x: number, y: number): THREE.BufferGeometry => put(turn([[0.23, -0.03], [0.23, 0.03], [0.19, 0.07], [0, 0.07]], '#e8372c', LACQUER, 14, 1), { p: [x, y, 0.27], r: [PI / 2, 0, 0] })
   return merge(
     sculpt(wedge, [-1.1, -1.2, -0.3], [1.1, 0.9, 0.3], { cell: 0.07, paint: '#e39a45', mat: VINYL }),
     sculpt(drip, [-1.1, -1.2, -0.3], [1.1, 0.9, 0.45], { cell: 0.06, paint: '#ffd94a', mat: LACQUER, ao: 0.06 }),
@@ -198,8 +198,8 @@ function wall(): THREE.BufferGeometry {
 export function kitchen(): Bundle {
   return {
     nodes: {
-      burger: thin(burger(), 620, 0.02), donut: thin(donut(), 620, 0.02), drumstick: thin(drumstick(), 420, 0.02),
-      pizza: thin(pizza(), 520, 0.02), cheese: thin(cheese(), 420, 0.02), cupcake: thin(cupcake(), 480, 0.02),
+      burger: thin(burger(), 700, 0.05), donut: thin(donut(), 700, 0.05), drumstick: thin(drumstick(), 420, 0.02),
+      pizza: thin(pizza(), 600, 0.05), cheese: thin(cheese(), 560, 0.05), cupcake: thin(cupcake(), 600, 0.05),
       pinRod: thin(pinRod()), pinTip: thin(pinTip(), 300, 0.01), pinRing: thin(pinRing(), 900, 0.006),
       fork: thin(fork(), 600, 0.004), toque: thin(toque(), 1200, 0.008),
       frame: thin(frame(), 9000, 0.02), wall: thin(wall(), 15000, 0.02),

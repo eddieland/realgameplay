@@ -243,6 +243,7 @@ export class Toy extends Actor {
   protected readonly head = new THREE.Group()
   private readonly torso = new THREE.Group()
   private readonly hair = new THREE.Group()
+  private hat: THREE.Object3D | null = null
   private readonly skin: THREE.MeshPhysicalMaterial
   private readonly hands: [THREE.Mesh, THREE.Mesh]
   private readonly feet: [THREE.Mesh, THREE.Mesh]
@@ -324,19 +325,27 @@ export class Toy extends Actor {
     this.squish.kick(-0.6 * this.gun.spec.kick)
     return this.gun.muzzle(out)
   }
-  /** Burnt, all but the eyes; or clean again. */
+  /** Burnt, all but the eyes; or clean again. What it holds or wears stays as it was. */
   soot(on: boolean): this {
-    this.pivot.traverse((o) => {
+    const burn = (o: THREE.Object3D): void => {
+      if (o === this.hat || this.held.includes(o)) return
+      for (const c of o.children) burn(c)
       if (!(o instanceof THREE.Mesh)) return
       if (o.material === (on ? TOY : SOOT)) o.material = on ? SOOT : TOY
       else if (o.material === this.skin) this.skin.color.copy(on ? SOOT.color : TOY.color)
-    })
+    }
+    burn(this.pivot)
     return this
   }
-  /** Put something on its head. `at` is from the middle of the head, which is about 0.8 across, in its own scale. */
-  wear(what: THREE.Object3D, at: V3 = [0, 0.4, 0]): this {
-    what.position.set(...at)
-    this.head.add(what)
+  /** Put something on its head. `at` is from the middle of the head, which is about 0.8 across, in its own scale;
+   *  `null` takes it off. */
+  wear(what: THREE.Object3D | null, at: V3 = [0, 0.4, 0]): this {
+    this.hat?.removeFromParent()
+    this.hat = what
+    if (what) {
+      what.position.set(...at)
+      this.head.add(what)
+    }
     return this
   }
   /** Carry something, or someone, on a raised hand. `at` is from the palm, in its own scale; `null`
