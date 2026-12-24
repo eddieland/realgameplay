@@ -10,7 +10,7 @@ import { promisify } from 'node:util'
 
 const run = promisify(execFile)
 
-export const ASSETS = ['milo', 'grumbo', 'dumpling', 'nappers', 'hands', 'words', 'guns', 'props', 'bills', 'snow'] as const
+export const ASSETS = ['milo', 'grumbo', 'dumpling', 'nappers', 'hands', 'words', 'guns', 'props', 'bills', 'snow', 'kitchen'] as const
 
 /** `one.ts`, which bakes, and every file of ours it runs, however far down the imports. */
 export function sources(kit: string): string[] {

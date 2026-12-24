@@ -14,8 +14,8 @@ export interface Body {
   z: number
   yaw: number
   scale: number
-  /** What it is up to. `launch` sets `fly`; it lands as a splat. */
-  mood: 'charge' | 'flee' | 'fly' | 'gone'
+  /** What it is up to. At `rest` it only breathes. `launch` sets `fly`; it lands as a splat. */
+  mood: 'charge' | 'flee' | 'fly' | 'rest' | 'gone'
   phase: number
   tint: THREE.Color
   vx: number
@@ -34,6 +34,8 @@ const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler()
 export class Crowd {
   readonly object = new THREE.Group()
   readonly bodies: Body[] = []
+  /** Nearer to the camera than this they have faces. */
+  sharp = 11
   private readonly meshes: Record<'charge' | 'chargeFar' | 'flee' | 'fleeFar', THREE.InstancedMesh>
   private readonly random = rng(99)
   private readonly max: number
@@ -70,7 +72,7 @@ export class Crowd {
   }
 
   get alive(): number {
-    return this.bodies.reduce((n, b) => n + (b.mood === 'charge' || b.mood === 'flee' ? 1 : 0), 0)
+    return this.bodies.reduce((n, b) => n + (b.mood === 'gone' || b.mood === 'fly' ? 0 : 1), 0)
   }
 
   add(x: number, z: number, o: Partial<Body> = {}): Body {
@@ -128,19 +130,20 @@ export class Crowd {
           continue
         }
         sq *= 1.12
-      } else {
+      } else if (b.mood === 'rest') sq *= 0.86 + 0.05 * Math.sin(this.t * 2.2 + b.phase)
+      else {
         hop = Math.abs(Math.sin(this.t * (b.mood === 'flee' ? 11 : 7.5) + b.phase))
         sq *= 0.88 + 0.22 * hop
       }
-      const scared = b.mood !== 'charge'
+      const scared = b.mood === 'flee' || b.mood === 'fly'
       const d = Math.hypot(b.x - eye.x, b.y - eye.y, b.z - eye.z)
       let k: keyof typeof n = scared ? 'flee' : 'charge'
-      if (d > 11 || n[k] >= this.meshes[k].instanceMatrix.count) k = `${k}Far` as const
+      if (d > this.sharp || n[k] >= this.meshes[k].instanceMatrix.count) k = `${k}Far` as const
       const mesh = this.meshes[k], i = n[k]
       if (i >= mesh.instanceMatrix.count) continue
       n[k]++
       const w = b.scale / Math.sqrt(sq), y = b.y + hop * 0.32 * b.scale
-      const rock = Math.sin(this.t * 7.5 + b.phase) * 0.13
+      const rock = b.mood === 'rest' ? 0.12 : Math.sin(this.t * 7.5 + b.phase) * 0.13
       mesh.setMatrixAt(i, m.compose(p.set(b.x, y, b.z), q.setFromEuler(e.set(b.mood === 'fly' ? b.spin : 0.1 * hop - 0.1, b.yaw, b.mood === 'fly' ? b.spin * 0.6 : rock, 'YXZ')), s.set(w, b.scale * sq, w)))
       mesh.setColorAt(i, b.tint)
       fx.shade(b.x, b.z, 0.62 * b.scale * Math.max(0.3, 1.1 - y * 0.25))

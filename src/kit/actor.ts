@@ -16,6 +16,8 @@ import { mixPose, stand, type HandShape, type Pose } from './pose.ts'
 import { shade, step, type V3 } from './surface.ts'
 
 const TOY = keep(toyMaterial())
+/** What lava leaves of a character. */
+const SOOT = keep(toyMaterial({ color: '#5b4656' }))
 const part = (g: THREE.BufferGeometry, cast: boolean, m: THREE.Material = TOY): THREE.Mesh => {
   const o = new THREE.Mesh(g, m)
   o.castShadow = cast
@@ -241,6 +243,7 @@ export class Toy extends Actor {
   protected readonly head = new THREE.Group()
   private readonly torso = new THREE.Group()
   private readonly hair = new THREE.Group()
+  private readonly skin: THREE.MeshPhysicalMaterial
   private readonly hands: [THREE.Mesh, THREE.Mesh]
   private readonly feet: [THREE.Mesh, THREE.Mesh]
   private readonly limbs: THREE.Mesh
@@ -254,7 +257,7 @@ export class Toy extends Actor {
   constructor(spec: ToySpec, bundle: Bundle, hands: Model) {
     super(spec, bundle)
     const { nodes } = bundle
-    this.head.add(part(nodes.head!, true, headMaterial(this.face)), this.face.mesh)
+    this.head.add(part(nodes.head!, true, (this.skin = headMaterial(this.face))), this.face.mesh)
     if (nodes.gear) this.head.add(part(nodes.gear, true))
     if (nodes.hair) {
       const m = part(nodes.hair, true), v = spec.hairPivot
@@ -320,6 +323,21 @@ export class Toy extends Actor {
     this.kick = Math.min(1.4, this.kick + this.gun.spec.kick)
     this.squish.kick(-0.6 * this.gun.spec.kick)
     return this.gun.muzzle(out)
+  }
+  /** Burnt, all but the eyes; or clean again. */
+  soot(on: boolean): this {
+    this.pivot.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return
+      if (o.material === (on ? TOY : SOOT)) o.material = on ? SOOT : TOY
+      else if (o.material === this.skin) this.skin.color.copy(on ? SOOT.color : TOY.color)
+    })
+    return this
+  }
+  /** Put something on its head. `at` is from the middle of the head, which is about 0.8 across, in its own scale. */
+  wear(what: THREE.Object3D, at: V3 = [0, 0.4, 0]): this {
+    what.position.set(...at)
+    this.head.add(what)
+    return this
   }
   /** Carry something, or someone, on a raised hand. `at` is from the palm, in its own scale; `null`
    *  empties the hand. */

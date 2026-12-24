@@ -10,9 +10,10 @@ import { keep, toyMaterial } from './material.ts'
 import { INK } from './surface.ts'
 import { Word } from './words.ts'
 
-let solid: THREE.Material | undefined
-const mesh = (g: THREE.BufferGeometry): THREE.Mesh => {
-  const m = new THREE.Mesh(g, (solid ??= keep(toyMaterial())))
+let vinyl: THREE.Material | undefined
+/** A baked shape as it is, in the kit's vinyl. */
+export const solid = (g: THREE.BufferGeometry): THREE.Mesh => {
+  const m = new THREE.Mesh(g, (vinyl ??= keep(toyMaterial())))
   m.castShadow = m.receiveShadow = true
   return m
 }
@@ -39,7 +40,7 @@ export class NumberBlock {
     this.n = n
     this.color = color
     this.props = props
-    this.mesh = mesh(props[BLOCKS[color].node]!)
+    this.mesh = solid(props[BLOCKS[color].node]!)
     this.word = new Word(glyphs, String(n), { size: 0.92, max: 5 })
     this.word.object.position.set(0, 0.86, 0.72)
     this.body.add(this.mesh, this.word.object)
@@ -96,7 +97,7 @@ export class Pedestal {
   constructor(props: Model, gun: Gun, fx: Fx) {
     this.gun = gun
     this.fx = fx
-    const stand = mesh(props.plinth!)
+    const stand = solid(props.plinth!)
     stand.scale.setScalar(0.8)
     this.object.add(stand, gun.object)
     gun.object.scale.multiplyScalar(1.35)
@@ -127,7 +128,7 @@ export class Hand {
   private readonly spin = new THREE.Vector3()
   private flying = false
   constructor(props: Model) {
-    const glove = mesh(props.hand!)
+    const glove = solid(props.hand!)
     const ink = new THREE.Mesh(props.handInk!, new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide, fog: false }))
     this.body.add(glove, ink)
     this.body.position.set(0.075, -0.508, 0)
@@ -195,7 +196,7 @@ export class Hand {
 /** Milo's house, small enough to carry off. The Duke can take a bite out of it. */
 export function house(props: Model, bitten = false): THREE.Group {
   const g = new THREE.Group()
-  g.add(mesh(props[bitten ? 'homeBit' : 'home']!))
+  g.add(solid(props[bitten ? 'homeBit' : 'home']!))
   return g
 }
 

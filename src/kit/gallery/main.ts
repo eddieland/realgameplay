@@ -13,7 +13,7 @@ const el = document.querySelector<HTMLElement>('#stage')!
 if (scene.size) Object.assign(el.style, { width: '100vw', height: '100vh', maxWidth: 'none', aspectRatio: 'auto' })
 const from = performance.now()
 
-const kit = await loadKit({ cast: ['milo', 'grumbo', 'dumpling'], crowd: true, worlds: ['bills', 'snow'] })
+const kit = await loadKit({ cast: ['milo', 'grumbo', 'dumpling'], crowd: true, worlds: ['bills', 'snow'], kitchen: true })
 const loaded = performance.now() - from
 await document.fonts.load('40px "Lilita One"')
 
@@ -22,7 +22,7 @@ let stage: Stage
 function open(): void {
   over.abort()
   over = new AbortController()
-  stage = kit.stage({ stage: el, signal: over.signal }, scene.world ? { world: scene.world } : {})
+  stage = kit.stage({ stage: el, signal: over.signal }, scene.world === undefined ? {} : { world: scene.world })
   stage.frame = scene.open(kit, stage)
 }
 open()
