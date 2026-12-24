@@ -79,7 +79,7 @@ Shared helpers in `src/games/`, for games that want them:
 - `rng.ts`: `rng(seed)`, a seeded random number generator, and `shuffle`. Build a level from its
   number, so the same level is the same every time and a test can play it.
 - `sfx.ts`: `synth(ctx.sound, ctx.signal)`, a few made-up sounds (shot, hit, pop, up, equip, fail,
-  win, tap, tick, coin, whoosh, boom, splash, wrong, star) and `note(step)`, a scale that climbs
+  win, tap, tick, coin, whoosh, boom, splash, wrong, star, slide, clink, nom, hiss, sizzle) and `note(step)`, a scale that climbs
   with a combo. It follows the mute and closes with the run. Call `unlock()` on the first touch.
 - `flow.ts`: `levelFlow(ctx, { load, autoplay })`, the level flow: it calls `load(level, seed)`
   for the saved level and waits; the game says `flow.begin()` on the first touch, then
@@ -102,10 +102,10 @@ own back button or settings.
 
 ### How it tells the premise
 
-Gate Rush and Loadout Lane do it the same way (`view.ts` in each); copy the beats:
+The playable games all do it the same way (`view.ts` in each); copy the beats:
 
 1. The beat `hook`: the problem in one shot. The Duke has the thing, `kit.hand` pokes Milo's cheek, the badge
-   counts, the ad shouts, Milo mutters.
+   counts, the ad shouts, Milo mutters. A touch here only begins: nobody can aim at what is not on screen yet.
 2. The beat `demo`: the Hand plays, wrong, over and over, with `st.hint('Drag to take over')`.
 3. `view.begin()`: the first touch. `hand.knock()`, badge and hint gone, and Milo notices you.
 4. The win: the thing is back, the Duke cries, `hand.lie()`. The card says `You beat the ad!`
@@ -126,4 +126,7 @@ Gate Rush and Loadout Lane do it the same way (`view.ts` in each); copy the beat
       happened. `pnpm capture <slug>` runs only those.
 - [ ] `autoplay` given to the flow, so `pnpm frames <slug> level=3` can film the game's own bot
       playing in the real view.
+- [ ] A hint for who is stuck shows **before** the first touch of a try, too: that is when they sit and look.
+- [ ] Nothing hides a face at the payoff: look at the win and the loss of a level with Milo on the left, and on
+      the right.
 - [ ] `docs/roadmap.md` says it is playable.

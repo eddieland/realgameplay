@@ -137,3 +137,7 @@ its best.
 Sculpt in `bake/` (`sdf.ts` for soft shapes, `geo.ts` for lathes and boxes), `thin` it to what it
 needs, name it in `bake/recipes.ts` and `bake/bake.ts`. Files in `bake/` run under plain `node`: types
 that erase, imports with `.ts`. Give it a scene in the gallery and look at the capture.
+
+Traps: a lathe's profile runs from the bottom up, or the shape is inside out and nearly invisible. Smoke in
+front of a face must be a solid cartoon puff, not a see-through one, and better behind it. A shape that
+moves every frame takes its normals from `smooth.ts`, not from `computeVertexNormals`.

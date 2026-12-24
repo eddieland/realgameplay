@@ -13,6 +13,7 @@ import type { Bundle, Model } from './format.ts'
 import type { Gun } from './guns.ts'
 import { keep, toyMaterial } from './material.ts'
 import { mixPose, stand, type HandShape, type Pose } from './pose.ts'
+import { smooth } from './smooth.ts'
 import { shade, step, type V3 } from './surface.ts'
 
 const TOY = keep(toyMaterial())
@@ -441,7 +442,7 @@ export class Toy extends Actor {
       this.tube(2 + i, A, C, B, s.leg.r)
     }
     this.limbs.geometry.getAttribute('position').needsUpdate = true
-    this.limbs.geometry.computeVertexNormals()
+    smooth(this.limbs.geometry)
     this.face.update(e)
   }
 
