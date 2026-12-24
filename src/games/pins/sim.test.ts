@@ -8,7 +8,7 @@ import { advice, bot, CHAR, FOOD, GONE, LAVA, newRun, play, pull, quiet, type Ru
 const count = (run: Run, kind: number): number => run.kind.subarray(0, run.n).filter((k) => k === kind).length
 
 test('what the Hand pulls is a way to lose', () => {
-  for (const level of [AD, ...LEVELS.slice(1)]) assert.equal(play(newRun(level), level.wrong.map((p) => [p])).phase === 'won', false, level.idea)
+  for (const level of [AD, ...LEVELS.slice(1)]) assert.equal(play(newRun(level), level.wrong.map((p) => [p])).phase, 'lost', level.idea)
   assert.equal(play(newRun(AD), [['lava']]).phase, 'lost')
   assert.deepEqual(LEVELS[0]!.wrong, [])
 })
@@ -70,7 +70,7 @@ test('a thief wakes when something falls on him, eats dinner, and lava is the en
   const robbed = play(newRun(LEVELS[6]!), [['dinner']])
   assert.equal(robbed.phase, 'lost')
   assert.ok(robbed.nappers[0]!.ate > 0)
-  assert.equal(play(newRun(LEVELS[7]!), [['lava']], 3).nappers[0]!.state, 'gone')
+  assert.equal(play(newRun(LEVELS[9]!), [['lava']], 3).nappers[0]!.state, 'gone')
 })
 
 test('a pin comes out once, and only while there is a game', () => {
@@ -97,8 +97,8 @@ test('the hint knows the next pin, until a wrong one is pulled', () => {
 })
 
 const GOLDEN = [
-  '2078cc66/20/178', 'd0f3dae/20/371', '5996d140/15/158', '9a5e70a8/15/98',
-  '7280e20/16/251', '203c616c/9/397', '2edee7b0/10/602', '19f7a7c7/18/183',
-  '4658bdf7/11/395', '2934d2f2/12/262', '711392ac/18/343', '5a41d46e/11/555',
-  'ee0583b3/9/480', 'c94a030b/13/539', 'e449def7/9/518', '563d9bd8/10/682',
+  '2078cc66/20/178', '452a9fef/20/367', '5996d140/15/158', '9a5e70a8/15/98',
+  'c1062b75/16/264', '3f1bfd1/10/405', '2edee7b0/10/602', '19f7a7c7/18/183',
+  'dc9e432f/11/256', '711392ac/18/343', '4658bdf7/11/395', '5a41d46e/11/555',
+  'ee0583b3/9/480', 'c94a030b/13/539', '7ef9ca6f/9/502', '1f80c298/9/688',
 ]

@@ -1,37 +1,63 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { flip, LEVELS } from './levels.ts'
-import { type Level, newRun, play, type Pull, type Run } from './sim.ts'
+import { AD, flip, LEVELS } from './levels.ts'
+import { GONE, type Level, newRun, play, pull, quiet, type Run, step } from './sim.ts'
 
-const solved = (level: Level, gap?: number): Run => play(newRun(level), level.solve.map(([p, after], i) => gap && i ? [p, gap] : [p, after] as Pull))
 const orders = (pins: readonly string[]): string[][] => pins.length < 2 ? [[...pins]] : pins.flatMap((p, i) => orders(pins.filter((_, j) => j !== i)).map((rest) => [p, ...rest]))
+const all = (level: Level): string[][] => orders(level.pins.map((p) => p.id))
 
-test('every level can be solved: patiently, in a hurry that waits for things to settle, and in a mirror', () => {
-  assert.equal(LEVELS.length, 15)
-  for (const [i, level] of LEVELS.entries()) for (const way of [level, flip(level)]) for (const gap of [undefined, 2.5]) {
-    const run = solved(way, gap)
-    assert.equal(run.phase, 'won', `level ${i + 1} (${level.idea}), ${gap ?? 'when still'}${way === level ? '' : ', mirrored'}: ate ${run.eaten} of ${run.need}`)
+test('nothing happens until a pin is pulled', () => {
+  for (const [i, level] of [AD, ...LEVELS].entries()) for (const way of [level, flip(level)]) {
+    const run = newRun(way)
+    for (let s = 0; s < 240; s++) assert.deepEqual(step(run), [], `level ${i} (${level.idea}): something happened by itself`)
+    assert.ok(!run.kind.subarray(0, run.n).includes(GONE))
   }
 })
 
 test('the first level cannot be lost, whatever is pulled', () => {
-  for (const order of orders(LEVELS[0]!.pins.map((p) => p.id))) for (const gap of [0.1, 1, undefined]) {
+  for (const order of all(LEVELS[0]!)) for (const gap of [0.1, 1, undefined]) {
     assert.equal(play(newRun(LEVELS[0]!), order.map((p) => [p, gap])).phase, 'won')
   }
 })
 
-test('pulling whatever is next is mostly a way to lose', () => {
-  let hard = 0
-  for (const [i, level] of LEVELS.entries()) {
-    if (!i) continue
-    let won = 0, tried = 0
-    for (const order of orders(level.pins.map((p) => p.id))) for (const gap of [1, 2, undefined]) {
-      tried++
-      if (play(newRun(level), order.map((p) => [p, gap])).phase === 'won') won++
+test('the orders that work are the ones a level lists, and any other ends in a loss, not in silence', () => {
+  for (const [i, level] of LEVELS.entries()) for (const way of [level, flip(level)]) {
+    const listed = [level.solve.map(([p]) => p), ...(level.also ?? [])]
+    /** Pull every pin there is from here, each in a game of its own, and let it all settle. */
+    const from = (run: Run): void => {
+      for (const { id, state } of run.pins) {
+        if (state !== 'in') continue
+        const next = structuredClone(run), name = `level ${i + 1} (${level.idea})${way === level ? '' : ', mirrored'}: ${[...run.pulled, id].join(', ')}`
+        pull(next, id)
+        const works = listed.some((o) => next.pulled.slice(0, o.length).every((p, k) => o[k] === p))
+        for (let s = 0; s < 1500 && next.phase === 'running' && !(quiet(next) && s > 30); s++) step(next)
+        if (next.phase === 'won') assert.ok(works, `${name} works, and is not listed`)
+        if (next.phase !== 'running') continue
+        // The rule that gives up on a hopeless run leans on the list, so the search goes on without it.
+        const real = structuredClone(next)
+        real.hasty = false
+        if (!works) assert.equal(play(real, []).phase, 'lost', name)
+        from(next)
+      }
     }
-    const luck = won / tried
-    assert.ok(luck <= (level.pins.length > 2 ? 0.34 : 0.5), `level ${i + 1} (${level.idea}) is won by luck ${Math.round(luck * 100)} times in 100`)
-    if (luck < 0.35) hard++
+    const run = newRun(way)
+    run.hasty = true
+    from(run)
   }
-  assert.ok(hard >= 9, `only ${hard} levels want a thought`)
+})
+
+test('nobody wins with lava coming down on him', () => {
+  // The last piece is on its way, and somebody has to know what the other pin does.
+  for (const at of [0.3, 0.8, 1.2, 1.5, 1.8, 2.2]) {
+    const run = play(newRun(LEVELS[1]!), [['dinner'], ['lava', at]])
+    if (run.pulled.length < 2) continue
+    const before = run.scalds
+    for (let s = 0; s < 120; s++) step(run)
+    if (run.phase === 'won') assert.equal(before, 0)
+  }
+  const late = newRun(LEVELS[1]!)
+  pull(late, 'dinner')
+  for (let s = 0; s < 90; s++) step(late)
+  pull(late, 'lava')
+  assert.equal(play(late, []).phase, 'lost')
 })

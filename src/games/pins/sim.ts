@@ -24,7 +24,7 @@ const CHILL = 2, CREEP = 4
 const ALONE = 22
 /** Steps until burnt dinner has burnt away. */
 const ASHES = 40
-/** This many drops of lava are too many: for Milo, and for a Napper. */
+/** This many drops of lava are too many for Milo. A Napper is made of jam: this many steps with one on him do it. */
 export const SCALD = 4
 const PIN = 0.12
 /** How far Milo reaches for dinner. */
@@ -61,6 +61,10 @@ export interface Level {
   /** How much of dinner is a dinner, 0 to 1. */
   need?: number
   solve: readonly Pull[]
+  /** The other orders that work, if everything is let settle in between. There are no more than these. */
+  also?: readonly (readonly string[])[]
+  /** How many pieces of dinner `solve` gets him: near that is three stars. */
+  par: number
   /** What the Hand pulls. */
   wrong: readonly string[]
 }
@@ -130,6 +134,8 @@ export interface Run {
   scalds: number
   /** Pins pulled so far, in order. */
   pulled: string[]
+  /** One was pulled before the last one had settled, so what comes of it is anybody's guess. */
+  hasty: boolean
   /** Steps for which nothing much has moved. */
   still: number
   sinceBite: number
@@ -160,7 +166,7 @@ export function newRun(level: Level): Run {
     n: 0,
     kind: new Int8Array(max), x: new Float64Array(max), y: new Float64Array(max), vx: new Float64Array(max), vy: new Float64Array(max),
     r: new Float64Array(max), chill: new Int8Array(max), age: new Int32Array(max), alone: new Int32Array(max), px: new Float64Array(max), py: new Float64Array(max),
-    steps: 0, phase: 'running', dinner: 0, need: 0, eaten: 0, scalds: 0, pulled: [], still: 0, sinceBite: 0, enough: -1,
+    steps: 0, phase: 'running', dinner: 0, need: 0, eaten: 0, scalds: 0, pulled: [], hasty: false, still: 0, sinceBite: 0, enough: -1,
     pairs: new Int32Array(max * 24),
   }
   for (const f of level.fills) {
@@ -217,6 +223,7 @@ export function pull(run: Run, id: string): boolean {
   const p = run.pins.find((q) => q.id === id)
   if (!p || p.state !== 'in' || run.phase !== 'running') return false
   p.state = 'moving'
+  if (run.pulled.length && !quiet(run)) run.hasty = true
   run.pulled.push(id)
   run.still = 0
   return true
@@ -527,8 +534,14 @@ function settle(run: Run): void {
   for (let i = 0; i < run.n; i++) if (run.kind[i] !== GONE && run.vx[i]! * run.vx[i]! + run.vy[i]! * run.vy[i]! > 0.5) busy++
   run.still = busy > 3 ? 0 : run.still + 1
 }
-/** Everything has come to rest. */
-export const quiet = (run: Run): boolean => run.still > 24
+/** Everything has come to rest, and what is on Milo's floor is eaten. */
+export const quiet = (run: Run): boolean => run.still > 24 && !coming(run)
+
+/** Some dinner is still on its way, however slowly. */
+function coming(run: Run): boolean {
+  for (let i = 0; i < run.n; i++) if (run.kind[i] === FOOD && (run.vx[i]! * run.vx[i]! + run.vy[i]! * run.vy[i]! > 0.02 || run.y[i]! < run.level.milo[1] + 1.4)) return true
+  return false
+}
 
 function judge(run: Run, events: PinEvent[]): void {
   const lose = (why: Why): void => {
@@ -537,30 +550,34 @@ function judge(run: Run, events: PinEvent[]): void {
   }
   if (run.scalds >= SCALD) return lose('lava')
   if (run.nappers.some((b) => b.state === 'awake' && toMilo(run, b.x, b.y) < NAPPER + 0.03)) return lose('napper')
-  let left = 0, burnt = 0
+  let left = 0, burnt = 0, hot = run.pins.some((p) => p.state === 'moving')
   for (let i = 0; i < run.n; i++) {
-    if (run.kind[i] === FOOD) left++
-    else if (run.kind[i] === CHAR) burnt++
+    const k = run.kind[i], fast = run.vx[i]! * run.vx[i]! + run.vy[i]! * run.vy[i]!
+    if (k === FOOD) left++
+    else if (k === CHAR) burnt++
+    else if (k === LAVA && fast > 1) hot = true
   }
   if (run.eaten >= run.need) {
     if (run.enough < 0) {
       run.enough = run.steps
       events.push({ t: 'enough' })
     }
-    // Let him finish what is on its way.
-    if (left > 0 && run.sinceBite < 50 && run.steps - run.enough < 300) return
+    // Let him finish what is on its way, dinner or not: nobody wins with lava coming down on him.
+    if (run.steps - run.enough < 300 && (hot || (left > 0 && run.sinceBite < 50))) return
     run.phase = 'won'
-    events.push({ t: 'won', stars: run.eaten >= run.dinner ? 3 : run.eaten >= run.dinner * 0.8 ? 2 : 1 })
+    events.push({ t: 'won', stars: run.eaten >= run.level.par * 0.8 ? 3 : run.eaten >= run.level.par * 0.6 ? 2 : 1 })
     return
   }
   if (run.eaten + left < run.need) return lose(burnt > run.nappers.reduce((n, b) => n + b.ate, 0) ? 'burnt' : 'eaten')
-  if (quiet(run) && run.still > 60 && run.pins.every((p) => p.state === 'gone')) lose('stuck')
+  // Nothing moves, and nothing that is left to pull helps.
+  if (run.still > 60 && quiet(run) && (run.pins.every((p) => p.state === 'gone') || (!run.hasty && !advice(run)))) lose('stuck')
 }
 
-/** The pin to pull next, if the pulls so far were the right ones; `null` when they were not, or none is left. */
+/** The pin to pull next, if the pulls so far were right ones; `null` when they were not, or none is left. */
 export function advice(run: Run): Pull | null {
-  const { solve } = run.level, done = run.pulled.length
-  return done < solve.length && run.pulled.every((p, i) => solve[i]![0] === p) ? solve[done]! : null
+  const { solve, also } = run.level, done = run.pulled.length
+  for (const order of [solve, ...(also ?? []).map((o) => o.map((p) => [p] as const))]) if (done < order.length && run.pulled.every((p, i) => order[i]![0] === p)) return order[done]!
+  return null
 }
 
 /** The game's own player: it pulls what the level says, when it says. */
@@ -582,7 +599,7 @@ export function play(run: Run, pulls: readonly Pull[], seconds = 40): Run {
     }
     since += STEP
     step(run)
-    if (at >= pulls.length && run.still > 150) break
+    if (at >= pulls.length && run.still > 150 && quiet(run)) break
   }
   return run
 }

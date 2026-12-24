@@ -1,6 +1,6 @@
 // The levels, in the order they are played: each new idea alone, then mixed. A cave is rooms cut out of
 // rock, in metres: x from -3.72 to 3.72, y up from the floor of the tower. Milo's own room is always at
-// the bottom. Change one, and `pnpm exec tsx --test src/games/pins/sim.test.ts` says if it can still be
+// the bottom. Change one, and `pnpm exec tsx --test src/games/pins/levels.test.ts` says if it can still be
 // solved, and how often somebody who pulls whatever is next would get away with it.
 
 import type { Pt } from './field.ts'
@@ -32,6 +32,7 @@ export const AD: Level = {
   fills: [{ kind: LAVA, into: box(-2.6, 5.4, -0.3, 8.6), n: 80 }, { kind: FOOD, into: box(0.3, 5.4, 2.6, 8.8), n: 20 }],
   milo: [0, 0.62],
   solve: [['dinner']],
+  par: 20,
   wrong: ['lava'],
 }
 
@@ -43,6 +44,8 @@ export const LEVELS: readonly Level[] = [
     fills: [{ kind: FOOD, into: box(-2, 6.8, 2, 9.4), n: 20 }],
     milo: [0, 0.62],
     solve: [['top'], ['low']],
+    also: [['low', 'top']],
+    par: 20,
     wrong: [],
   },
   {
@@ -52,6 +55,7 @@ export const LEVELS: readonly Level[] = [
     fills: [{ kind: FOOD, into: box(-2.6, 4.9, -0.3, 7.7), n: 15 }, { kind: LAVA, into: box(0.3, 6.2, 2.6, 9.1), n: 105 }],
     milo: [0, 0.62],
     solve: [['dinner']],
+    par: 15,
     wrong: ['lava'],
   },
   {
@@ -61,6 +65,7 @@ export const LEVELS: readonly Level[] = [
     fills: [{ kind: FOOD, into: box(-1.7, 4.4, 1.7, 6.2), n: 15 }, { kind: LAVA, into: box(-1.9, 6.85, 1.9, 9.4), n: 130 }],
     milo: [0, 0.62],
     solve: [['dinner']],
+    par: 15,
     wrong: ['lava'],
   },
   {
@@ -73,6 +78,8 @@ export const LEVELS: readonly Level[] = [
     fills: [{ kind: FOOD, into: box(-2.6, 7, 0, 9.5), n: 16 }, { kind: LAVA, into: box(0.4, 7, 2.6, 9.5), n: 82 }],
     milo: [0, 0.62],
     solve: [['top'], ['low']],
+    also: [['low', 'top']],
+    par: 16,
     wrong: ['lava'],
   },
   {
@@ -83,10 +90,11 @@ export const LEVELS: readonly Level[] = [
       [[-2.6, 6.9], [2.6, 6.9], [2.6, 3], [1.4, 3], [1.4, 4.4], [1.2, 4.55], [1.0, 3.8], [0, 3.8], [-0.1, 5.1], [-2.6, 6.2]], den(0.4, 3.1),
     ],
     pins: [left('dinner', 7.25, -0.75), right('water', 7.05, 0.25)],
-    fills: [{ kind: FOOD, into: box(-2.65, 7.3, -0.75, 9.7), n: 11 }, { kind: WATER, into: box(-0.2, 7.1, 2.5, 9.4), n: 34 }, { kind: LAVA, into: box(-0.1, 3.8, 1.3, 4.8), n: 17 }],
+    fills: [{ kind: FOOD, into: box(-2.65, 7.3, -0.75, 9.7), n: 11 }, { kind: WATER, into: box(-0.2, 7.1, 2.5, 9.4), n: 34 }, { kind: LAVA, into: box(-0.1, 3.8, 1.3, 4.8), n: 14 }],
     milo: [0.4, 0.62],
     need: 0.5,
     solve: [['water'], ['dinner']],
+    par: 10,
     wrong: ['dinner'],
   },
   flip({
@@ -100,6 +108,8 @@ export const LEVELS: readonly Level[] = [
     milo: [0.4, 0.62],
     need: 0.5,
     solve: [['lava'], ['water'], ['dinner']],
+    also: [['water', 'lava', 'dinner']],
+    par: 10,
     wrong: ['dinner'],
   }),
   {
@@ -111,20 +121,8 @@ export const LEVELS: readonly Level[] = [
     milo: [-0.4, 0.62],
     need: 0.75,
     solve: [['bridge'], ['dinner']],
+    par: 18,
     wrong: ['dinner'],
-  },
-  {
-    idea: 'lava on the thief',
-    rooms: [
-      hopper(-1.85, 5.8, 7.8, 9.7, 0.75, 0.65), hopper(0.9, 5.8, 7.7, 9.7, 1.5, 0.75),
-      [[-2.6, 6.9], [2.6, 6.6], [2.6, 3.7], [1.45, 3.7], [1.45, 4.95], [1.15, 5.1], [1.15, 3], [-0.4, 3], [-0.4, 5.6], [-2.6, 6.25]], den(0.4, 3.1),
-    ],
-    pins: [left('lava', 7.55, -1), right('dinner', 7.45, -0.05), { id: 'thief', ring: [-3.14, 6.15], tip: [1.45, 5.0] }],
-    fills: [{ kind: LAVA, into: box(-2.6, 7.6, -1.1, 9.6), n: 22 }, { kind: FOOD, into: box(-0.6, 7.5, 2.4, 9.7), n: 14 }],
-    nappers: [[0.3, 5.42]],
-    milo: [0.4, 0.62],
-    solve: [['lava'], ['thief'], ['dinner']],
-    wrong: ['thief'],
   },
   {
     idea: 'one pin, two things',
@@ -132,11 +130,12 @@ export const LEVELS: readonly Level[] = [
       box(-2.6, 7.2, -0.35, 9.0), box(0.05, 7.2, 2.6, 9.7),
       [[-2.6, 7.6], [-0.35, 7.6], [-0.35, 5.95], [0.05, 5.95], [0.05, 7.6], [2.6, 7.6], [2.6, 6.2], [1.7, 5.4], [1.7, 3], [0.2, 3], [0.2, 4.95], [-0.6, 5.6], [-0.8, 3.55], [-2.6, 3.55]], den(0.4, 3.1),
     ],
-    pins: [left('both', 7.2, 2.85), { id: 'slide', ring: [-3.14, 6.65], tip: [0.3, 5.1] }],
+    pins: [right('both', 7.2, -2.85), { id: 'slide', ring: [-3.14, 6.65], tip: [0.3, 5.1] }],
     fills: [{ kind: LAVA, into: box(-2.6, 7.3, -0.35, 9.0), n: 22 }, { kind: FOOD, into: box(0.05, 7.3, 2.6, 9.7), n: 15 }],
     milo: [0.4, 0.62],
     need: 0.5,
     solve: [['slide'], ['both']],
+    par: 11,
     wrong: ['both'],
   },
   flip({
@@ -149,8 +148,24 @@ export const LEVELS: readonly Level[] = [
     fills: [{ kind: LAVA, into: box(-2.6, 5.2, 1.2, 6.4), n: 26 }, { kind: FOOD, into: box(-2, 7.3, 1.4, 9.6), n: 18 }],
     milo: [-0.2, 0.62],
     solve: [['lava'], ['bridge'], ['dinner']],
+    also: [['lava', 'dinner', 'bridge']],
+    par: 18,
     wrong: ['bridge'],
   }),
+  {
+    idea: 'lava on the thief',
+    rooms: [
+      hopper(-1.85, 5.8, 7.8, 9.7, 0.75, 0.65), hopper(0.9, 5.8, 7.7, 9.7, 1.5, 0.75),
+      [[-2.6, 6.9], [2.6, 6.6], [2.6, 3.7], [1.45, 3.7], [1.45, 4.95], [1.15, 5.1], [1.15, 3], [-0.4, 3], [-0.4, 5.6], [-2.6, 6.25]], den(0.4, 3.1),
+    ],
+    pins: [left('lava', 7.55, -1), right('dinner', 7.45, -0.05), { id: 'thief', ring: [-3.14, 6.15], tip: [1.45, 5.0] }],
+    fills: [{ kind: LAVA, into: box(-2.6, 7.6, -1.1, 9.6), n: 22 }, { kind: FOOD, into: box(-0.6, 7.5, 2.4, 9.7), n: 14 }],
+    nappers: [[0.3, 5.42]],
+    milo: [0.4, 0.62],
+    solve: [['lava'], ['thief'], ['dinner']],
+    par: 11,
+    wrong: ['thief'],
+  },
   {
     idea: 'lava for the thief, water for the lava',
     rooms: [
@@ -163,6 +178,8 @@ export const LEVELS: readonly Level[] = [
     milo: [0.4, 0.62],
     need: 0.5,
     solve: [['lava'], ['water'], ['dinner']],
+    also: [['water', 'lava', 'dinner']],
+    par: 11,
     wrong: ['dinner'],
   },
   flip({
@@ -178,6 +195,8 @@ export const LEVELS: readonly Level[] = [
     milo: [0.3, 0.62],
     need: 0.45,
     solve: [['both'], ['dinner']],
+    also: [['both', 'floor', 'dinner']],
+    par: 11,
     wrong: ['floor'],
   }),
   flip({
@@ -191,6 +210,8 @@ export const LEVELS: readonly Level[] = [
     nappers: [[0.3, 5.42]],
     milo: [0.4, 0.62],
     solve: [['water'], ['thief'], ['dinner']],
+    also: [['water', 'dinner', 'thief']],
+    par: 14,
     wrong: ['thief'],
   }),
   {
@@ -199,25 +220,29 @@ export const LEVELS: readonly Level[] = [
       hopper(-1.75, 5.6, 7.6, 9.7, 0.85, 0.65), hopper(0.15, 5.6, 7.6, 9.6, 0.6, 0.5), hopper(1.85, 5.6, 7.6, 9.6, 0.7, 0.5),
       [[-2.5, 6.4], [2.5, 6.4], [2.5, 6.0], [0.85, 4.9], [0.85, 3], [-0.85, 3], [-0.85, 4.9], [-2.5, 6.0]], den(0),
     ],
-    pins: [left('dinner', 7.35, -0.95), { id: 'water', ring: [-3.14, 6.75], tip: [0.65, 7.45] }, right('lava', 7.35, 1.2), left('low', 4.2, 1.1)],
+    pins: [left('dinner', 7.35, -0.95), { id: 'water', ring: [-3.14, 6.1], tip: [0.65, 7.5] }, right('lava', 7.35, 1.2), left('low', 4.2, 1.1)],
     fills: [{ kind: FOOD, into: box(-2.57, 7.35, -0.9, 9.8), n: 9 }, { kind: WATER, into: box(-0.5, 7.5, 0.8, 9.6), n: 32 }, { kind: LAVA, into: box(1.15, 7.4, 2.55, 9.6), n: 30 }, { kind: LAVA, into: box(-0.85, 4.3, 0.85, 5.2), n: 10 }],
     milo: [0, 0.62],
     need: 0.5,
     solve: [['water'], ['low'], ['dinner']],
+    also: [['dinner', 'water', 'low'], ['water', 'dinner', 'low'], ['water', 'lava', 'low', 'dinner']],
+    par: 9,
     wrong: ['low'],
   },
   {
-    idea: 'all of it, and a gate that must wait',
+    idea: 'all of it, and most of it must wait',
     rooms: [
-      hopper(-1.7, 6.2, 7.5, 9.7, 0.95, 0.75), hopper(0.5, 7.8, 8.6, 9.7, 0.95, 0.5), hopper(0.5, 5.9, 6.8, 8.1, 0.95, 0.5),
-      [[-2.6, 6.8], [2.6, 6.4], [2.6, 3], [1.5, 3], [1.5, 4.5], [1.3, 4.65], [1.1, 3.9], [0, 3.9], [-0.1, 5.4], [-2.6, 6.4]], den(0.4, 3.1),
+      hopper(-1.8, 5.8, 7.5, 9.8, 0.8, 0.62), hopper(0.15, 5.6, 7.6, 9.8, 0.75, 0.5),
+      [[-2.6, 6.75], [0.9, 6.3], [1.2, 5.7], [2.6, 5.7], [2.6, 3.7], [1.6, 3.7], [1.6, 4.95], [0.55, 5.15], [0.55, 3], [-0.8, 3], [-0.8, 5.55], [-2.6, 6.0]], den(-0.1, 3.1),
     ],
-    pins: [left('dinner', 7.25, -0.75), right('lava', 6.6, -0.2), right('water', 8.35, -0.2), right('gate', 3.7, 1.3)],
-    fills: [{ kind: FOOD, into: box(-2.65, 7.3, -0.75, 9.7), n: 10 }, { kind: LAVA, into: box(-0.45, 6.6, 1.45, 8), n: 24 }, { kind: WATER, into: box(-0.45, 8.4, 1.45, 9.7), n: 26 }],
-    nappers: [[0.55, 3.9]],
-    milo: [0.4, 0.62],
+    pins: [left('dinner', 7.3, -0.95), right('water', 7.4, -0.55), { id: 'lava', ring: [1.95, 6.75], tip: [1.35, 4.9] }, left('bridge', 5.98, 0.95, 5.0), right('low', 3.75, -1.05)],
+    fills: [{ kind: FOOD, into: box(-2.6, 7.35, -1, 9.9), n: 9 }, { kind: WATER, into: box(-0.6, 7.45, 0.9, 9.8), n: 22 }, { kind: LAVA, into: box(-2.6, 5.2, 1.2, 6.4), n: 26 }, { kind: LAVA, into: box(-0.8, 3.85, 0.55, 4.8), n: 10 }],
+    nappers: [[2.1, 3.7]],
+    milo: [-0.1, 0.62],
     need: 0.5,
-    solve: [['lava'], ['water'], ['gate'], ['dinner']],
-    wrong: ['gate', 'lava'],
+    solve: [['lava'], ['bridge'], ['water'], ['low'], ['dinner']],
+    also: [['lava', 'water', 'dinner', 'bridge', 'low'], ['lava', 'water', 'bridge', 'dinner', 'low'], ['lava', 'water', 'bridge', 'low', 'dinner'], ['lava', 'bridge', 'water', 'dinner', 'low']],
+    par: 9,
+    wrong: ['bridge', 'low'],
   },
 ]
