@@ -17,7 +17,7 @@ A first list, in launcher order. Each is a mechanic the ads share, made into its
 | --- | --- | --- | --- |
 | `loadout` | Loadout Lane | Broke: a runner that shoots bills to nothing, picks up guns that upgrade as you shoot them, and gets the dog back. | Playable, tells the premise |
 | `gates` | Gate Rush | Evicted in the snow: steer a crowd through add, multiply and subtract gates; crowd against crowd at the end; get the house back. | Playable, tells the premise |
-| `pins` | Pin Panic | Hungry: pull pins in order so dinner reaches Milo and lava does not. | Soon: the rules and fifteen levels are in (`src/games/pins/sim.ts`, `levels.ts`), the picture is next |
+| `pins` | Pin Panic | Hungry: pull pins in order so dinner reaches Milo and lava does not. The Duke cooks, a Napper steals, water makes stone. | Playable, tells the premise |
 | `tower` | Power Climb | Dumped: Milo has a number, takes on rooms with smaller numbers, and grows. | Soon |
 | `pick` | Pick One | Locked out: two choices, one saves the day. A scene a level. | Soon |
 | `merge` | Merge Army | Fired: merge equal temps into better ones, then send them out. | Soon |

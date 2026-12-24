@@ -233,18 +233,19 @@ function trim(g: THREE.BufferGeometry): THREE.BufferGeometry {
 }
 
 /** NAPPERS: the Duke's gumdrop henchmen, all nightcap and attitude. */
-function napper(mood: 'charge' | 'flee'): { body: THREE.BufferGeometry; face: ReturnType<typeof bakeFace> } {
+function napper(mood: 'charge' | 'flee' | 'rest'): { body: THREE.BufferGeometry; face: ReturnType<typeof bakeFace> } {
   const form = blend(0.12, egg([0, 0.5, 0], [0.37, 0.36, 0.33]), egg([0, 0.27, 0.01], [0.44, 0.24, 0.37]))
-  const flee = mood === 'flee'
+  const flee = mood === 'flee', rest = mood === 'rest'
   const arm = (s: number): Sdf => flee
     ? blend(0.04, limb([s * 0.34, 0.42, 0], [s * 0.6, 0.74, 0.05], 0.085, 0.075), egg([s * 0.64, 0.83, 0.06], [0.11, 0.12, 0.1]), limb([s * 0.6, 0.86, 0.06], [s * 0.52, 0.93, 0.08], 0.045))
+    : rest ? blend(0.04, limb([s * 0.34, 0.4, 0.05], [s * 0.38, 0.26, 0.26], 0.085, 0.075), egg([s * 0.28, 0.24, 0.36], [0.115, 0.1, 0.1]))
     : blend(0.04, limb([s * 0.34, 0.4, 0.05], [s * 0.5, 0.42 + s * 0.13, 0.3], 0.085, 0.075), egg([s * 0.5, 0.46 + s * 0.15, 0.38], [0.115, 0.115, 0.115]))
   const feet = mirror(egg([0.19, 0.075, flee ? 0.02 : 0.08], [0.14, 0.085, 0.19]))
   const lo: V3 = [-0.85, -0.05, -0.5], hi: V3 = [0.85, 1.05, 0.65]
   const curve: V3[] = flee ? [[0, 0.72, -0.02], [0.02, 1.02, -0.04], [0.02, 1.3, -0.1], [-0.06, 1.55, -0.2]] : [[0, 0.72, -0.02], [0.03, 1.0, -0.03], [0.2, 1.2, -0.05], [0.47, 1.13, -0.03], [0.58, 0.95, 0]]
   const hat = bands(sweep(curve, (u) => 0.335 * (1 - 0.86 * u ** 0.8), 0, VINYL, 24, 14), 14, 4, '#5b22e0', '#ffe04a')
   const end = curve.at(-1)!
-  const e = flee ? { ...FEEL.scream, dn: 1.2, up: 0.45, iris: 0.8, pupil: 0.8, jaw: 0, cheek: 0 } : { ...FEEL.rage, lid: 0.62, jaw: 0, cheek: 0, iris: 1, pupil: 1, dn: 0.7, up: 0.2, smile: 0.25, td: 0.7 }
+  const e = rest ? { ...FEEL.calm, lid: 0, low: 0.5, brow: 0.5, angle: -0.5, arch: 0.7, w: 0.3, up: 0.25, dn: 0.4, smile: 0, sq: 0.2 } : flee ? { ...FEEL.scream, dn: 1.2, up: 0.45, iris: 0.8, pupil: 0.8, jaw: 0, cheek: 0 } : { ...FEEL.rage, lid: 0.62, jaw: 0, cheek: 0, iris: 1, pupil: 1, dn: 0.7, up: 0.2, smile: 0.25, td: 0.7 }
   return { face: bakeFace(NAPPER_FACE, form, e, '#ffcf2e'), body: merge(
     sculpt(union(blend(0.05, form, arm(1), arm(-1)), feet), lo, hi, { cell: 0.045, paint: fade('#c4006a', '#ff4a5c', 0.05, 0.8), mat: LACQUER, ao: 0.12 }),
     hat,
@@ -255,11 +256,12 @@ function napper(mood: 'charge' | 'flee'): { body: THREE.BufferGeometry; face: Re
 /** Near, and far: hundreds of them have to fit. */
 export function nappers(): Bundle {
   const nodes: Model = {}
-  for (const mood of ['charge', 'flee'] as const) {
+  for (const mood of ['charge', 'flee', 'rest'] as const) {
     const { body, face } = napper(mood)
     // The face is what a close-up looks at: a smooth lip, and eyes left as round as they come.
-    nodes[mood] = thin(merge(thin(body, 1150, 0.015), thin(face.skin, 950, 0.004), face.eyes))
-    nodes[`${mood}Far`] = thin(merge(body, face.skin, face.eyes), 320, 0.12)
+    // Asleep, it has no eyes under the lids, or they would show through.
+    nodes[mood] = mood === 'rest' ? thin(merge(thin(body, 900, 0.02), thin(face.skin, 900, 0.004))) : thin(merge(thin(body, 1150, 0.015), thin(face.skin, 950, 0.004), face.eyes))
+    if (mood !== 'rest') nodes[`${mood}Far`] = thin(merge(body, face.skin, face.eyes), 320, 0.12)
   }
   return { nodes, grids: {} }
 }
