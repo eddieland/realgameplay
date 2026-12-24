@@ -44,6 +44,12 @@ name every dependency with an install script, allowed or not. Node 26 (`.nvmrc`)
   what changed, how you checked it and what you could not check.
 - Open it as a draft. A fresh reviewer (an agent that did not write it) reads the diff, and its findings
   are settled, before it merges. Leave merging to Eddie unless he says otherwise.
+- **Vercel builds a preview only when a pull request asks for one**, with the label `preview`:
+  `gh api repos/eddieland/realgameplay/issues/<number>/labels -f 'labels[]=preview'`. Ask when Eddie
+  should look at or play something, not for your own checks. The address is on the pull request about a
+  minute later. The same label again gives the newest commit. Open the address yourself before you give
+  it to anyone. Nothing happens while there is a merge conflict: solve it, take the label off, put it on
+  again.
 - Record in the repository what a future session needs (a decision, a trap, a measurement): nothing else is kept.
   `docs/` holds it, and stays true when the code changes.
 
