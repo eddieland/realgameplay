@@ -67,7 +67,8 @@ name every dependency with an install script, allowed or not. Node 26 (`.nvmrc`)
   (`() => import('./game.ts')`), never from `info.ts`. Never import the kit from `info.ts` or the
   launcher, or `src/kit/bake/` from the page.
 - **Look:** `docs/look.md`. The launcher speaks in the ad voice; the header stays quiet; a game looks
-  like the ad, and is held to the checklist there from phone captures.
+  like the ad, and is held to the checklist there from phone captures. Settled by Eddie (written down
+  2026-12-24): it has to look like the ads that it plays on, never generic shapes.
 - **The kit's budget:** 300k triangles and 100 draw calls in a busy scene, shadows included
   (`pnpm capture kit` fails over it). Its characters are the site's own; add to the cast in the kit,
   not in a game.
